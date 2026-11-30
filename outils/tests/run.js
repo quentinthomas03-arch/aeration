@@ -1600,8 +1600,9 @@ test('retours terrain du 27/11 : débit de cabine calculé, ordre des écrans, r
   const fd = ctx.getInstallationType('menuiserie_bis').fields.find(x => x.key === 'vitesse_directe');
   const o = ctx.seuilsPourChamp('menuiserie_bis', fd, { data: { type_machine: 'Toupie pour réalisation de tenon', forme_conduit: 'Circulaire', diametre_cote1: '16',
     vitesse_mode: 'Vitesse moyenne directe', vitesse_reference: '/', debit_reference: '/' } }).map(r => r.libelle + ' : ' + r.texte);
-  // 1 400 m³/h dans un conduit de 16 cm : 1400 / (π × 0,08² × 3600) = 19,34 m/s
-  assert(o.some(x => /^Vitesse pour un débit satisfaisant : [≥>] 19,3\d? m\/s$/.test(x)), 'objectif de débit en vitesse : ' + o.join(' | '));
+  // Objectif de débit affiché en débit (retour terrain du 30/11), plus en vitesse équivalente (19,34 m/s)
+  assert(o.some(x => /^Débit : [≥>] 1400 m³\/h$/.test(x)), 'objectif de débit en m³/h : ' + o.join(' | '));
+  assert(!o.some(x => /d[ée]bit.*m\/s|19,3/i.test(x)), 'aucun objectif de débit exprimé en vitesse : ' + o.join(' | '));
   // Import Rapso : conduit et références des machines à bois, dimensions de cabine repris
   const mab = ctx.rapsoSheetToInstallations('menuiserie_bis', [[], [], [], [], ['Référence de la machine à bois', 'Type de conduit_1', 'Diamètre (cm)_2', 'Valeur de référence', 'Date du contrôle'],
     ['Scie 1', 'Circulaire', '12', '/', '01/02/2026']])[0];
