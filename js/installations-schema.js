@@ -130,6 +130,9 @@ function buildBoxCaptageFields(n) {
 // Génère les champs d'un réseau mesuré CTA (Neuf / Soufflé / Repris)
 function buildCtaReseauFields(prefix, label, optional) {
   var showIf = optional ? { key: prefix + '_active', equals: 'Oui' } : undefined;
+  // Température et pression : seulement si l'on mesure dans le conduit (pas sur la grille seule)
+  var conduit = conduitSiMesure('mesure_debit', [prefix + '_temperature_conduit', prefix + '_pression_statique']);
+  var siConduit = showIf ? { and: [showIf, conduit] } : conduit;
   var f = [{ key: 'section_' + prefix, label: 'Mesure de la vitesse dans le conduit d\u2019air ' + label, type: 'section' }];
   // Libellé complet : la question est posée sur l'écran « Installation », loin des champs du réseau (2026-11-27)
   if (optional) f.push({ key: prefix + '_active', label: 'Mesurer le réseau d’air ' + label, type: 'select', options: ['Oui', 'Non'] });
@@ -138,9 +141,9 @@ function buildCtaReseauFields(prefix, label, optional) {
     { key: prefix + '_diametre_cote1', label: 'Diamètre ou côte 1 (cm)', type: 'number', showIf: showIf },
     { key: prefix + '_cote2', label: 'Côte 2 (cm)', type: 'number', showIf: { key: prefix + '_forme', equals: 'Rectangulaire' } },
     { key: prefix + '_surface', label: 'Surface (m²)', type: 'computed', showIf: showIf },
-    { key: prefix + '_temperature_conduit', label: 'Température dans le conduit (°C)', type: 'number', showIf: showIf },
-    { key: prefix + '_pression_statique', label: 'Pression statique dans le conduit (Pa)', type: 'number', showIf: showIf },
-    { key: prefix + '_masse_volumique', label: 'Masse volumique dans les conditions réelles (kg/m³)', type: 'computed', showIf: showIf },
+    { key: prefix + '_temperature_conduit', label: 'Température dans le conduit (°C)', type: 'number', showIf: siConduit },
+    { key: prefix + '_pression_statique', label: 'Pression statique dans le conduit (Pa)', type: 'number', showIf: siConduit },
+    { key: prefix + '_masse_volumique', label: 'Masse volumique dans les conditions réelles (kg/m³)', type: 'computed', showIf: siConduit },
     { key: prefix + '_vitesse_n1', label: 'Vitesse année N-1 (m/s)', type: 'number', showIf: showIf },
     { key: prefix + '_vitesse', label: 'Vitesse (m/s)', raison: 'Vitesse — air ' + label, type: 'number', showIf: showIf },
     { key: prefix + '_reference', label: 'Débit de référence (m³/h)', type: 'number', showIf: showIf },
@@ -298,6 +301,15 @@ var CDP_VIDE = { or: [{ key: 'type_cabine', in: ['', 'Fermée', 'Ouverte', 'Semi
 // Fosse : largeur prise à 1 m dans le débit, case masquée (Rapso : cellule noircie, UserForm_CDP)
 var CDP_VIDE_LARGEUR = { and: [CDP_VIDE, { key: 'type_cabine', in: ['', 'Fermée', 'Ouverte', 'Semi-fermée', 'Encombrant', 'Voiture', 'Camion'] }] };
 var CDP_VIDE_V2 = { and: [CDP_VIDE, { key: 'v2_active', equals: 'Oui' }] };
+// Mesure dans la gaine de la cabine : facultative comme dans le Rapso (cadre « Circulaire / Rectangulaire ? »
+// laissé vide = mesure à la source seulement). Demandée sur « Oui » ; une mesure déjà saisie reste affichée (2026-11-30).
+var CDP_GAINE = { or: [{ key: 'mesure_gaine', equals: 'Oui' }, { anyFilled: ['gaine', 'temperature_conduit', 'pression_statique'] }] };
+// Extracteur, menuiserie, CTA : température et pression « dans le conduit » sans objet pour une mesure sur la
+// grille seule (Rapso : « Mesure de vitesse » sur la grille / dans le conduit / les deux pour la CTA). 2026-11-30.
+var MESURE_CONDUIT_DEBIT = ['', 'Dans le conduit', 'Sur la surface de la grille et dans le conduit'];
+function conduitSiMesure(cleChoix, cles) {
+  return { or: [{ key: cleChoix, in: MESURE_CONDUIT_DEBIT }, { anyFilled: cles }] };
+}
 
 var INSTALLATION_TYPES = [
   {
@@ -482,7 +494,8 @@ var INSTALLATION_TYPES = [
 
       { key: 'section_filtration', label: 'Filtration', type: 'section' },
       { key: 'afficher_filtration', label: 'Afficher la filtration', type: 'select', options: ['Oui', 'Non'] },
-      { key: 'mesure_debit', label: 'Mesure de débit', type: 'select', options: ['Dans le conduit', 'Sur la surface de la grille'] }
+      // Rapso (UserForm_CTA, cadre « Mesure de vitesse ») : trois choix, dont « les deux » (2026-11-30)
+      { key: 'mesure_debit', label: 'Mesure de débit', type: 'select', options: ['Dans le conduit', 'Sur la surface de la grille', 'Sur la surface de la grille et dans le conduit'] }
     ]
       .concat(buildCtaFiltreFields('filt_pre', 'Pré-filtre', true))
       .concat(buildCtaFiltreFields('filt_filtre', 'Filtre', true))
@@ -532,10 +545,10 @@ var INSTALLATION_TYPES = [
       { key: 'volume_par_heure', label: 'Volume par heure (vol/h)', type: 'computed', showIf: { key: 'afficher_taux', equals: 'Oui' } },
       { key: 'conclusion_taux', label: 'Conclusion taux de renouvellement', type: 'computed', showIf: { key: 'afficher_taux', equals: 'Oui' } },
 
-      { key: 'section_conduit', label: 'Mesure dans le conduit', type: 'section' },
-      { key: 'temperature_conduit', label: 'Température dans le conduit (°C)', type: 'number' },
-      { key: 'pression_statique', label: 'Pression statique dans le conduit (Pa)', type: 'number' },
-      { key: 'masse_volumique', label: 'Masse volumique dans les conditions réelles (kg/m³)', type: 'computed' },
+      { key: 'section_conduit', label: 'Mesure dans le conduit', type: 'section', showIf: conduitSiMesure('mesure_debit', ['temperature_conduit', 'pression_statique']) },
+      { key: 'temperature_conduit', label: 'Température dans le conduit (°C)', type: 'number', showIf: conduitSiMesure('mesure_debit', ['temperature_conduit', 'pression_statique']) },
+      { key: 'pression_statique', label: 'Pression statique dans le conduit (Pa)', type: 'number', showIf: conduitSiMesure('mesure_debit', ['temperature_conduit', 'pression_statique']) },
+      { key: 'masse_volumique', label: 'Masse volumique dans les conditions réelles (kg/m³)', type: 'computed', showIf: conduitSiMesure('mesure_debit', ['temperature_conduit', 'pression_statique']) },
       { key: 'photo', label: 'Photo', type: 'photo' }
     ]
   },
@@ -849,6 +862,7 @@ var INSTALLATION_TYPES = [
       // Rapso (UserForm_CDP, cases « subjectiles industriels divers » / « véhicules ») : pour une voiture
       // ou un camion, la cabine vide n'est mesurée que si l'on y peint aussi des subjectiles divers
       { key: 'vehicules_subjectiles', label: 'Objets peints', type: 'select', options: CDP_OBJETS, showIf: { key: 'type_cabine', in: ['Voiture', 'Camion'] } },
+      { key: 'mesure_gaine', label: 'Mesure aussi dans la gaine', type: 'select', options: ['Oui', 'Non'], optional: true },
 
       { key: 'section_visuel', label: 'Contrôle visuel', type: 'section' },
       // Listes du Rapso (feuille LISTE, LISTBOX_CDP_2_10 et _4_10) : un constat, pas un avis — vérifié sur
@@ -917,11 +931,11 @@ var INSTALLATION_TYPES = [
       { key: 'conclusion', label: 'Avis global', type: 'computed' },
       { key: 'observations', label: 'Observations', type: 'textarea' },
 
-      { key: 'section_conduit', label: 'Mesure dans le conduit', type: 'section' },
-      { key: 'gaine', label: 'Gaine', type: 'text' },
-      { key: 'temperature_conduit', label: 'Température dans le conduit (°C)', type: 'number' },
-      { key: 'pression_statique', label: 'Pression statique dans le conduit (Pa)', type: 'number' },
-      { key: 'masse_volumique', label: 'Masse volumique dans les conditions réelles (kg/m³)', type: 'computed' }
+      { key: 'section_conduit', label: 'Mesure dans le conduit', type: 'section', showIf: CDP_GAINE },
+      { key: 'gaine', label: 'Gaine', type: 'text', showIf: CDP_GAINE },
+      { key: 'temperature_conduit', label: 'Température dans le conduit (°C)', type: 'number', showIf: CDP_GAINE },
+      { key: 'pression_statique', label: 'Pression statique dans le conduit (Pa)', type: 'number', showIf: CDP_GAINE },
+      { key: 'masse_volumique', label: 'Masse volumique dans les conditions réelles (kg/m³)', type: 'computed', showIf: CDP_GAINE }
     ]
   },
   {
@@ -1102,9 +1116,9 @@ var INSTALLATION_TYPES = [
       { key: "vitesse_grid", label: "Valeurs mesurées (m/s) — « / » pour exclure un point", type: "grid", colsKey: "vitesse_nb_points", rowsKey: "vitesse_nb_axes", showIf: { key: "vitesse_mode", equals: "Grille de points" }, pointEntry: true },
       { key: "vitesse", label: "Vitesse (m/s)", type: "number", showIf: { key: "vitesse_mode", equals: "Vitesse moyenne directe" } },
       { key: "vitesse_moyenne_grille", label: "Vitesse moyenne calculée (m/s)", type: "computed", showIf: { key: "vitesse_mode", equals: "Grille de points" } },
-      { key: 'temperature_conduit', label: 'Température dans le conduit (°C)', type: 'number' },
-      { key: 'pression_statique', label: 'Pression statique dans le conduit (Pa)', type: 'number' },
-      { key: 'masse_volumique', label: 'Masse volumique dans les conditions réelles (kg/m³)', type: 'computed' },
+      { key: 'temperature_conduit', label: 'Température dans le conduit (°C)', type: 'number', showIf: conduitSiMesure('mesure_localisation', ['temperature_conduit', 'pression_statique']) },
+      { key: 'pression_statique', label: 'Pression statique dans le conduit (Pa)', type: 'number', showIf: conduitSiMesure('mesure_localisation', ['temperature_conduit', 'pression_statique']) },
+      { key: 'masse_volumique', label: 'Masse volumique dans les conditions réelles (kg/m³)', type: 'computed', showIf: conduitSiMesure('mesure_localisation', ['temperature_conduit', 'pression_statique']) },
 
       { key: 'section_debit', label: 'Débit', type: 'section' },
       { key: 'valeur_reference_recommandee', label: 'Débit de référence (m³/h)', type: 'number' },

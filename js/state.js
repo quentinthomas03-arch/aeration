@@ -427,7 +427,7 @@ var DUPLICATION_KEEP_FIELDS = {
   menuiserie_bis: ['reference_machine', 'date_controle', 'type_machine', 'vitesse_reference', 'debit_reference',
     'forme_conduit', 'diametre_cote1', 'cote2', 'vitesse_mode', 'vitesse_nb_axes', 'vitesse_nb_points'],
   cabines_peinture: ['batiment', 'niveau', 'marque', 'type_cabine', 'date_controle', 'reference_equipement',
-    'type_flux', 'nature_produits', 'pulverisation', 'zone_travail', 'vehicules_subjectiles', 'avec_classe_camion',
+    'type_flux', 'nature_produits', 'pulverisation', 'zone_travail', 'vehicules_subjectiles', 'mesure_gaine', 'avec_classe_camion',
     'avec_moy_reference', 'avec_moy_reco', 'avec_min_reference', 'avec_min_reco', 'avec_recommandee_par',
     'v1_reference', 'v1_valeur_recommandee', 'v1_recommandee_par', 'v2_active', 'v2_reference', 'v2_valeur_recommandee', 'v2_recommandee_par',
     'debit_reference', 'largeur_cabine', 'longueur_cabine', 'vitesse_nb_axes', 'vitesse_nb_points', 'gaine'],

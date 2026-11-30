@@ -259,7 +259,7 @@ function omFichesEtape(typeId, steps, step, inst) {
   });
   if (typeof AM_BOUCHES !== 'undefined' && AM_BOUCHES[typeId] && AM_BOUCHES[typeId].some(a)) ajoute('bouche');
   // Conduits : « Saisie de la vitesse », vitesse de transport, réseaux de la CTA, conduit du décapage
-  var grilleSurface = (typeId === 'cta' || typeId === 'menuiserie') && /grille/i.test(d.mesure_debit || d.mesure_localisation || '');
+  var grilleSurface = (typeId === 'cta' || typeId === 'menuiserie') && /^sur la surface de la grille$/i.test(d.mesure_debit || d.mesure_localisation || '');
   keys.forEach(function (k) {
     var m = /^(.*)vitesse_mode$/.exec(k) || (typeId === 'cta' && /^((?:neuf|souf|rep)_)vitesse$/.exec(k));
     if (m && typeId !== 'cabines_peinture') ajoute(grilleSurface ? 'bouche' : 'conduit', m[1]);
@@ -456,7 +456,7 @@ function omAideChampHtml(typeId, f, inst) {
 // Préfixe du conduit si ce champ est une vitesse moyenne en conduit, sinon null
 function omVitesseConduitPrefixe(typeId, key, d) {
   if (typeId === 'cta' || typeId === 'menuiserie') {
-    if (/grille/i.test(d.mesure_debit || d.mesure_localisation || '')) return null; // mesure sur la grille
+    if (/^sur la surface de la grille$/i.test(d.mesure_debit || d.mesure_localisation || '')) return null; // mesure sur la grille
   }
   if (/^(vt_mesuree|vitesse_conduit|vitesse_directe)$/.test(key)) return '';
   if (typeId === 'cta') { var c = /^((?:neuf|souf|rep)_)vitesse$/.exec(key); return c ? c[1] : null; }

@@ -203,7 +203,7 @@ var WIZARD_STEPS = {
   // Retour terrain du 2026-11-27 (lot 1) : constats demandés en premier, références mêlées aux mesures.
   cabines_peinture: [
     { title: 'Cabine', fields: ['batiment', 'marque', 'type_cabine', 'date_controle', 'reference_equipement', 'photo',
-      'type_flux', 'nature_produits', 'pulverisation', 'zone_travail', 'vehicules_subjectiles'] },
+      'type_flux', 'nature_produits', 'pulverisation', 'zone_travail', 'vehicules_subjectiles', 'mesure_gaine'] },
     { title: 'Valeurs de référence', fields: ['avec_moy_reference', 'avec_moy_reco', 'avec_min_reference', 'avec_min_reco', 'avec_recommandee_par',
       'v1_reference', 'v1_valeur_recommandee', 'v1_recommandee_par', 'v2_active', 'v2_reference', 'v2_valeur_recommandee', 'v2_recommandee_par',
       'debit_reference'] },

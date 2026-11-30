@@ -4,10 +4,14 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.18';
+var APP_VERSION = '2.19';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.19', date: '30/11/2026', items: [
+    'Cabines de peinture : la mesure dans la gaine devient facultative, comme dans le Rapso. Répondez « Oui » à « Mesure aussi dans la gaine » sur l’écran Cabine pour l’ajouter ; sinon l’écran « Mesure dans le conduit » n’apparaît plus.',
+    'Extracteur, réseau de menuiserie, CTA : avec une mesure sur la surface de la grille, la température et la pression « dans le conduit » ne sont plus demandées. La CTA propose aussi « Sur la surface de la grille et dans le conduit ».'
+  ] },
   { version: '2.18', date: '27/11/2026', items: [
     'Sous l’avis de chaque fiche, un seul bouton « Plus » remplace la pile de blocs (historique, bilan d’air neuf, plaque, non contrôlée, étiquette QR, note). Un toucher les déplie sur place ; le bouton dit ce qu’il contient et signale une note déjà saisie. Une fois ouvert, il le reste d’une fiche à l’autre.'
   ] },
