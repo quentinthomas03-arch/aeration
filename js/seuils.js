@@ -138,17 +138,35 @@ function seuilsCalculer(typeId, type, f, base, meta) {
       lib = (typeof reasonLabel === 'function') ? reasonLabel(type, champ) : lib;
     }
     lib = lib.replace(/^Calcul du /i, '').replace(/^Avis\s+/i, '').replace(/\s*\/\s*(valeur|minimum).*$/i, '');
-    // Critère de débit vu depuis une vitesse (machines à bois : « Débit : ≥ 19,3 m/s », retour terrain du
-    // 2026-11-27) : c'est la vitesse qu'il faut, avec la section saisie, pour que le débit soit satisfaisant
-    if (/^d[ée]bit/i.test(lib) && u === ' m/s') lib = 'Vitesse pour un débit satisfaisant';
+    // Critère de débit vu depuis une vitesse (machines à bois, retours terrain des 27 et 30/11) : un débit
+    // s'affiche en m³/h. On lit le débit calculé par l'appli à la vitesse frontière (même section).
+    if (/^d[ée]bit/i.test(lib) && u === ' m/s') {
+      var enDebit = seuilEnDebit(typeId, type, f, base, meta, b, h);
+      if (enDebit) { lib = 'Débit'; texte = b !== null && h !== null ? 'entre ' + enDebit[0] + ' et ' + enDebit[1] + ' m³/h'
+        : b !== null ? (bIncl ? '≥ ' : '> ') + enDebit[0] + ' m³/h' : (hIncl ? '≤ ' : '< ') + enDebit[1] + ' m³/h'; }
+      else lib = 'Vitesse pour un débit satisfaisant';
+    }
     res.push({ key: k, global: k === global, libelle: lib.charAt(0).toUpperCase() + lib.slice(1), texte: texte, min: b, max: h, minIncl: bIncl, maxIncl: hIncl });
   });
   // L'avis global reprend souvent le même seuil qu'un critère : on garde le critère, plus parlant
-  var parTexte = {};
-  res.forEach(function (r) { if (!parTexte[r.texte] || parTexte[r.texte].global) parTexte[r.texte] = r; });
-  return res.filter(function (r) { return parTexte[r.texte] === r; }).map(function (r) {
+  // (comparé sur les bornes et non sur le texte : un débit s'affiche en m³/h, l'avis global en m/s)
+  var parTexte = {}, cleBornes = function (r) { return r.min + '|' + r.max + '|' + r.minIncl + '|' + r.maxIncl; };
+  res.forEach(function (r) { var c = cleBornes(r); if (!parTexte[c] || parTexte[c].global) parTexte[c] = r; });
+  return res.filter(function (r) { return parTexte[cleBornes(r)] === r; }).map(function (r) {
     return { libelle: r.libelle, texte: r.texte, min: r.min, max: r.max, minIncl: r.minIncl, maxIncl: r.maxIncl };
   });
+}
+
+// Bornes de vitesse [b, h] traduites en débits [b', h'] (texte « 1 400 ») : débit calculé (m³/h) qui varie
+// avec la vitesse saisie ; null si l'installation n'en a pas
+function seuilEnDebit(typeId, type, f, base, meta, b, h) {
+  var cands = type.fields.filter(function (x) { return x.type === 'computed' && /m³\/h|m3\/h/.test(x.label); });
+  var essai = b !== null ? b : h;
+  var d1 = seuilEvaluer(typeId, f, base, essai, meta), d2 = seuilEvaluer(typeId, f, base, essai * 2, meta);
+  var champ = cands.filter(function (x) { var a = num(d1[x.key]), c = num(d2[x.key]); return !isNaN(a) && !isNaN(c) && a !== c; })[0];
+  if (!champ) return null;
+  var lire = function (v) { return v === null ? null : seuilFr(seuilArrondi(num(seuilEvaluer(typeId, f, base, v, meta)[champ.key]))); };
+  return [lire(b), lire(h)];
 }
 
 function seuilObjectifHtml(typeId, f, inst) {

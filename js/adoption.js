@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.19';
+var APP_VERSION = '2.20';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.20', date: '30/11/2026', items: [
+    'Objectif avant la mesure : un objectif de débit s’affiche en m³/h (« Débit : ≥ 800 m³/h »), même au-dessus d’un champ de vitesse, au lieu de la vitesse équivalente en m/s.'
+  ] },
   { version: '2.19', date: '30/11/2026', items: [
     'Cabines de peinture : la mesure dans la gaine devient facultative, comme dans le Rapso. Répondez « Oui » à « Mesure aussi dans la gaine » sur l’écran Cabine pour l’ajouter ; sinon l’écran « Mesure dans le conduit » n’apparaît plus.',
     'Extracteur, réseau de menuiserie, CTA : avec une mesure sur la surface de la grille, la température et la pression « dans le conduit » ne sont plus demandées. La CTA propose aussi « Sur la surface de la grille et dans le conduit ».'
