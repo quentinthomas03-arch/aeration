@@ -1659,6 +1659,32 @@ test('retours terrain du 27/11, lot 3 : outils de la fiche derrière « Plus »'
   assert(s.includes('Plus') && !s.includes('plaque'), 'sanitaires : pas de plaque');
 });
 
+test('mesure à la source, dans la gaine ou les deux, comme le Rapso', ctx => {
+  const champ = (t, k) => ctx.getInstallationType(t).fields.find(f => f.key === k);
+  const vu = (t, k, d) => { const c = champ(t, k).showIf; return c ? ctx.evalShowIf(c, d) : true; };
+  // Cabine : mesure dans la gaine facultative, demandée sur « Oui », une mesure saisie reste affichée
+  assert(ctx.WIZARD_STEPS.cabines_peinture[0].fields.includes('mesure_gaine'), 'question sur l’écran Cabine');
+  ['gaine', 'temperature_conduit', 'pression_statique'].forEach(k => {
+    eq(vu('cabines_peinture', k, {}), false, k + ' : masqué sans réponse');
+    eq(vu('cabines_peinture', k, { mesure_gaine: 'Non' }), false, k + ' : masqué sur « Non »');
+    eq(vu('cabines_peinture', k, { mesure_gaine: 'Oui' }), true, k + ' : affiché sur « Oui »');
+  });
+  eq(vu('cabines_peinture', 'gaine', { temperature_conduit: '20' }), true, 'ancienne fiche avec une mesure dans la gaine : affichée');
+  // Extracteur, menuiserie : température et pression masquées pour une mesure sur la grille
+  [['extracteur', 'mesure_debit'], ['menuiserie', 'mesure_localisation']].forEach(([t, cle]) => {
+    eq(vu(t, 'temperature_conduit', { [cle]: 'Sur la surface de la grille' }), false, t + ' : grille, pas de température');
+    eq(vu(t, 'pression_statique', { [cle]: 'Dans le conduit' }), true, t + ' : conduit, pression demandée');
+    eq(vu(t, 'pression_statique', {}), true, t + ' : choix vide, tout reste affiché');
+    eq(vu(t, 'pression_statique', { [cle]: 'Sur la surface de la grille', pression_statique: '120' }), true, t + ' : valeur saisie conservée');
+  });
+  // CTA : choix « les deux » du Rapso, réseaux soumis au même choix
+  assert(champ('cta', 'mesure_debit').options.includes('Sur la surface de la grille et dans le conduit'), 'CTA : option « les deux »');
+  eq(vu('cta', 'neuf_temperature_conduit', { mesure_debit: 'Sur la surface de la grille' }), false, 'CTA grille : pas de température');
+  eq(vu('cta', 'souf_pression_statique', { mesure_debit: 'Sur la surface de la grille et dans le conduit' }), true, 'CTA les deux : pression demandée');
+  eq(vu('cta', 'rep_temperature_conduit', { mesure_debit: 'Dans le conduit', rep_active: 'Non' }), false, 'CTA : réseau repris non mesuré, toujours masqué');
+  eq(vu('cta', 'neuf_vitesse', { mesure_debit: 'Sur la surface de la grille' }), true, 'CTA grille : la vitesse reste demandée');
+});
+
 test('sanitaires à usage individuel : débit minimal limité à 15 m³/h (R4212-6)', ctx => {
   const f = d => ctx.debitMinSanitaires(Object.assign({ chambre_erp_individuelle: 'Non' }, d));
   eq(f({ wc_urinoirs: '1', individuel_collectif: 'Collectif' }), 30, 'WC collectif');
