@@ -17,6 +17,7 @@ function gwFieldDef(typeId, key) {
 }
 
 function gwField(typeId, key, value) {
+  if (typeof fpgApresChoix === 'function') { var mm = getCurrentMission(), ii = mm && mm.installations[typeId] && mm.installations[typeId][state.currentInstIndex]; if (ii) fpgApresChoix(typeId, key, ii.data[key]); } // js/fiche-page.js
   var info = typeof ficheSaisie === 'function' ? ficheSaisie(typeId, key, value) : null; // valeur remplacée : « Annuler » (js/fiche-plus.js)
   updateInstallationField(typeId, key, value);
   if (info) ficheProposerAnnulation(typeId, key, info);
@@ -177,6 +178,12 @@ function gwNoteChamp(f, inst) {
 
 function gwRenderField(typeId, f, inst) {
   if (f.showIf && !evalShowIf(f.showIf, inst.data)) return '';
+  // Choix qui dépendent d'un autre champ (TTS : ventilation et type de cuve selon la forme de la cuve, comme
+  // dans le Rapso) ; une valeur déjà saisie hors de la liste reste affichée par le menu natif.
+  if (f.optionsSelon) {
+    var sous = f.optionsSelon.valeurs[inst.data[f.optionsSelon.key]];
+    if (sous) f = Object.assign({}, f, { options: sous });
+  }
   switch (f.type) {
     case 'computed': return gwComputedBadge(typeId, f, inst);
     case 'text': return gwBigText(typeId, f, inst) + gwNoteChamp(f, inst);
@@ -283,7 +290,8 @@ function gwNextStep(typeId) {
 // revenir corriger une valeur en étape 2 depuis l'étape 11. `stepIdx` est un index dans WIZARD_STEPS
 // (pas dans la liste des étapes visibles) — toujours une étape réellement visible puisqu'il vient des
 // options du <select> rempli par gwVisibleStepIndices.
-function gwJumpToStep(typeId, stepIdx) {
+function gwJumpToStep(typeId, stepIdx, cle) {
+  if (typeof fpgActif === 'function' && fpgActif(typeId) && state.fpg) { fpgAller(typeId, parseInt(stepIdx, 10), cle); return; } // fiche sur une page (js/fiche-page.js)
   state.currentStep = parseInt(stepIdx, 10);
   gwPersistStep(typeId, state.currentStep);
   render();
@@ -311,6 +319,7 @@ function etapeAnimClasse(typeId, step) {
 function renderGenericWizard(m, t, inst) {
   var steps = WIZARD_STEPS[t.id];
   if (!steps || !steps.length) return null;
+  if (typeof fpgActif === 'function' && fpgActif(t.id)) return renderFichePage(m, t, inst); // fiche sur une page (js/fiche-page.js)
 
   var instKey = t.id + ':' + inst.id;
   if (_gwLoadedInstKey !== instKey) {

@@ -4,10 +4,47 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.20';
+var APP_VERSION = '2.29';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.29', date: '10/12/2026', items: [
+    'Toucher une case juste après en avoir rempli une autre marche du premier coup (le clavier s’ouvre, le bouton réagit) : il fallait parfois toucher deux fois.',
+    'Rechargement de l’appli (mise à jour…) avec une case en cours : la saisie suivante est bien enregistrée.',
+    'CTA : un étage de filtre absent n’est plus réclamé, le débit de référence non plus avec l’avis « Impossible de se prononcer », et la fiche est alors terminée au lieu de rester « En cours ».',
+    'Liste « Il manque… » : deux cases de même nom indiquent leur réseau (air neuf, air soufflé).'
+  ] },
+  { version: '2.28', date: '10/12/2026', items: [
+    'Quatre schémas « Où et comment mesurer » en plus, chacun avec sa source : air recyclé (gaine ou sortie, surveillance), conduit des TTS, dépression du local fumeurs (5 Pa, 10 vol/h) et captage des gaz d’échappement (embout fixé ou à moins de 30 cm).'
+  ] },
+  { version: '2.27', date: '10/12/2026', items: [
+    'Schémas « Où et comment mesurer » sortis des parties de la fiche : menu ⋯ de la fiche › « Où et comment mesurer » (choix du réseau quand il y en a plusieurs), et tous les schémas rangés par type au bas de l’onglet « Sur site » du guide.'
+  ] },
+  { version: '2.26', date: '10/12/2026', items: [
+    'TTS comme le Rapso : le procédé se choisit dans la liste du Rapso (179 procédés), le niveau V1 à V4, la vitesse de captage et les coefficients a, b, n se remplissent seuls ; les choix de la cuve suivent sa forme.',
+    'TTS : le débit minimum de l’aspiration latérale n’est plus divisé par 10 (il était dix fois trop bas) ; l’avis porte sur la mesure faite (conduit ou fentes), la référence client primant sur le minimum.',
+    'Import d’un Rapso : une torche aspirante n’est plus éclatée en 10 installations (ses points, diamètres, références et distances L sont repris) ; la superficie de l’établissement des locaux fumeurs et le dépoussiéreur de la menuiserie en réseau sont repris.',
+    'Fiche sur deux colonnes : un champ court resté seul prend toute la ligne (plus de demi-ligne vide).'
+  ] },
+  { version: '2.25', date: '10/12/2026', items: [
+    'Un seul « Envoyer le rapport » (carte « Fin de mission » et menu ⋯) : le rapport prêt, choisissez « Au client » (le PDF seul, adressé au contact du site) ou « Avec la mission » (le PDF et le fichier .json, pour vous ou un collègue).'
+  ] },
+  { version: '2.24', date: '10/12/2026', items: [
+    'Menu ⋯ de la mission rangé par moment : Mission, Avant la visite, Sur site, Rapport et envoi, À plusieurs. Les mêmes actions, plus faciles à retrouver.',
+    'Guide : quatre onglets (Avant la visite, Sur site, Au bureau, Plus), une recherche sur tout le guide, des points courts à déplier au lieu de longs paragraphes.'
+  ] },
+  { version: '2.23', date: '10/12/2026', items: [
+    'Fin de mission : une carte dit ce qui reste avant le rapport (fiches à compléter, non satisfaisantes sans observation, points à revoir, doublons, noms de bâtiments) ; un toucher mène où le régler (« à la suite » pour les fiches), puis « Rapport PDF », « Envoyer » et le compte rendu signé. Sur tablette et téléphone, elle apparaît sous l’en-tête quand toutes les installations sont commencées.',
+    'Sur PC : la mission s’affiche sur deux colonnes, la liste des installations à gauche et la fin de mission à droite ; une fiche ouverte garde la liste à gauche.'
+  ] },
+  { version: '2.22', date: '10/12/2026', items: [
+    'Toutes les installations, sanitaires compris : la fiche tient sur une seule page, comme la CTA en 2.21. Plus de Suivant ni de Précédent : le sommaire en haut amène à une partie, une fiche terminée s’ouvre en résumé, une fiche en cours sur ce qui reste à remplir.',
+    'Toucher l’avis en bas de la fiche amène à la case en cause (le point de mesure non satisfaisant, l’avis…). « Terminé » avec des cases vides : un toucher place le curseur dans la case qui manque.',
+    'Après un premier choix dans une liste à boutons (Oui / Non, état…), la case suivante remonte à l’écran si elle était cachée sous le pouce.'
+  ] },
+  { version: '2.21', date: '10/12/2026', items: [
+    'CTA : la fiche tient sur une seule page, sans Suivant ni Précédent. Le sommaire en haut amène d’un toucher à une partie (Installation, Filtration, Références, Air neuf…) et dit ce qu’il reste à remplir. Une fiche terminée s’ouvre en résumé, une ligne par partie : un toucher pour corriger une valeur. Toucher l’avis amène à la case de l’avis. Essai sur la CTA avant les autres installations ; « Revenir à la saisie écran par écran », en bas de la fiche, rend l’ancienne présentation.'
+  ] },
   { version: '2.20', date: '30/11/2026', items: [
     'Objectif avant la mesure : un objectif de débit s’affiche en m³/h (« Débit : ≥ 800 m³/h »), même au-dessus d’un champ de vitesse, au lieu de la vitesse équivalente en m/s.'
   ] },
@@ -441,8 +478,8 @@ function renderNouveautesHistorique() {
 var TOUR_STEPS = [
   { icon: 'building', titre: 'Une mission = une visite de site',
     texte: 'Créez une mission, ou repartez de la visite de l’an dernier (fichier JSON ou classeur Rapso) : bâtiments et installations sont repris, il ne reste qu’à mesurer.' },
-  { icon: 'zap', titre: 'Une saisie guidée, étape par étape',
-    texte: 'Chaque installation se remplit écran par écran. Les calculs sont automatiques, l’avis se met à jour en direct en bas de la fiche, et une valeur inhabituelle est signalée tout de suite.' },
+  { icon: 'zap', titre: 'Une fiche, une page',
+    texte: 'Chaque installation tient sur une page : le sommaire en haut mène à chaque partie et dit ce qu’il reste à remplir. Les calculs sont automatiques, l’avis se met à jour en direct en bas de la fiche, et une valeur inhabituelle est signalée tout de suite.' },
   { icon: 'map', titre: 'Le site sous les yeux',
     texte: 'Plan du site avec les installations épinglées, schéma du réseau (gaines, ventilateur, rejet), documents du client, étiquettes QR à coller : l’an prochain, un scan ouvre la bonne fiche. Au-dessus de chaque mesure, l’objectif à atteindre.' },
   { icon: 'check', titre: 'Avant de quitter le site',

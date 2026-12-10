@@ -271,12 +271,15 @@ var RAPSO_FIELD_MAP = {
   ],
 
   // Non vérifiés terrain (structure seule, cf. RAPSO_TYPES_NON_VERIFIES) — mapping construit par
-  // analogie directe avec les en-têtes de colonnes réels du classeur vide.
+  // analogie directe avec les en-têtes de colonnes réels du classeur vide. Relu le 2026-12-10 contre les
+  // en-têtes du Rapso V31 et ce qu'écrivent ses formulaires (rapso_modules/UserForm_*.bas).
   menuiserie: [
     ['Bâtiment', 'batiment'], ['Localisation', 'localisation'],
     ['Nombre de machines reliées au dispositif', 'nb_machines_reliees'],
     ['Date du contrôle', 'date_controle'],
     ['Référence du dispositif d extraction ', 'reference_equipement'],
+    // « Afficher dépoussiéreur » = bouton non activé ; tout autre libellé = dépoussiéreur affiché
+    ['Affichage', 'afficher_depoussiereur', function (v) { return v === '' ? '' : (v === 'Afficher dépoussiéreur' ? 'Non' : 'Oui'); }],
     ['Type de filtre', 'type_filtre'], ['Position', 'position'],
     ['Caractéristique du réseau', 'reseau_forme'], ['Si autres', 'reseau_forme_si_autres'],
     ['Présence de trappes', 'presence_trappes'], ["Entrée d'air additionnelle extérieure", 'entree_air_additionnelle'],
@@ -289,12 +292,17 @@ var RAPSO_FIELD_MAP = {
     ['Date du contrôle', 'date_controle'], ['Réf. Equipement', 'reference_equipement']
   ],
   tts: [
+    // Colonne 2 : type d'aspiration en capitales (« ASPIRATION SOUS COUVERCLE ») ; recalé sur les options
+    ['Type de cuve_1', 'aspiration_type', function (v) { return rapsoOption('tts', 'aspiration_type', v); }],
+    ['Catégorie de vitesse de captage', 'procede_niveau_vitesse'],
+    ['Type de Ventilation', 'type_ventilation', function (v) { return rapsoOption('tts', 'type_ventilation', v); }],
     ['Activité et réf. du local', 'activite_reference_local'], ['Bâtiment', 'batiment'],
     ['Date de mesure', 'date_mesure'], ['Réf. Equipement', 'reference_equipement'],
     ["Etat visuel de l'aspiration", 'etat_visuel_aspiration'], ['Si autres', 'etat_visuel_si_autres'],
     ['Famille', 'procede_famille'], ['Type', 'procede_type'], ['Constituants', 'procede_constituants'],
     ["Conditions d'utilisation", 'procede_conditions'],
-    ['Type de  cuve_2', 'type_cuve'], ['Forme de la cuve', 'forme_cuve'],
+    // Le Rapso écrit « dosserte » (CONSTANTE.bas) : recalé sur « dosseret »
+    ['Type de  cuve_2', 'type_cuve', function (v) { return rapsoOption('tts', 'type_cuve', v.replace(/dosserte/g, 'dosseret')); }], ['Forme de la cuve', 'forme_cuve'],
     ['a', 'coef_a'], ['b', 'coef_b'], ['n', 'coef_n'],
     ['Diamètre de la cuve (m)', 'diametre_cuve'], ['Surface de la cuve (m²)', 'surface_cuve'],
     ['Surface des ouvertures (m²)', 'surface_ouvertures'],
@@ -307,6 +315,9 @@ var RAPSO_FIELD_MAP = {
   locaux_fumeurs: [
     ['Bâtiment', 'batiment'], ['Localisation', 'localisation'], ['Référence du local', 'reference_equipement'],
     ['Longueur (m)', 'longueur'], ['Largeur (m)', 'largeur'], ['Hauteur (m)', 'hauteur'],
+    // Les « Mesures / Calculs » visibles du V31 sont les n° 8, 9, 11, 14 et 15 : la superficie de
+    // l'établissement (TextBox25) tombe dans la n° 14 ; l'ancien intitulé reste pour les vieux classeurs.
+    ['Mesures / Calculs_14', 'surface_etablissement'],
     ["Superficie totale de l'établissement(m²)", 'surface_etablissement']
   ],
   erp: [
@@ -372,9 +383,42 @@ function rapsoSheetToInstallations(typeId, rows) {
       });
     }
     rapsoSnapToOptions(typeId, data);
+    if (typeId === 'torches_aspirantes') { rapsoTorcheLigne(out, data, row, colIndex); continue; }
     if (Object.keys(data).length > 0) out.push(data);
   }
   return out;
+}
+
+// Torches aspirantes : UserForm_TORCHE écrit chaque torche sur 10 lignes consécutives (colonne 2 = nom de
+// la torche, une ligne par point, « Ne pas remplir » en constat pour les points vides). Les lignes d'une même
+// torche sont regroupées en une installation ; de chaque point on reprend le nom, le diamètre du tube, la
+// valeur de référence et la distance L — jamais la vitesse mesurée. Avant le 2026-12-10, chaque ligne
+// devenait une installation (10 torches pour une).
+function rapsoTorcheLigne(out, data, row, colIndex) {
+  var cell = function (label) { var ci = colIndex[rapsoNorm(label)]; return ci === undefined ? '' : String(row[ci] == null ? '' : row[ci]).trim(); };
+  var nom = String(row[1] == null ? '' : row[1]).trim();
+  var prec = out[out.length - 1];
+  var t = prec && prec._rapsoNom === nom && (prec._rapsoLignes || 0) < 10 ? prec : null;
+  if (!t) { t = data; t._rapsoNom = nom; t._rapsoLignes = 0; t._rapsoPoints = 0; out.push(t); }
+  t._rapsoLignes++;
+  var point = cell('Point de mesure_1');
+  if (!point) return;
+  var i = ++t._rapsoPoints;
+  t['torche' + i + '_point_mesure'] = point;
+  [['Diamètre du tube (mm)_1', '_diametre_tube'], ['Valeur de référence (m3/h)_1', '_valeur_reference'], ['Distance L (mm)_1', '_distance_l']].forEach(function (c) {
+    var v = cell(c[0]); if (v) t['torche' + i + c[1]] = v;
+  });
+  t.nombre_points_mesure = String(i);
+}
+
+// Valeur du Rapso recalée sur l'option du schéma (casse, apostrophes et espaces ignorés) ; inchangée sinon.
+function rapsoOption(typeId, key, v) {
+  var type = INSTALLATION_TYPES.filter(function (t) { return t.id === typeId; })[0];
+  var field = type && type.fields.filter(function (x) { return x.key === key; })[0];
+  if (!field || !Array.isArray(field.options) || !v) return v;
+  var n = function (x) { return String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’']/g, "'").replace(/\s+/g, ' ').trim().toLowerCase(); };
+  var hit = field.options.filter(function (o) { return typeof o === 'string' && n(o) === n(v); })[0];
+  return hit || v;
 }
 
 // Les classeurs Rapso écrivent l'apostrophe droite (d'air) là où les options du schéma ont
@@ -386,6 +430,12 @@ function rapsoSnapToOptions(typeId, data) {
   if (!type) return;
   var apos = function (x) { return String(x).replace(/[‘’']/g, "'"); };
   type.fields.forEach(function (f) {
+    // Liste à cocher : le Rapso écrit les cases cochées séparées par « ; »
+    if (f.type === 'checkbox-group' && typeof data[f.key] === 'string') {
+      data[f.key] = data[f.key].split(';').map(function (x) { return rapsoOption(typeId, f.key, x.trim()); }).filter(Boolean);
+      if (!data[f.key].length) delete data[f.key];
+      return;
+    }
     if (!Array.isArray(f.options) || typeof data[f.key] !== 'string' || f.options.indexOf(data[f.key]) !== -1) return;
     var hit = f.options.filter(function (o) { return typeof o === 'string' && apos(o) === apos(data[f.key]); })[0];
     if (hit) data[f.key] = hit;
@@ -409,6 +459,7 @@ function rapsoWorkbookToSourceMission(workbook, meta) {
     var list = rapsoSheetToInstallations(typeId, rows);
     if (list.length === 0) return;
     list.forEach(function (data) {
+      Object.keys(data).forEach(function (k) { if (k.indexOf('_rapso') === 0) delete data[k]; }); // regroupement des torches
       source.installations[typeId].push({ id: 'rapso-' + typeId + '-' + source.installations[typeId].length, data: data });
     });
     typesFound[typeId] = list.length;

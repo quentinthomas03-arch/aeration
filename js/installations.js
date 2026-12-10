@@ -25,7 +25,8 @@ function renderMissionDetail() {
   // avant les actions secondaires. Restent visibles le rapport PDF (export direct pdfmake, cf.
   // js/export-pdf.js) et le bilan ; le reste est regroupé dans le menu « ⋯ ».
   h += '<div class="mission-actions">';
-  h += '<button class="btn btn-primary btn-small" onclick="exportRapportPdf();">' + ICONS.download + ' Rapport PDF</button>';
+  // Carte « Fin de mission » affichée (js/vue-bureau.js) : le rapport s'y trouve, pas de second bouton ici
+  if (!(typeof vbFinVisible === 'function' && vbFinVisible(m))) h += '<button class="btn btn-primary btn-small" onclick="exportRapportPdf();">' + ICONS.download + ' Rapport PDF</button>';
   h += '<button class="btn btn-gray btn-small" onclick="state.missionMenuOpen=false;state.view=\'bilan\';render();">' + BILAN_ICON + ' Bilan</button>';
   h += '<button class="btn btn-gray btn-small mission-more-btn' + (state.missionMenuOpen ? ' active' : '') + '" aria-label="Plus d\u2019actions" ' +
     'onclick="state.missionMenuOpen=!state.missionMenuOpen;render();">' + MORE_ICON + '</button>';
@@ -35,39 +36,52 @@ function renderMissionDetail() {
       return '<button type="button" class="home-action-row" onclick="state.missionMenuOpen=false;' + onclick + '">' +
         '<span class="home-action-row-icon">' + icon + '</span><div class="home-action-row-title">' + label + '</div></button>';
     };
+    // Ménage du 2026-12-10 : les actions rangées par moment de la mission, sous un petit titre
+    var groupe = function (titre, lignes) { lignes = lignes.filter(Boolean).join(''); return lignes ? '<div class="mission-menu-groupe">' + titre + '</div>' + lignes : ''; };
     h += '<div class="mission-menu">' +
-      item('state.view=\'mission-form\';render();', ICONS.edit, 'Infos mission') +
-      item('state.view=\'select-installations\';render();', ICONS.list, 'Sélection des installations') +
-      (typeof renderImportListe === 'function' ? item('state.importListe=null;state.view=\'import-liste\';render();', ICONS.upload, 'Créer les installations par quantités (ou Excel)') : '') +
-      item('state.view=\'preparation\';render();', ICONS.clipboard, 'Préparer la visite (notes, matériel)') +
-      (typeof renderOrdreBatiments === 'function' ? item('state.view=\'ordre-batiments\';render();', ICONS.list, 'Ordre de visite des bâtiments') : '') +
-      (typeof renderQuestionnaire === 'function' ? item('state.qc=null;state.qcInfo=\'\';state.view=\'questionnaire\';render();', ICONS.clipboard, 'Questionnaire client (avant la visite)') : '') +
-      (typeof renderValeursReference === 'function' ? item('state.vrPropositions=null;state.vrInfo=\'\';state.view=\'valeurs-ref\';render();', ICONS.upload, 'Importer les valeurs de référence du client') : '') +
-      item('state.view=\'verification-depart\';render();', ICONS.check, 'Vérifier avant de partir') +
-      (typeof calculetteOuvrir === 'function' ? item('render();calculetteOuvrir();', ICONS.calc, 'Calculette') : '') +
-      item('render();shareRapportPdf();', ICONS.upload, 'Envoyer le rapport (mail, Teams…)') +
-      item('state.view=\'compte-rendu\';render();', ICONS.edit, 'Compte rendu de fin de visite') +
-      (typeof exportSyntheseBatiments === 'function' ? item('render();exportSyntheseBatiments();', ICONS.download, 'Synthèse par bâtiment pour le client (PDF à part)') : '') +
-      item('render();exportSyntheseExcel();', ICONS.list, 'Exporter la synthèse (Excel)') +
-      (typeof exporterPhotosZip === 'function' ? item('render();exporterPhotosZip();', ICONS.download, 'Photos de la mission (zip, rangées par bâtiment)') : '') +
-      (typeof renderModifsRapport === 'function' ? item('state.view=\'modifs-rapport\';render();', ICONS.list, 'Modifications depuis la version précédente du rapport') : '') +
-      (m.dvr && m.dvr.actif ? item('state.view=\'dvr\';render();', ICONS.clipboard, 'Dossier de valeurs de référence') : '') +
-      (typeof rrInstallations === 'function' && rrInstallations(m).length && !rrMissionRecyclageSeule(m) ? item('exportRecyclagePdf(false);', ICONS.download, 'Rapport semestriel du recyclage (PDF)') : '') +
-      item('render();envoyerRapportEtMission();', ICONS.upload, 'Envoyer par mail : rapport PDF + mission (Outlook)') +
-      item('render();shareOrExportMission(' + m.id + ');', ICONS.download, 'Transférer la mission seule (fichier .json)') +
-      (typeof imprimerEtiquettesQr === 'function' ? item('render();imprimerEtiquettesQr();', QR_ICON, 'Imprimer les étiquettes QR (avant la visite)') : '') +
-      item('render();triggerMergeMission();', ICONS.merge, 'Fusionner le travail d’un collègue (.json)') +
-      (typeof renderRelecture === 'function' ? item('state.view=\'relecture\';render();', ICONS.check, 'Relire la mission (relecture)') : '') +
-      (typeof creerContreVisite === 'function' ? item('render();creerContreVisite();', ICONS.copy, 'Créer une contre-visite') : '') +
+      groupe('Mission', [
+        item('state.view=\'mission-form\';render();', ICONS.edit, 'Infos mission'),
+        item('state.view=\'select-installations\';render();', ICONS.list, 'Sélection des installations'),
+        typeof renderImportListe === 'function' ? item('state.importListe=null;state.view=\'import-liste\';render();', ICONS.upload, 'Créer les installations par quantités (ou Excel)') : ''
+      ]) +
+      groupe('Avant la visite', [
+        item('state.view=\'preparation\';render();', ICONS.clipboard, 'Préparer la visite (notes, matériel)'),
+        typeof renderQuestionnaire === 'function' ? item('state.qc=null;state.qcInfo=\'\';state.view=\'questionnaire\';render();', ICONS.clipboard, 'Questionnaire client') : '',
+        typeof renderValeursReference === 'function' ? item('state.vrPropositions=null;state.vrInfo=\'\';state.view=\'valeurs-ref\';render();', ICONS.upload, 'Importer les valeurs de référence du client') : '',
+        typeof imprimerEtiquettesQr === 'function' ? item('render();imprimerEtiquettesQr();', QR_ICON, 'Imprimer les étiquettes QR') : '',
+        typeof renderOrdreBatiments === 'function' ? item('state.view=\'ordre-batiments\';render();', ICONS.list, 'Ordre de visite des bâtiments') : ''
+      ]) +
+      groupe('Sur site', [
+        item('state.view=\'verification-depart\';render();', ICONS.check, 'Vérifier avant de partir'),
+        typeof calculetteOuvrir === 'function' ? item('render();calculetteOuvrir();', ICONS.calc, 'Calculette') : '',
+        item('state.view=\'compte-rendu\';render();', ICONS.edit, 'Compte rendu de fin de visite')
+      ]) +
+      groupe('Rapport et envoi', [
+        item('render();envoyerRapport();', ICONS.upload, 'Envoyer le rapport (au client, ou avec la mission)'),
+        typeof exportSyntheseBatiments === 'function' ? item('render();exportSyntheseBatiments();', ICONS.download, 'Synthèse par bâtiment pour le client (PDF à part)') : '',
+        item('render();exportSyntheseExcel();', ICONS.list, 'Exporter la synthèse (Excel)'),
+        typeof exporterPhotosZip === 'function' ? item('render();exporterPhotosZip();', ICONS.download, 'Photos de la mission (zip, rangées par bâtiment)') : '',
+        typeof renderModifsRapport === 'function' ? item('state.view=\'modifs-rapport\';render();', ICONS.list, 'Modifications depuis la version précédente du rapport') : '',
+        m.dvr && m.dvr.actif ? item('state.view=\'dvr\';render();', ICONS.clipboard, 'Dossier de valeurs de référence') : '',
+        typeof rrInstallations === 'function' && rrInstallations(m).length && !rrMissionRecyclageSeule(m) ? item('exportRecyclagePdf(false);', ICONS.download, 'Rapport semestriel du recyclage (PDF)') : '',
+        typeof creerContreVisite === 'function' ? item('render();creerContreVisite();', ICONS.copy, 'Créer une contre-visite') : ''
+      ]) +
+      groupe('À plusieurs', [
+        item('render();shareOrExportMission(' + m.id + ');', ICONS.download, 'Transférer la mission seule (fichier .json)'),
+        item('render();triggerMergeMission();', ICONS.merge, 'Fusionner le travail d’un collègue (.json)'),
+        typeof renderRelecture === 'function' ? item('state.view=\'relecture\';render();', ICONS.check, 'Relire la mission (relecture)') : ''
+      ]) +
       '</div>';
   }
   h += '</div></div>';
+  if (typeof finMissionCompacteHtml === 'function') h += finMissionCompacteHtml(m); // fin de mission, tablette et téléphone (js/vue-bureau.js)
 
   // Chantier "ergonomie de saisie terrain" (2026-08) : la liste à plat "un type = une ligne avec
   // compteur" est remplacée par l'écran de vue d'ensemble (compteurs, groupage bâtiment/type,
   // statut par installation) — voir js/site-overview.js. Le reste de cet écran (infos mission,
   // exports) est inchangé.
   h += renderSiteOverview(m);
+  if (typeof vbPc === 'function' && vbPc()) h = vbMissionPc(m, h); // PC : liste à gauche, fin de mission à droite (js/vue-bureau.js)
   return h;
 }
 
@@ -391,6 +405,8 @@ function evalShowIf(cond, data) {
   if (cond.or) return cond.or.some(function (c) { return evalShowIf(c, data); });
   // anyFilled : au moins une des cases citées est remplie (grilles successives des locaux de charge)
   if (cond.anyFilled) return cond.anyFilled.some(function (k) { return !fieldEmptyValue(data[k]); });
+  // noneFilled : aucune des cases citées n'est remplie (étage de filtre absent d'une CTA)
+  if (cond.noneFilled) return cond.noneFilled.every(function (k) { return fieldEmptyValue(data[k]); });
   // ⚠️ BUG CORRIGÉ (2026-09-19) : v vaut `undefined` (jamais '') tant que le technicien n'a pas
   // touché le champ — torchePointShowIf (installations-schema.js) compte sur `in: ['', '1', ...]`
   // pour que "pas encore répondu" affiche tous les points de mesure, mais `[...].indexOf(undefined)`

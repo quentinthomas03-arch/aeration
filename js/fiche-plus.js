@@ -23,10 +23,13 @@ function ficheManques(typeId, inst) {
 function manquesFicheHtml() {
   var mq = state.manquesFiche;
   if (!mq) return '';
+  var vus = {};
+  mq.list.forEach(function (f) { vus[f.label] = (vus[f.label] || 0) + 1; });
   var lignes = mq.list.slice(0, 8).map(function (f) {
     var lien = typeof f.stepIdx === 'number' && mq.typeId !== 'sanitaires';
-    return '<li>' + (lien ? '<button type="button" class="fp-manque" onclick="ficheAllerEtape(' + f.stepIdx + ');">' : '<span>') + escapeHtml(f.label) +
-      (f.stepTitle ? ' <span class="subtitle">· ' + escapeHtml(f.stepTitle) + '</span>' : '') + (lien ? '</button>' : '</span>') + '</li>';
+    var ou = vus[f.label] > 1 && f.rubrique ? f.rubrique : f.stepTitle;
+    return '<li>' + (lien ? '<button type="button" class="fp-manque" onclick="ficheAllerEtape(' + f.stepIdx + ',\'' + (f.key || '') + '\');">' : '<span>') + escapeHtml(f.label) +
+      (ou ? ' <span class="subtitle">· ' + escapeHtml(ou) + '</span>' : '') + (lien ? '</button>' : '</span>') + '</li>';
   }).join('');
   return '<div class="fp-voile" onclick="if(event.target===this){state.manquesFiche=null;render();}"><div class="fp-boite" role="dialog" aria-label="Cases à compléter">' +
     '<b>Il manque ' + mq.list.length + ' case(s) :</b><ul>' + lignes + '</ul>' + (mq.list.length > 8 ? '<p class="subtitle">et ' + (mq.list.length - 8) + ' autre(s).</p>' : '') +
@@ -34,10 +37,10 @@ function manquesFicheHtml() {
     '<button type="button" class="btn btn-primary btn-small" onclick="var q=state.manquesFiche;state.manquesFiche=null;finishInstallation(q.typeId,q.goNext,true);">Terminer quand même</button></div></div></div>';
 }
 
-function ficheAllerEtape(stepIdx) {
+function ficheAllerEtape(stepIdx, cle) {
   var mq = state.manquesFiche;
   state.manquesFiche = null;
-  if (mq && typeof gwJumpToStep === 'function') gwJumpToStep(mq.typeId, stepIdx); else render();
+  if (mq && typeof gwJumpToStep === 'function') gwJumpToStep(mq.typeId, stepIdx, cle); else render();
   window.scrollTo(0, 0);
 }
 

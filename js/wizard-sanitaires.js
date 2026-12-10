@@ -51,6 +51,7 @@ function sanitairesNextStep() {
 }
 
 function renderSanitairesWizard(m, t, inst) {
+  if (typeof fpgActif === 'function' && fpgActif('sanitaires')) return renderSanitairesPage(m, t, inst); // fiche sur une page (js/fiche-page.js)
   var instKey = 'sanitaires:' + inst.id;
   if (_sanitairesLoadedInstKey !== instKey) {
     state.currentStep = (typeof inst.data._step === 'number') ? inst.data._step : 0;
@@ -77,7 +78,7 @@ function renderSanitairesWizard(m, t, inst) {
   h += '<div class="card' + (typeof etapeAnimClasse === 'function' ? etapeAnimClasse('sanitaires', step) : '') + '">';
   if (step === 0) h += renderSanStep1(inst);
   else if (step === 1) h += renderSanStep2(inst);
-  else if (step === 2) h += (typeof omBoutonsHtml === 'function' ? omBoutonsHtml('sanitaires', [{ k: 'bouche' }]) : '') + renderSanStep3(inst); // où et comment mesurer (js/ou-mesurer.js)
+  else if (step === 2) h += renderSanStep3(inst); // schéma « où et comment mesurer » : menu ⋯ de la fiche (js/ou-mesurer.js)
   else h += renderSanStep4(inst);
   h += '</div>';
 

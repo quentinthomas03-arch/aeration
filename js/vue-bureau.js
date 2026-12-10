@@ -1,0 +1,96 @@
+// vue-bureau.js - Vue PC et fin de mission (chantier navigation, 2026-12-10)
+//
+// En Aération, une fois le terrain validé il ne reste qu'à sortir le PDF : la fin de mission doit
+// rester simple. Ce module ne crée aucun écran, il réunit ce qui existe :
+//  - « Fin de mission » : ce qui reste avant le rapport (fiches à compléter, observations à rédiger,
+//    points à revoir, doublons, noms de bâtiments, infos de mission), chaque ligne menant à l'endroit
+//    où le régler, puis le rapport PDF et ce qui part au client (envoi, compte rendu signé).
+//    Mêmes calculs que « Vérifier avant de partir » (computeVerification), rien de bloquant : le
+//    rapport se sort toujours, comme aujourd'hui.
+//  - Sur PC (fenêtre de 1100 px et plus) : la mission sur deux colonnes, la liste des installations
+//    à gauche et « Fin de mission » collé à droite. Une fiche ouverte garde la liste à gauche
+//    (vue divisée existante, js/fiche-plus.js).
+//  - Sur tablette et téléphone : la carte « Fin de mission » apparaît sous l'en-tête de la mission
+//    une fois toutes les installations commencées.
+
+function vbPc() {
+  return typeof window !== 'undefined' && window.innerWidth >= 1100;
+}
+
+function vbEtat(m) {
+  var v = computeVerification(m);
+  var e = { total: v.items.length, faites: 0, aCompleter: 0, nonCommencees: 0, aRevoir: 0, observations: 0, doublons: 0, batiments: 0, mission: v.missionIssues.length };
+  v.items.forEach(function (x) {
+    if (x.it.status.state === 'done') e.faites++;
+    if (x.notStarted) e.nonCommencees++;
+    if (x.notStarted || x.missing.filter(function (f) { return !/^Photo/i.test(f.label); }).length) e.aCompleter++;
+    if (x.ecarts.length || x.anomalies.length || x.aRevoir) e.aRevoir++;
+  });
+  if (typeof observationsARediger === 'function') e.observations = observationsARediger(m).length;
+  if (typeof doublonsPossibles === 'function') e.doublons = doublonsPossibles(m).length;
+  if (typeof batimentsSimilaires === 'function') e.batiments = batimentsSimilaires(m).length;
+  e.reste = e.aCompleter + e.observations + e.aRevoir + e.doublons + e.batiments + e.mission;
+  return e;
+}
+
+function vbLigne(onclick, n, texte, grave) {
+  return '<button type="button" class="vb-ligne' + (grave ? ' vb-grave' : '') + '" onclick="' + onclick + '"><span class="vb-n">' + n + '</span>' +
+    '<span class="vb-texte">' + escapeHtml(texte) + '</span><span class="vb-fleche">›</span></button>';
+}
+
+var VB_VERIF = "state.view='verification-depart';render();";
+
+function finMissionHtml(m, e) {
+  e = e || vbEtat(m);
+  var pluriel = function (n, s, p) { return n > 1 ? p : s; };
+  var h = '<div class="card vb-fin">';
+  h += '<div class="vb-titre">' + (e.aCompleter ? 'Fin de mission' : ICONS.check + ' Terrain terminé') + '</div>';
+  h += '<div class="vb-avance"><div class="vb-jauge"><span style="width:' + (e.total ? Math.round(100 * e.faites / e.total) : 0) + '%"></span></div>' +
+    '<span>' + e.faites + ' / ' + e.total + ' ' + pluriel(e.faites, 'terminée', 'terminées') + '</span></div>';
+  var l = '';
+  if (e.aCompleter) l += vbLigne('parcoursDemarrer();', e.aCompleter, pluriel(e.aCompleter, 'fiche à compléter', 'fiches à compléter') +
+    (e.nonCommencees ? ' (dont ' + e.nonCommencees + ' non ' + pluriel(e.nonCommencees, 'commencée', 'commencées') + ')' : '') + ' — à la suite', true);
+  if (e.observations) l += vbLigne(VB_VERIF, e.observations, pluriel(e.observations, 'non satisfaisante sans observation', 'non satisfaisantes sans observation'), true);
+  if (e.aRevoir) l += vbLigne(VB_VERIF, e.aRevoir, pluriel(e.aRevoir, 'installation à revoir (écart, anomalie, marque)', 'installations à revoir (écarts, anomalies, marques)'));
+  if (e.doublons) l += vbLigne(VB_VERIF, e.doublons, pluriel(e.doublons, 'doublon possible', 'doublons possibles'));
+  if (e.batiments) l += vbLigne(VB_VERIF, e.batiments, pluriel(e.batiments, 'nom de bâtiment à harmoniser', 'noms de bâtiments à harmoniser'));
+  if (e.mission) l += vbLigne(VB_VERIF, e.mission, pluriel(e.mission, 'point sur les infos de la mission', 'points sur les infos de la mission'));
+  h += l ? '<div class="vb-lignes">' + l + '</div>' : '<div class="vb-ok">' + ICONS.check + ' Tout est complet : le rapport peut sortir.</div>';
+  h += '<button type="button" class="btn btn-primary" onclick="exportRapportPdf();">' + ICONS.download + ' Rapport PDF</button>';
+  h += '<div class="vb-sorties">' +
+    '<button type="button" class="btn btn-gray btn-small" onclick="envoyerRapport();">' + ICONS.upload + ' Envoyer</button>' +
+    '<button type="button" class="btn btn-gray btn-small" onclick="state.view=\'compte-rendu\';render();">' + ICONS.edit + ' Compte rendu signé</button></div>';
+  return h + '</div>';
+}
+
+// Carte sous l'en-tête de la mission, sur tablette et téléphone : seulement quand tout est commencé
+function finMissionCompacteHtml(m) {
+  if (vbPc()) return '';
+  var e = vbEtat(m);
+  if (!e.total || e.nonCommencees) return '';
+  return finMissionHtml(m, e);
+}
+
+// La carte est-elle à l'écran (PC : toujours ; ailleurs : tout est commencé) ?
+function vbFinVisible(m) {
+  if (vbPc()) return true;
+  var e = vbEtat(m);
+  return !!(e.total && !e.nonCommencees);
+}
+
+// Mission sur deux colonnes (PC) : h = écran de mission déjà rendu
+function vbMissionPc(m, h) {
+  return '<div class="vb-grille"><div class="vb-principal">' + h + '</div><aside class="vb-cote">' + finMissionHtml(m) + '</aside></div>';
+}
+
+// Fenêtre redimensionnée au bureau : la mission passe d'une à deux colonnes (ou l'inverse)
+(function () {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  var avant = vbPc();
+  window.addEventListener('resize', function () {
+    var pc = vbPc();
+    if (pc !== avant) { avant = pc; if (state.view === 'mission-detail') render(); }
+  });
+})();
+
+console.log('✓ Vue bureau chargée');

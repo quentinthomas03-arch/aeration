@@ -168,19 +168,22 @@ function verifMissingFields(t, inst) {
   var n1Only = {};
   (N1_COMPARISON_FIELDS[t.id] || []).forEach(function (p) { n1Only[p.n1] = true; });
   var missing = [];
-  function check(f, stepIdx, stepTitle) {
+  function check(f, stepIdx, stepTitle, rubrique) {
     if (!f || f.type === 'section' || f.type === 'computed') return;
     if (f.optional && !(typeof dvrExigeChamp === 'function' && dvrExigeChamp(f))) return; // pression statique : dossier de valeurs de référence
     if (f.optionalIf && evalShowIf(f.optionalIf, inst.data)) return;
     if (isRemarkField(f) || n1Only[f.key]) return;
     if (f.showIf && !evalShowIf(f.showIf, inst.data)) return;
-    if (fieldEmptyValue(inst.data[f.key])) missing.push({ label: f.label, stepIdx: stepIdx, stepTitle: stepTitle });
+    if (fieldEmptyValue(inst.data[f.key])) missing.push({ label: f.label, stepIdx: stepIdx, stepTitle: stepTitle, rubrique: rubrique || null, key: f.key });
   }
   var steps = (typeof WIZARD_STEPS !== 'undefined' && WIZARD_STEPS[t.id]) || null;
   if (steps) {
     steps.forEach(function (s, i) {
       if (!gwStepVisible(t.id, s, inst)) return;
-      gwStepFields(t.id, s).forEach(function (f) { check(f, i, s.title); });
+      // Sous-titre « #… » de la case : distingue deux cases de même nom (débit de référence de l'air neuf / soufflé)
+      var rub = {}, cour = null;
+      s.fields.forEach(function (k) { if (typeof gwEstRubrique === 'function' && gwEstRubrique(k)) cour = k.slice(1); else rub[k] = cour; });
+      gwStepFields(t.id, s).forEach(function (f) { check(f, i, s.title, rub[f.key]); });
     });
   } else {
     t.fields.forEach(function (f) { check(f, null, null); });

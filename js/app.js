@@ -1,6 +1,59 @@
 // app.js - Point d'entrée application Contrôle Aération
 
+// Toucher une case juste après en avoir rempli une autre (mission jouée en entier, 2026-12-10) : la
+// case quittée enregistre sa valeur (« change ») et l'écran était redessiné aussitôt, au milieu du
+// toucher. La case visée n'existait plus : le clavier ne s'ouvrait pas, le bouton touché ne réagissait
+// pas, il fallait toucher deux fois. Pendant un toucher, le redessin est donc reporté après le
+// « click », et la case qui a le curseur le retrouve après le redessin.
+var _toucher = { bas: false, differe: false, minuterie: null };
+
+function toucherFin() {
+  _toucher.bas = false;
+  if (_toucher.minuterie) { clearTimeout(_toucher.minuterie); _toucher.minuterie = null; }
+  if (_toucher.differe) render();
+}
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('pointerdown', function () { _toucher.bas = true; }, true);
+  document.addEventListener('click', function () { if (_toucher.bas || _toucher.differe) setTimeout(toucherFin, 0); }, true);
+  // Geste sans « click » (défilement, appui annulé) : on redessine quand même peu après.
+  ['pointerup', 'pointercancel'].forEach(function (ev) {
+    document.addEventListener(ev, function () { if (_toucher.minuterie) clearTimeout(_toucher.minuterie); _toucher.minuterie = setTimeout(toucherFin, 400); }, true);
+  });
+}
+
+// Repère d'un élément de #app qui survit au redessin : balise + gestionnaire + rang parmi les pareils.
+function repereElement(el) {
+  var app = document.getElementById('app');
+  if (!el || !app || !app.contains(el) || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return null;
+  var attr = el.getAttribute('onchange') || el.getAttribute('oninput') || el.getAttribute('onclick') || '';
+  if (!attr) return null;
+  var pareils = Array.prototype.filter.call(app.querySelectorAll(el.tagName), function (x) {
+    return (x.getAttribute('onchange') || x.getAttribute('oninput') || x.getAttribute('onclick') || '') === attr;
+  });
+  var debut = null;
+  try { debut = el.selectionStart; } catch (e) { debut = null; }
+  return { vue: state.view + '|' + state.currentTypeId + '|' + state.currentInstIndex, tag: el.tagName, attr: attr, rang: pareils.indexOf(el), debut: debut, scroll: window.scrollY };
+}
+
+function retrouverElement(r) {
+  if (!r) return;
+  var app = document.getElementById('app');
+  var pareils = Array.prototype.filter.call(app.querySelectorAll(r.tag), function (x) {
+    return (x.getAttribute('onchange') || x.getAttribute('oninput') || x.getAttribute('onclick') || '') === r.attr;
+  });
+  var el = pareils[r.rang];
+  if (!el || document.activeElement === el) return;
+  el.focus({ preventScroll: true });
+  if (typeof r.debut === 'number') { try { el.setSelectionRange(r.debut, r.debut); } catch (e) {} }
+  if (Math.abs(window.scrollY - r.scroll) > 2) window.scrollTo(0, r.scroll);
+}
+
 function render() {
+  // Appelé par la case quittée pendant qu'un doigt touche l'écran : reporté (voir _toucher).
+  if (_toucher.bas && typeof window !== 'undefined' && window.event && window.event.type === 'change') { _toucher.differe = true; return; }
+  _toucher.differe = false;
+  var curseur = typeof document !== 'undefined' ? repereElement(document.activeElement) : null;
   var h = '';
   if (typeof chronoTick === 'function') chronoTick(); // temps passé par installation (js/temps.js)
   switch (state.view) {
@@ -35,13 +88,14 @@ function render() {
   }
   if (state.view === 'installation-form') {
     if (state.manquesFiche && typeof manquesFicheHtml === 'function') h += manquesFicheHtml();
-  } else { state.manquesFiche = null; state.comMulti = null; state.ficheMenu = null; if (state.view !== 'verification-depart') state.parcoursManques = null; }
+  } else { state.fpg = null; state.manquesFiche = null; state.comMulti = null; state.ficheMenu = null; if (state.view !== 'verification-depart') state.parcoursManques = null; }
   // Écran à l'horizontale : liste à gauche, fiche à droite (js/fiche-plus.js)
   var divisee = typeof ficheVueDivisee === 'function' && ficheVueDivisee();
   if (divisee) h = '<div class="fp-split">' + ficheListeLateraleHtml() + '<div class="fp-fiche">' + h + '</div></div>';
   document.getElementById('app').innerHTML = h;
   // Saisie en tableau : page élargie sur tablette (js/saisie-tableau.js)
   if (document.body && document.body.classList) document.body.classList.toggle('vue-large', state.view === 'saisie-tableau' || divisee);
+  if (document.body && document.body.classList) document.body.classList.toggle('vue-bureau', (state.view === 'mission-detail' || divisee) && typeof vbPc === 'function' && vbPc()); // js/vue-bureau.js
   if (divisee) { var lat = document.querySelector('.fp-liste'), act = lat && lat.querySelector('.actif'); if (act) lat.scrollTop = act.offsetTop - lat.clientHeight / 2; }
   // Retour d'une fiche ouverte depuis la vue d'ensemble : même position dans la liste (js/site-overview.js)
   if (state.view === 'mission-detail' && typeof state._overviewScroll === 'number') {
@@ -56,6 +110,7 @@ function render() {
   if (typeof hydratePhotoThumbnails === 'function') hydratePhotoThumbnails();
   if (state.view === 'profil-technicien' && typeof initVisaPad === 'function') initVisaPad(); // visa (js/finitions.js)
   if (typeof hydrateStorageIndicator === 'function') hydrateStorageIndicator();
+  if (curseur && curseur.vue === state.view + '|' + state.currentTypeId + '|' + state.currentInstIndex) retrouverElement(curseur);
 }
 
 // PWA - Service Worker

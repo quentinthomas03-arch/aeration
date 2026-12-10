@@ -57,6 +57,11 @@ function idspSansReference(type, data) {
   if (type.id === 'sanitaires') {
     return !isNaN(num(data.debit_mesure)) && data.chambre_erp_individuelle !== 'Oui' && num(data.debit_min_reglementaire) === 0;
   }
+  // CTA : avis choisi à la main, « Impossible de se prononcer » faute de débit de référence (6 CTA réelles
+  // sur 14) ; la fiche est finie dès qu'un débit est mesuré, au lieu de rester « En cours » (2026-12-10).
+  if (type.id === 'cta') {
+    return ['neuf_debit', 'souf_debit', 'rep_debit'].some(function (k) { return !isNaN(num(data[k])); });
+  }
   return false;
 }
 
@@ -77,7 +82,7 @@ function installationStatus(type, inst) {
   }
   if (avisVal === undefined || avisVal === '' || avisVal === 'Impossible de se prononcer') {
     var text = 'En cours';
-    if (type.id === 'sanitaires') {
+    if (type.id === 'sanitaires' && !(typeof fpgActif === 'function' && fpgActif('sanitaires'))) {
       var step = (typeof data._step === 'number') ? data._step : 0;
       text = 'En cours · Étape ' + (step + 1) + ' sur ' + SANITAIRES_STEP_LABELS.length;
     }

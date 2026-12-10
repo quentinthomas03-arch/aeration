@@ -122,6 +122,8 @@ function gsLigneFicheHtml(t, inst) {
   };
   return '<div class="fiche-menu">' +
     (typeof calculetteOuvrir === 'function' ? item('render();calculetteOuvrir();', ICONS.calc, 'Calculette') : '') +
+    // Schémas de mesure de l'installation (js/ou-mesurer.js), sortis des parties de la fiche le 2026-12-10
+    (typeof omFichesInstallation === 'function' && omFichesInstallation(t.id, inst).length ? item('render();omOuvrirInstallation(\'' + t.id + '\');', OM_ICONE, 'Où et comment mesurer') : '') +
     item('duplicateInstallation(\'' + t.id + '\',' + idx + ');', ICONS.copy, 'Dupliquer') +
     item('gsDupliquerSerie(\'' + t.id + '\',' + idx + ');', ICONS.copy, 'Dupliquer en série') +
     item('gsBasculerRevoir(\'' + t.id + '\');', GS_REVOIR_ICON, revoir ? 'Retirer la marque « à revoir »' : 'Marquer à revoir') +

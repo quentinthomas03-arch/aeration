@@ -20,6 +20,10 @@
 //    CTA et menuiserie mesurées sur la grille) : ED 695, définitions et § 10.3.2.
 //  - décapage : ED 768, § 4.3, 4.7.1, 5.1 et 6.1 ; fluide de coupe : ED 972, § 7.1.1 et 8.4 ; poste
 //    aux solvants : ED 6049, § 5.1, 5.2 et 5.4.
+//  - ajoutés le 2026-12-10 : recyclage (ED 6008 ch. 2 contrôles périodiques, ED 695 tableaux XII-XIII,
+//    ED 657 § 2.5.2-2.5.3) ; conduit des TTS (renvoi de l'ED 651 au guide n° 0) ; local fumeurs (CSP
+//    R3512-4, ED 695 tableau XV — prise de part et d'autre de la porte : dite « sans source extérieure ») ;
+//    embout des gaz d'échappement (ED 6246, § 4.2.1 ; PDF hors du dossier GUIDES).
 
 var OM_BLEU = '#0082DE', OM_ROUGE = '#E5484D', OM_GRIS = '#94A3B8';
 var OM_TYPES_BOIS = ['menuiserie', 'menuiserie_bis'];
@@ -223,6 +227,38 @@ var OM_FICHES = {
         'Débit = surface totale des ouvertures × vitesse moyenne.'],
       source: 'INRS ED 6049, § 5.1'
     };
+  },
+  recyclage: {
+    titre: 'Air recyclé : où et comment mesurer',
+    consignes: [
+      'Tous les six mois : concentrations en polluants (poussières sans effet spécifique comprises) dans les conduits de recyclage, ou à leur sortie dans un écoulement canalisé.',
+      'Méthode pondérale (appareil de prélèvement) ou comptage direct (appareil à lecture directe).',
+      'Contrôler aussi tous les systèmes de surveillance du recyclage.',
+      'Détecteur de pollution placé dans la gaine d’air épuré : sa mesure doit être calée sur les mesures aux postes de travail, pour que l’alarme se déclenche avant que la limite soit dépassée aux postes.',
+      'Refaire ces mesures à chaque changement de production qui modifie le fonctionnement (pollution admise, débits, configuration ou destination du local).'
+    ],
+    source: 'INRS ED 6008, ch. 2 (contrôles périodiques) ; ED 695, tableaux XII et XIII ; ED 657, § 2.5.2 et 2.5.3'
+  },
+  fumoir: {
+    titre: 'Local fumeurs : dépression et renouvellement',
+    consignes: [
+      'Exigences du Code de la santé publique : extraction mécanique d’au moins 10 fois le volume du local par heure, entièrement indépendante de la ventilation du bâtiment ; local maintenu en dépression continue d’au moins 5 Pa par rapport aux pièces communicantes ; fermeture automatique.',
+      'Débit d’extraction : mesuré aux bouches (schéma « Bouche ou grille »), l’appli en déduit le taux de renouvellement.',
+      'Appareil : pour lire quelques pascals, un micromanomètre électronique (précision de l’ordre de 0,01 Pa d’après l’ED 695) ; un manomètre à membrane (précision 5 Pa) ne suffit pas.',
+      'Dépression « continue » : la mesurer extraction en marche normale, portes fermées, par rapport à chaque pièce qui communique avec le local.'
+    ],
+    source: 'Code de la santé publique, art. R3512-4 ; INRS ED 695, tableau XV. Emplacement des prises de pression : sans source extérieure'
+  },
+  embout: {
+    titre: 'Captage des gaz d’échappement : où et comment mesurer',
+    consignes: [
+      'Moteur à poste fixe (véhicule immobilisé pour entretien ou contrôle) : capter directement à la sortie de l’échappement.',
+      'Débit d’aspiration estimé, capteur tout près de l’échappement, moteur sans charge : Q = 1,2 × V × 0,0363 × n (V cylindrée en litres, n régime en tr/min). C’est le « débit minimum calculé » de l’appli.',
+      'Ordres de grandeur du guide : au moins 400 m³/h pour un véhicule léger (3 L à 3 000 tr/min), au moins 1 000 m³/h pour un poids lourd (12 L à 1 900 tr/min).',
+      'Capteur non raccordé à l’échappement (contrôle technique, réglage moteur) : pour un véhicule léger, à moins de 30 cm de la sortie et au moins 1 000 m³/h (étude INRS non publiée, citée par le guide).',
+      'Débit mesuré dans la gaine : voir le schéma « Conduit ».'
+    ],
+    source: 'INRS ED 6246, § 4.2 et 4.2.1 ; ED 695, § 10.3.1'
   }
 };
 
@@ -235,10 +271,10 @@ function omContenu(k, d, typeId) {
 // Fiches proposées sur l'étape affichée : [{ k, pre }] (pre = préfixe des champs du conduit ou de la grille)
 // ————————————————————————————————————————————
 
-function omFichesEtape(typeId, steps, step, inst) {
+function omFichesEtape(typeId, steps, step, inst, tous) {
   if (!steps || !steps[step]) return [];
   var d = inst.data;
-  var keys = gwStepFields(typeId, steps[step]).filter(function (f) { return !f.showIf || evalShowIf(f.showIf, d); })
+  var keys = gwStepFields(typeId, steps[step]).filter(function (f) { return tous || !f.showIf || evalShowIf(f.showIf, d); })
     .map(function (f) { return f.key; });
   var a = function (k) { return keys.indexOf(k) >= 0; }, out = [];
   var ajoute = function (k, pre) { if (!out.some(function (o) { return o.k === k; })) out.push({ k: k, pre: pre || '' }); };
@@ -250,7 +286,11 @@ function omFichesEtape(typeId, steps, step, inst) {
   if (typeId === 'installations_diverses' && a('vpe_mesuree')) ajoute('emission');
   if (typeId === 'decapage' && (a('longueur') || a('debit_extrait') || a('vitesse_ouvertures'))) ajoute('decapage');
   if (typeId === 'fluide_coupe' && a('depression_capot')) ajoute('fluide');
-  if (typeId === 'poste_solvant' && a('type_dispositif') && d.type_dispositif) ajoute('solvant');
+  if (typeId === 'poste_solvant' && a('type_dispositif') && (d.type_dispositif || tous)) ajoute('solvant');
+  if (typeId === 'recyclage' && (a('point_mesure_gaine') || a('methode_mesure'))) ajoute('recyclage');
+  if (typeId === 'locaux_fumeurs' && a('critere_depression')) ajoute('fumoir');
+  if (typeId === 'gaz_echappement' && (a('type_captage') || a('cylindree'))) ajoute('embout');
+  if (typeId === 'tts' && a('gaine')) ajoute('conduit');
   keys.forEach(function (k) {
     var m = /^(torche\d+_)vitesse_centre$/.exec(k);
     if (m) ajoute('torche', m[1]);
@@ -269,7 +309,63 @@ function omFichesEtape(typeId, steps, step, inst) {
 }
 
 var OM_COURT = { sorbonne: 'sorbonne', hotte: 'hotte', bras: 'bras', conduit: 'conduit', cabine: 'cabine', cuve: 'fentes',
-  torche: 'torche', emission: 'point d’émission', bouche: 'bouche', decapage: 'cabine', fluide: 'capot', solvant: 'poste' };
+  torche: 'torche', emission: 'point d’émission', bouche: 'bouche', decapage: 'cabine', fluide: 'capot', solvant: 'poste',
+  recyclage: 'air recyclé', fumoir: 'dépression', embout: 'captage à l’échappement' };
+
+// Schémas de toute l'installation (menu ⋯ de la fiche, depuis le 2026-12-10) ; tous = sans tenir compte des
+// choix déjà faits (recueil du guide). Un même schéma peut revenir avec un préfixe différent (réseaux de la CTA).
+function omFichesInstallation(typeId, inst, tous) {
+  if (typeId === 'sanitaires') return [{ k: 'bouche', pre: '' }];
+  var steps = typeof WIZARD_STEPS !== 'undefined' && WIZARD_STEPS[typeId], out = [];
+  (steps || []).forEach(function (s, i) {
+    omFichesEtape(typeId, steps, i, inst, tous).forEach(function (o) {
+      if (!out.some(function (x) { return x.k === o.k && (x.pre === o.pre || /^torche\d+_$/.test(o.pre)); })) out.push(o);
+    });
+  });
+  return out;
+}
+
+var OM_PREFIXES = { neuf_: 'air neuf', souf_: 'air soufflé', rep_: 'reprise' };
+function omLibelle(o) {
+  var p = OM_PREFIXES[o.pre] || (/^captage(\d+)_$/.test(o.pre) ? 'captage n°' + o.pre.replace(/\D/g, '') : /^grille(\d+)_$/.test(o.pre) ? 'grilles' : '');
+  var nom = OM_COURT[o.k] || o.k;
+  return nom.charAt(0).toUpperCase() + nom.slice(1) + (p && p !== nom ? ' — ' + p : '');
+}
+
+// Menu ⋯ de la fiche : un seul schéma → il s'ouvre ; plusieurs → on choisit
+function omOuvrirInstallation(typeId) {
+  var inst = getCurrentInstallation(typeId);
+  var fiches = inst ? omFichesInstallation(typeId, inst) : [];
+  if (fiches.length === 1) return omOuvrir(typeId, fiches[0].k, fiches[0].pre);
+  if (!fiches.length) return;
+  omChoix('Où et comment mesurer ?', fiches.map(function (o) {
+    return '<button type="button" class="om-choix" onclick="omOuvrir(\'' + typeId + '\',\'' + o.k + '\',\'' + o.pre + '\');">' + OM_ICONE + ' ' + escapeHtml(omLibelle(o)) + '</button>';
+  }).join(''));
+}
+
+function omChoix(titre, corps) {
+  var root = document.getElementById('om-root');
+  if (!root) { root = document.createElement('div'); root.id = 'om-root'; document.body.appendChild(root); }
+  root.innerHTML = '<div class="tour-overlay om-overlay" onclick="if(event.target===this)omFermer();"><div class="om-card" role="dialog" aria-modal="true" aria-label="' + escapeHtml(titre) + '">' +
+    '<div class="om-tete"><h2>' + escapeHtml(titre) + '</h2><button type="button" class="om-x" aria-label="Fermer" onclick="omFermer();">×</button></div>' +
+    '<div class="om-choix-liste">' + corps + '</div></div></div>';
+}
+
+// Recueil du guide (onglet « Sur site ») : tous les schémas, rangés par type d'installation
+function omRecueilHtml() {
+  var h = '<div class="card om-recueil"><div style="font-weight:600;">' + OM_ICONE + ' Où et comment mesurer</div>' +
+    '<p class="subtitle" style="margin-top:6px;">Les schémas de mesure (sources INRS ou réglementaires), par type d’installation. Dans une fiche : menu ⋯ › « Où et comment mesurer ».</p>';
+  INSTALLATION_TYPES.forEach(function (t) {
+    var fiches = omFichesInstallation(t.id, { data: {} }, true);
+    if (!fiches.length) return;
+    h += '<div class="om-recueil-type"><span>' + escapeHtml(t.label) + '</span><span class="om-recueil-btns">' + fiches.map(function (o) {
+      return '<button type="button" class="om-btn" onclick="omOuvrirRecueil(\'' + t.id + '\',\'' + o.k + '\',\'' + o.pre + '\');">' + escapeHtml(omLibelle(o)) + '</button>';
+    }).join('') + '</span></div>';
+  });
+  return h + '</div>';
+}
+
+function omOuvrirRecueil(typeId, k, pre) { omAfficher(typeId, k, pre, {}); }
 
 function omBoutonsHtml(typeId, fiches) {
   if (!fiches.length) return '';
@@ -279,9 +375,11 @@ function omBoutonsHtml(typeId, fiches) {
   }).join('') + '</div>';
 }
 
+// Plus de bouton dans les parties de la fiche (2026-12-10, demande de Quentin : les schémas passent au menu ⋯
+// et au guide) ; reste le bouton qui règle la grille de la cabine sur le protocole, qui fait gagner du temps.
 function ouMesurerHtml(typeId, steps, step, inst) {
   var fiches = omFichesEtape(typeId, steps, step, inst);
-  var h = omBoutonsHtml(typeId, fiches);
+  var h = '';
   // Grille du protocole : seulement sur l'étape de la grille de la cabine vide
   if (fiches.some(function (o) { return o.k === 'cabine'; }) && gwStepFields(typeId, steps[step]).some(function (f) { return f.key === 'vitesse_grid' && (!f.showIf || evalShowIf(f.showIf, inst.data)); }))
     h += omCabineGrilleBoutonHtml(inst.data);
@@ -882,9 +980,70 @@ function omSchemaSolvant(d) {
   return { svg: omSvg(340, 160, s), legende: 'e : largeur moyenne de l’espace libre entre la cuve et le couvercle.' };
 }
 
+// Recyclage, vue de côté : atelier → épurateur → gaine de recyclage → retour dans l'atelier
+function omSchemaRecyclage(d) {
+  var p = d.point_mesure_gaine || '', dansGaine = /^Dans la gaine/.test(p), sortie = /^À la sortie/.test(p), s = '';
+  var c1 = sortie ? OM_GRIS : OM_BLEU, c2 = dansGaine ? OM_GRIS : OM_BLEU;
+  s += omRect(20, 56, 150, 104, { fond: OM_GRIS, opacite: 0.1 }) + omTxt(95, 152, 'atelier', { taille: 10 });
+  [55, 95, 135].forEach(function (x) { s += omPoint(x, 128, OM_GRIS, 3); });
+  s += omTxt(95, 120, 'postes de travail', { taille: 9, couleur: OM_GRIS });
+  s += omLigne(170, 136, 220, 136, { ep: 8, couleur: OM_GRIS }) + omLigne(150, 136, 214, 136, { fleche: true, ep: 1.5 });
+  s += omRect(220, 92, 60, 64, { fond: OM_GRIS, opacite: 0.3 }) + omTxt(250, 128, 'épurateur', { taille: 9 });
+  s += '<path d="M250 92 L250 30 L95 30 L95 56" fill="none" stroke="currentColor" stroke-width="10" stroke-opacity="0.35" stroke-linejoin="round"/>';
+  s += omLigne(95, 58, 95, 78, { fleche: true, couleur: OM_GRIS, ep: 1.5 });
+  s += omTxt(172, 16, 'gaine de recyclage (air épuré)', { taille: 10 });
+  s += omPoint(172, 30, c1, 6) + omTxt(172, 50, '① dans la gaine', { taille: 9, couleur: c1 });
+  s += omPoint(95, 56, c2, 6) + omTxt(104, 72, '② à sa sortie, encore canalisé', { taille: 9, couleur: c2, ancre: 'start' });
+  s += '<rect x="256" y="50" width="14" height="14" fill="' + OM_ROUGE + '" fill-opacity="0.25" stroke="' + OM_ROUGE + '"/>' + omTxt(274, 61, 'détecteur', { taille: 9, couleur: OM_ROUGE, ancre: 'start' });
+  return { svg: omSvg(340, 168, s), legende: '① et ② : les deux emplacements prévus pour la mesure semestrielle' +
+    (dansGaine ? ' (① choisi dans la fiche)' : sortie ? ' (② choisi dans la fiche)' : '') +
+    '. En rouge : système de surveillance à contrôler, calé sur les mesures aux postes de travail.' };
+}
+
+// Local fumeurs, vue de dessus : local en dépression par rapport à la pièce communicante
+function omSchemaFumoir(d) {
+  var vol = num(d.volume), s = '';
+  s += '<rect x="20" y="40" width="150" height="110" fill="' + OM_BLEU + '" fill-opacity="0.07"/>' + omRect(20, 40, 300, 110);
+  s += omLigne(170, 40, 170, 84, { ep: 2 }) + omLigne(170, 116, 170, 150, { ep: 2 });
+  s += omTxt(78, 80, 'local fumeurs', { taille: 10, gras: true }) + omTxt(78, 96, 'pression la plus basse', { taille: 9, couleur: OM_BLEU });
+  s += omTxt(262, 120, 'pièce communicante', { taille: 10 });
+  s += omLigne(170, 84, 146, 108, { ep: 2 });
+  s += '<path d="M146 108 A34 34 0 0 1 170 116" fill="none" stroke="' + OM_GRIS + '" stroke-dasharray="3 3"/>' + omTxt(176, 143, 'fermeture automatique', { taille: 9, ancre: 'start' });
+  s += omLigne(60, 40, 60, 12, { ep: 10, couleur: OM_GRIS }) + omTxt(72, 18, 'extraction indépendante → extérieur', { taille: 9, ancre: 'start' });
+  s += '<circle cx="270" cy="64" r="11" fill="none" stroke="' + OM_BLEU + '" stroke-width="2"/>' + omTxt(270, 68, 'Pa', { taille: 9, couleur: OM_BLEU, gras: true });
+  s += '<path d="M259 66 L200 66 L200 112 L140 112" fill="none" stroke="' + OM_BLEU + '" stroke-dasharray="4 3"/>' + omPoint(140, 112, OM_BLEU, 3);
+  s += omTxt(170, 172, 'Δp ≥ 5 Pa entre les deux pièces', { taille: 10, couleur: OM_BLEU });
+  return { svg: omSvg(340, 182, s), legende: 'Micromanomètre dans la pièce communicante, tube (pointillés bleus) passé sous la porte fermée jusque dans le local fumeurs : ce montage est une pratique courante, sans source extérieure.' +
+    (vol > 0 ? ' Volume saisi ' + omFr(vol, 1) + ' m³ : 10 vol/h demandent au moins ' + omFr(10 * vol) + ' m³/h extraits.' : '') };
+}
+
+// Gaz d'échappement : captage fixé à l'échappement ou capteur à moins de 30 cm
+function omSchemaEmbout(d) {
+  var t = d.type_captage || '', fixe = /^Captage enveloppant/.test(t), recepteur = /^Captage récepteur/.test(t), s = '';
+  var Q = num(d.debit_min_calcule);
+  var panneau = function (x0, titre, actif, fixeAuTuyau) {
+    var r = omTxt(x0 + 78, 14, titre, { taille: 10, gras: true, couleur: actif ? OM_BLEU : 'currentColor' });
+    r += '<rect x="' + x0 + '" y="70" width="60" height="50" rx="8" fill="' + OM_GRIS + '" fill-opacity="0.35" stroke="currentColor" stroke-width="1.5"/>' + omTxt(x0 + 30, 99, 'véhicule', { taille: 9 });
+    r += omLigne(x0 + 60, 112, x0 + 84, 112, { ep: 5 }) + '<circle cx="' + (x0 + 84) + '" cy="112" r="3" fill="' + OM_ROUGE + '"/>';
+    var bx = fixeAuTuyau ? x0 + 84 : x0 + 118;
+    r += '<path d="M' + bx + ' 104 L' + (bx + 16) + ' 100 L' + (bx + 16) + ' 124 L' + bx + ' 120 Z" fill="' + OM_GRIS + '" fill-opacity="0.4" stroke="currentColor" stroke-width="1.5"/>';
+    r += '<path d="M' + (bx + 16) + ' 112 Q' + (bx + 40) + ' 112 ' + (bx + 40) + ' 80 L' + (bx + 40) + ' 30" fill="none" stroke="currentColor" stroke-width="9" stroke-opacity="0.35"/>';
+    r += omLigne(bx + 30, 48, bx + 50, 48, { ep: 3, couleur: OM_BLEU }) + omTxt(bx + 36, 30, 'gaine', { taille: 9, ancre: 'end' });
+    if (!fixeAuTuyau) r += omLigne(x0 + 84, 138, x0 + 118, 138, { fleches: true }) + omTxt(x0 + 101, 152, '< 30 cm', { taille: 10, gras: true });
+    else r += omTxt(x0 + 92, 140, 'fixé à la sortie', { taille: 9 });
+    return r;
+  };
+  s += panneau(8, 'Fixé à l’échappement', fixe, true);
+  s += omLigne(170, 24, 170, 150, { tirets: true, couleur: OM_GRIS });
+  s += panneau(178, 'Non fixé (récepteur)', recepteur, false);
+  return { svg: omSvg(340, 160, s), legende: 'Point rouge : sortie de l’échappement. Trait bleu : section de mesure du débit dans la gaine.' +
+    (fixe || recepteur ? ' En bleu, le captage choisi dans la fiche.' : '') +
+    (Q > 0 ? ' Débit minimum calculé avec la cylindrée et le régime saisis : ' + omFr(Q) + ' m³/h.' : '') };
+}
+
 var OM_SCHEMAS = { sorbonne: omSchemaSorbonne, hotte: omSchemaHotte, bras: omSchemaBras, conduit: omSchemaConduit, cabine: omSchemaCabine,
   cuve: omSchemaCuve, torche: omSchemaTorche, emission: omSchemaEmission, bouche: omSchemaBouche, decapage: omSchemaDecapage,
-  fluide: omSchemaFluide, solvant: omSchemaSolvant };
+  fluide: omSchemaFluide, solvant: omSchemaSolvant, recyclage: omSchemaRecyclage, fumoir: omSchemaFumoir, embout: omSchemaEmbout };
 
 // ————————————————————————————————————————————
 // Fenêtre
@@ -892,7 +1051,11 @@ var OM_SCHEMAS = { sorbonne: omSchemaSorbonne, hotte: omSchemaHotte, bras: omSch
 
 function omOuvrir(typeId, k, pre) {
   var inst = getCurrentInstallation(typeId), d = inst && inst.data;
-  if (!d || !OM_FICHES[k]) return;
+  if (d) omAfficher(typeId, k, pre, d);
+}
+
+function omAfficher(typeId, k, pre, d) {
+  if (!OM_FICHES[k]) return;
   var fiche = omContenu(k, d, typeId), sch = OM_SCHEMAS[k](d, typeId, pre || '');
   var root = document.getElementById('om-root');
   if (!root) { root = document.createElement('div'); root.id = 'om-root'; document.body.appendChild(root); }

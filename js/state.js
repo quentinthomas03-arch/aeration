@@ -55,6 +55,7 @@ function escapeHtml(t) {
 function saveData(k, d) {
   try {
     localStorage.setItem(k, JSON.stringify(d));
+    if (k === MISSIONS_STORAGE_KEY) state._saisiIci = true; // voir l'écoute « storage » plus bas
     return true;
   } catch (e) {
     // Auparavant avalé silencieusement (audit du 2026-09-18) : un quota localStorage dépassé perdait
@@ -111,16 +112,26 @@ function downloadUnreadableMissions() {
 // Deux onglets/fenêtres de l'app ouverts en même temps : chacun garde sa propre copie des missions en
 // mémoire, et le dernier qui enregistre écrasait en silence tout ce que l'autre avait saisi. Dès qu'un
 // autre onglet enregistre, celui-ci cesse d'enregistrer et demande d'être rechargé.
-if (typeof window !== 'undefined' && window.addEventListener) {
-  window.addEventListener('storage', function (e) {
-    if (e.key !== MISSIONS_STORAGE_KEY || state._staleTab) return;
-    state._staleTab = true;
-    if (typeof showDataAlertBanner === 'function') {
-      showDataAlertBanner('stale-tab-banner', 'L’application a enregistré des données dans un autre onglet. ' +
-        'Rechargez cette page avant de continuer : ici, plus rien n’est enregistré.', 'Recharger', function () { window.location.reload(); });
-    }
-  });
+function ecouteStockage(e) {
+  if (e.key !== MISSIONS_STORAGE_KEY || state._staleTab) return;
+  // ⚠️ BUG CORRIGÉ (mission jouée en entier, 2026-12-10) : en rechargeant l'appli (bouton « Actualiser »
+  // d'une mise à jour…) avec une case active, l'ancienne page enregistre cette case en se fermant et la
+  // nouvelle reçoit l'évènement : elle se croyait périmée et refusait tout enregistrement, sans bandeau
+  // (app.js pas encore chargé). Rien n'ayant été saisi ici, on relit simplement les données.
+  if (!state._saisiIci && e.newValue) {
+    loadData();
+    if (typeof render === 'function' && document.getElementById('app')) render();
+    return;
+  }
+  state._staleTab = true;
+  var bandeau = function () {
+    if (typeof showDataAlertBanner !== 'function') { setTimeout(bandeau, 200); return; }
+    showDataAlertBanner('stale-tab-banner', 'L’application a enregistré des données dans un autre onglet. ' +
+      'Rechargez cette page avant de continuer : ici, plus rien n’est enregistré.', 'Recharger', function () { window.location.reload(); });
+  };
+  bandeau();
 }
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', ecouteStockage);
 
 // Complète les missions sauvegardées avant l'ajout de nouveaux champs (rétrocompatibilité)
 function normalizeMission(m) {
@@ -218,6 +229,14 @@ function normalizeMission(m) {
   if (m.installations && Array.isArray(m.installations.sorbonnes) && typeof applyCalculations === 'function') {
     m.installations.sorbonnes.forEach(function (inst) {
       if (inst && inst.data) applyCalculations('sorbonnes', inst);
+    });
+  }
+  // TTS : alignement sur le Rapso du 2026-12-10 (minimum de l'aspiration latérale sans division par 10, avis
+  // par mesure faite) — recalcul au chargement ; une ancienne fiche sans procédé de la liste garde les a, b, n
+  // et la vitesse qui y avaient été tapés.
+  if (m.installations && Array.isArray(m.installations.tts) && typeof applyCalculations === 'function') {
+    m.installations.tts.forEach(function (inst) {
+      if (inst && inst.data) applyCalculations('tts', inst);
     });
   }
 
@@ -470,7 +489,7 @@ var DUPLICATION_KEEP_FIELDS = {
     'vitesse_moy_reference', 'debit_reference'
   ],
   tts: [
-    'batiment', 'niveau', 'date_mesure', 'reference_equipement', 'aspiration_type', 'procede_famille',
+    'batiment', 'niveau', 'date_mesure', 'reference_equipement', 'aspiration_type', 'procede_choix', 'procede_famille',
     'procede_type', 'procede_constituants', 'procede_conditions', 'procede_niveau_vitesse', 'type_ventilation',
     'type_cuve', 'forme_cuve', 'coef_a', 'coef_b', 'coef_n', 'diametre_cuve', 'longueur_l', 'largeur_l',
     'surface_ouvertures', 'gaine', 'debit_reference', 'nb_fentes', 'longueur_fente', 'largeur_fente',
@@ -485,7 +504,10 @@ var DUPLICATION_KEEP_FIELDS = {
     'torche6_valeur_reference', 'torche7_point_mesure', 'torche7_diametre_tube', 'torche7_valeur_reference',
     'torche8_point_mesure', 'torche8_diametre_tube', 'torche8_valeur_reference', 'torche9_point_mesure',
     'torche9_diametre_tube', 'torche9_valeur_reference', 'torche10_point_mesure', 'torche10_diametre_tube',
-    'torche10_valeur_reference' // + ajouts du 2026-11-27
+    'torche10_valeur_reference', // + ajouts du 2026-11-27
+    // Distance L de chaque point (dimension du poste, pas une mesure) — ajoutée le 2026-12-10
+    'torche1_distance_l', 'torche2_distance_l', 'torche3_distance_l', 'torche4_distance_l', 'torche5_distance_l',
+    'torche6_distance_l', 'torche7_distance_l', 'torche8_distance_l', 'torche9_distance_l', 'torche10_distance_l'
   ],
   locaux_charge: [
     'localisation', 'batiment', 'niveau', 'date_controle', 'reference_equipement', 'ventilation_permanente',

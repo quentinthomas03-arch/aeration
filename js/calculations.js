@@ -480,7 +480,9 @@ function buildTorcheRowCalcRules(i) {
         if (constat === 'Non Satisfaisant') {
           var dist = num(d[p + '_distance_l']);
           if (!isNaN(dist) && dist !== 0) {
-            var vape = (q / 3600) / (4 * Math.PI * Math.pow(dist / 1000, 2));
+            // Le Rapso arrondit la vitesse à 2 décimales avant de la comparer à 0,25 m/s
+            // (UserForm_TORCHE, vérifié au banc oracle-vba.js le 2026-12-10) : 0,2503 → 0,25, non satisfaisant.
+            var vape = Math.round((q / 3600) / (4 * Math.PI * Math.pow(dist / 1000, 2)) * 100) / 100;
             if (vape > 0.25) constat = 'Satisfaisant';
           }
         }
@@ -542,6 +544,26 @@ function machineBoisCanon(type) {
 function machineBoisDebitRef(type) {
   var k = machineBoisCanon(type);
   return k ? MACHINE_BOIS_DEBIT_REF[k] : undefined;
+}
+
+// TTS — tables du Rapso V31 (feuille LISTE, TAB_TTS_2_17 et TAB_TTS_3_17), relues le 2026-12-10
+var TTS_LATERALE = 'Aspiration latérale sur cuve ouverte';
+var TTS_VITESSES = {
+  'Aspiration sous couvercle': [1.3, 0.9, 0.65, 0.65],
+  'Aspiration enveloppante': [0.5, 0.4, 0.3, 0.3],
+  'Aspiration tunnel': [0.7, 0.6, 0.5, 0.5],
+  'Aspiration latérale sur cuve ouverte': [0.75, 0.5, 0.38, 0.25]
+};
+function ttsCoefs(d) {
+  var e = { 'Extraction unilatérale': 1, 'Extraction bilatérale': 2 }[d.type_ventilation];
+  if (!e && typeof TTS_LONGUEUR_INF !== 'undefined') e = d.type_ventilation === TTS_LONGUEUR_INF ? 1 : d.type_ventilation === TTS_LONGUEUR_SUP ? 2 : 0;
+  var c = /sans (dosseret|écran)/.test(d.type_cuve || '') ? 1 : /avec (dosseret|écran)/.test(d.type_cuve || '') ? 2 : 0;
+  if (!e || !c) return null;
+  // Choix restés d'une autre forme de cuve (forme changée après coup) : rien n'est déduit tant qu'ils ne sont pas refaits
+  var circ = /circonf/.test(d.type_ventilation) || /circulaire/.test(d.type_cuve);
+  if (d.forme_cuve === 'Circulaire' && !(/circonf/.test(d.type_ventilation) && /circulaire/.test(d.type_cuve))) return null;
+  if (d.forme_cuve === 'Rectangulaire' && circ) return null;
+  return { a: c === 1 ? 2.3 : 1.8, b: c === 1 ? 0.15 : 0.2, n: e };
 }
 
 var CALC_RULES = {
@@ -758,8 +780,9 @@ var CALC_RULES = {
         if (isNaN(s) || isNaN(et) || et === 0) return '';
         return s <= 0.20 * et ? 'Oui' : 'Non';
       } },
-    { target: 'taux_renouvellement', fn: function (d) {
-        var q = num(d.debit_extraction), vol = num(d.volume);
+    { target: 'taux_renouvellement', fn: function (d, x) {
+        // Volume non arrondi, comme le Rapso (TextBox35A) — banc oracle-vba.js du 2026-12-10
+        var q = num(d.debit_extraction), vol = exactOr(x, d, 'volume');
         if (isNaN(q) || isNaN(vol) || vol === 0) return '';
         return q / vol;
       } },
@@ -1111,6 +1134,35 @@ var CALC_RULES = {
   ]),
 
   tts: [
+    // Procédé choisi dans la liste du Rapso → famille, type, constituants, conditions et niveau V. Une fiche
+    // sans choix (ancienne, ou importée du Rapso) est rattachée à sa ligne si ses quatre textes y figurent.
+    { target: 'procede_choix', fn: function (d) {
+        if (d.procede_choix) return d.procede_choix;
+        var t = function (x) { return String(x || '').trim(); };
+        if (!t(d.procede_famille)) return '';
+        for (var i = 0; i < TTS_PROCEDES.length; i++) {
+          var p = TTS_PROCEDES[i];
+          if (p[0] === t(d.procede_famille) && p[1] === t(d.procede_type) && p[2] === t(d.procede_constituants) && p[3] === t(d.procede_conditions) &&
+              (!t(d.procede_niveau_vitesse) || p[4] === t(d.procede_niveau_vitesse))) return ttsProcedeLibelle(p);
+        }
+        return '';
+      } }
+  ].concat(['procede_famille', 'procede_type', 'procede_constituants', 'procede_conditions', 'procede_niveau_vitesse'].map(function (k, i) {
+    return { target: k, fn: function (d) { var p = ttsProcede(d.procede_choix); return p ? p[i] : (d[k] || ''); } };
+  })).concat([
+    // Rapso V31, UserForm_TTS (vérifié le 2026-12-10) : a, b, n viennent de TAB_TTS_3_17 selon le type de
+    // ventilation (E1 unilatérale ou < 1/2 circonférence, E2 bilatérale ou > 1/2) et le type de cuve (C1 sans
+    // dosseret ou sans écran, C2 avec) ; la vitesse V de TAB_TTS_2_17 selon le type d'aspiration et le
+    // niveau V1 à V4. Une ancienne fiche sans ces choix garde les valeurs qui y avaient été tapées.
+    { target: 'coef_a', fn: function (d) { var c = ttsCoefs(d); return c ? c.a : (d.coef_a || ''); } },
+    { target: 'coef_b', fn: function (d) { var c = ttsCoefs(d); return c ? c.b : (d.coef_b || ''); } },
+    { target: 'coef_n', fn: function (d) { var c = ttsCoefs(d); return c ? c.n : (d.coef_n || ''); } },
+    { target: 'vitesse', fn: function (d) {
+        var t = TTS_VITESSES[d.aspiration_type];
+        if (t && d.procede_niveau_vitesse === 'Pas de ventilation obligatoire') return '/';
+        var i = ['V1', 'V2', 'V3', 'V4'].indexOf(d.procede_niveau_vitesse);
+        return t && i !== -1 ? t[i] : (d.vitesse || '');
+      } },
     { target: 'surface_cuve', decimals: 4, fn: function (d) {
         if (d.forme_cuve === 'Circulaire') {
           var D = num(d.diametre_cuve);
@@ -1134,27 +1186,23 @@ var CALC_RULES = {
         if (isNaN(L) || isNaN(W) || L === 0) return '';
         return L * W * a * Math.pow(W / (n * L), b) * V * 3600;
       } },
+    // Qr/10 et So × V : seulement sous couvercle, enveloppante et tunnel (cases noircies dans le Rapso pour
+    // l'aspiration latérale).
     { target: 'debit_qr10', fn: function (d) {
         var q = num(d.debit_calcule);
-        return isNaN(q) ? '' : q / 10;
+        return isNaN(q) || d.aspiration_type === TTS_LATERALE ? '' : q / 10;
       } },
     { target: 'debit_so', fn: function (d) {
-        // VBA : Qc = So × V × 3600 — pertinent pour sous couvercle / enveloppante / tunnel
         var so = num(d.surface_ouvertures), v = num(d.vitesse);
-        return (isNaN(so) || isNaN(v)) ? '' : so * v * 3600;
+        return (isNaN(so) || isNaN(v) || d.aspiration_type === TTS_LATERALE) ? '' : so * v * 3600;
       } },
     { target: 'debit_min_inrs', fn: function (d) {
-        // VBA : pour sous couvercle/enveloppante/tunnel -> max(So×V×3600, Qr(ou Qc)/10) ; sinon Qr/10 seul
-        var qr10 = num(d.debit_qr10);
-        var typesAvecSo = ['Aspiration sous couvercle', 'Aspiration enveloppante', 'Aspiration tunnel'];
-        if (typesAvecSo.indexOf(d.aspiration_type) !== -1) {
-          var so = num(d.debit_so);
-          if (isNaN(so) && isNaN(qr10)) return '';
-          if (isNaN(so)) return qr10;
-          if (isNaN(qr10)) return so;
-          return Math.max(so, qr10);
-        }
-        return isNaN(qr10) ? '' : qr10;
+        // Rapso (Caller_Debit_Minimal_Preconise) : aspiration latérale sur cuve ouverte → Qr (ou Qc), SANS
+        // division par 10 (l'appli divisait par 10 jusqu'au 2026-12-10 : minimum dix fois trop bas) ;
+        // autres aspirations → le plus grand de So × V × 3600 et Qr/10, les deux étant nécessaires.
+        if (d.aspiration_type === TTS_LATERALE) { var q = num(d.debit_calcule); return isNaN(q) ? '' : q; }
+        var qr10 = num(d.debit_qr10), so = num(d.debit_so);
+        return isNaN(so) || isNaN(qr10) ? '' : Math.max(so, qr10);
       } },
     { target: 'masse_volumique', decimals: 3, fn: function (d) {
         return masseVolumique(d.temperature_conduit, d.pression_statique);
@@ -1180,23 +1228,33 @@ var CALC_RULES = {
         if (isNaN(inrs)) return 'Impossible de se prononcer';
         return mes >= inrs ? 'Satisfaisant' : 'Non Satisfaisant';
       } },
-    { target: 'avis', fn: function (d) {
-        // VBA : débit mesuré > Qr/10 (seuil INRS) ; + comparaison référence si fournie
-        var mes = num(d.debit_mesure), qr10 = num(d.debit_qr10);
-        var refStr = String(d.debit_reference || '').trim();
+    // Mesure dans le conduit (Rapso, Caller_Conclusion_General) : débit de référence s'il y en a un (80 %),
+    // sinon le débit minimum préconisé. Avant le 2026-12-10, l'appli exigeait les deux à la fois.
+    { target: 'avis_conduit', fn: function (d) {
+        var mes = num(d.debit_mesure);
         if (isNaN(mes)) return 'Impossible de se prononcer';
-        var ok = true, evaluated = false;
-        if (!isNaN(qr10)) { ok = ok && (mes > qr10); evaluated = true; }
-        var inrs = num(d.debit_min_inrs);
-        if (!isNaN(inrs)) { ok = ok && (mes >= inrs); evaluated = true; }
+        var refStr = String(d.debit_reference || '').trim();
         if (refStr !== '' && refStr !== '/') {
           var ref = num(refStr);
-          if (!isNaN(ref)) { ok = ok && (mes >= ref * POURCENTAGE_REF); evaluated = true; }
+          return isNaN(ref) ? 'Impossible de se prononcer' : (mes >= ref * POURCENTAGE_REF ? 'Satisfaisant' : 'Non Satisfaisant');
         }
-        if (!evaluated) return 'Impossible de se prononcer';
-        return ok ? 'Satisfaisant' : 'Non Satisfaisant';
+        var min = num(d.debit_min_inrs);
+        if (isNaN(min)) return 'Impossible de se prononcer';
+        return mes >= min ? 'Satisfaisant' : 'Non Satisfaisant';
+      } },
+    // Avis global (Rapso TextBox5) : celui de la seule mesure faite ; les deux mesures faites (cas que le
+    // Rapso laisse sans avis) → le moins bon des deux.
+    { target: 'avis', fn: function (d) {
+        var modes = Array.isArray(d.mesure_mode) ? d.mesure_mode : [];
+        var fentes = modes.indexOf('Mesure dans les ouvertures') !== -1, conduit = modes.indexOf('Mesure dans le conduit') !== -1;
+        if (!fentes && !conduit) { conduit = !isNaN(num(d.debit_mesure)); fentes = !conduit && !isNaN(num(d.debit_mesure_fentes)); }
+        var avis = [];
+        if (conduit) avis.push(d.avis_conduit);
+        if (fentes) avis.push(d.avis_fentes);
+        if (!avis.length || avis.some(function (a) { return !a || a === 'Impossible de se prononcer'; })) return 'Impossible de se prononcer';
+        return avis.indexOf('Non Satisfaisant') !== -1 ? 'Non Satisfaisant' : 'Satisfaisant';
       } }
-  ],
+  ]),
 
   installations_diverses: [
     { target: 'vt_inrs', fn: function (d) {

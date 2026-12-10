@@ -1,7 +1,7 @@
 // sorties.js - Ce qui sort de l'appli vers le client (chantier du 2026-10-03)
 //
 //  - Envoi du rapport PDF par le partage natif du téléphone (mail, Teams...), repli téléchargement +
-//    brouillon de mail adressé au contact du site.
+//    brouillon de mail : au client (PDF seul) ou avec la mission (.json), au choix (envoyerRapport).
 //  - Export Excel de la synthèse (une ligne par installation) et du détail par type.
 //  - Compte rendu de fin de visite : une page récapitulative signée par le client sur l'écran.
 
@@ -102,8 +102,13 @@ function missionTransfertMailDraft(m, jsonFilename, pdfFilename) {
   };
 }
 
-// Menu de la mission : un mail avec le rapport PDF ET la mission .json (pour modifier sur PC si besoin)
-function envoyerRapportEtMission() {
+// Une seule entrée « Envoyer le rapport » (ménage du 2026-12-10) : le rapport et la mission sont
+// préparés, puis le bandeau demande à qui : « Au client » (PDF seul, adressé au contact du site) ou
+// « Avec la mission » (PDF + .json, pour soi ou un collègue). Le choix est le geste qui autorise le
+// partage du téléphone (navigator.share).
+var _envoiChoix = null;
+
+function envoyerRapport() {
   var m = getCurrentMission();
   if (!m) return;
   Promise.all([
@@ -112,23 +117,37 @@ function envoyerRapportEtMission() {
     }),
     buildMissionExportBlob(m).then(function (b) { return { blob: b.blob, filename: b.filename, mime: 'application/json' }; })
   ]).then(function (files) {
-    var total = files[0].blob.size + files[1].blob.size;
-    if (total > SHARE_SIZE_WARN_THRESHOLD) {
-      alert('Les deux fichiers font ' + Math.round(total / 1024 / 1024) + ' Mo (photos incluses) : trop lourd pour un mail depuis le téléphone.\n\n' +
-        'Ils vont être téléchargés : transférez-les ensuite manuellement (câble, OneDrive…).');
-      files.forEach(function (f, i) { setTimeout(function () { downloadBlob(f.blob, f.filename); }, i * 400); });
-      return;
-    }
-    offerFilesShare(files, missionTransfertMailDraft(m, files[1].filename, files[0].filename));
-    if (typeof marquerSauvegarde === 'function') marquerSauvegarde(m); // rappel de sauvegarde (js/sauvegarde.js)
-  }).catch(function (err) { alert('Erreur lors de la préparation du mail.\n' + err.message); });
+    _envoiChoix = {
+      client: { files: [files[0]], draft: missionMailDraft(m, 'Rapport de contrôle de l’aération') },
+      mission: { files: files, draft: missionTransfertMailDraft(m, files[1].filename, files[0].filename), lourd: files[0].blob.size + files[1].blob.size > SHARE_SIZE_WARN_THRESHOLD }
+    };
+    var old = document.getElementById('share-ready-banner');
+    if (old) old.remove();
+    var banner = document.createElement('div');
+    banner.id = 'share-ready-banner';
+    banner.className = 'sw-update-banner envoi-choix';
+    banner.innerHTML = '<span>Rapport prêt (' + Math.max(1, Math.round(files[0].blob.size / 1024)) + ' Ko). L’envoyer :</span>' +
+      '<span class="envoi-choix-btns"><button type="button" class="sw-update-btn" onclick="envoyerChoix(\'client\');">Au client</button>' +
+      '<button type="button" class="sw-update-btn" onclick="envoyerChoix(\'mission\');">Avec la mission</button>' +
+      '<button type="button" class="sw-update-btn" style="color:#94a0b8;" onclick="this.closest(\'#share-ready-banner\').remove();">Fermer</button></span>';
+    document.body.appendChild(banner);
+  }).catch(function (err) { alert('Erreur lors de la préparation du rapport.\n' + err.message); });
 }
 
-function shareRapportPdf() {
-  var m = getCurrentMission();
-  if (!m) return;
-  buildRapportPdf(m).then(function (r) { offerPdfShare(r.pdf, r.filename, missionMailDraft(m, 'Rapport de contrôle de l’aération')); })
-    .catch(function (err) { alert('Erreur lors de la préparation du rapport.\n' + err.message); });
+function envoyerChoix(k) {
+  var c = _envoiChoix && _envoiChoix[k];
+  if (!c) return;
+  if (c.lourd) {
+    var banner = document.getElementById('share-ready-banner');
+    if (banner) banner.remove();
+    alert('Le rapport et la mission font ' + Math.round(c.files.reduce(function (s, f) { return s + f.blob.size; }, 0) / 1024 / 1024) + ' Mo (photos incluses) : trop lourd pour un mail depuis le téléphone.\n\n' +
+      'Ils vont être téléchargés : transférez-les ensuite manuellement (câble, OneDrive…).');
+    c.files.forEach(function (f, i) { setTimeout(function () { downloadBlob(f.blob, f.filename); }, i * 400); });
+    return;
+  }
+  _pendingShare = { files: c.files, draft: c.draft };
+  sharePendingPdf();
+  if (k === 'mission' && typeof marquerSauvegarde === 'function') marquerSauvegarde(getCurrentMission()); // rappel de sauvegarde (js/sauvegarde.js)
 }
 
 // ————————————————————————————————————————————

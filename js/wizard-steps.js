@@ -166,11 +166,11 @@ var WIZARD_STEPS = {
 
   tts: [
     { title: 'Installation', fields: ['activite_reference_local', 'batiment', 'date_mesure', 'reference_equipement', 'photo', 'aspiration_type', 'mesure_mode'] },
-    { title: 'Procédé et cuve', fields: ['procede_famille', 'procede_type', 'procede_constituants', 'procede_conditions', 'procede_niveau_vitesse',
-      '#Cuve', 'type_ventilation', 'type_cuve', 'forme_cuve', 'coef_a', 'coef_b', 'coef_n', 'diametre_cuve', 'longueur_l', 'largeur_l', 'surface_cuve', 'surface_ouvertures'] },
+    { title: 'Procédé et cuve', fields: ['procede_choix', 'procede_famille', 'procede_type', 'procede_constituants', 'procede_conditions', 'procede_niveau_vitesse',
+      '#Cuve', 'forme_cuve', 'type_ventilation', 'type_cuve', 'coef_a', 'coef_b', 'coef_n', 'diametre_cuve', 'longueur_l', 'largeur_l', 'surface_cuve', 'surface_ouvertures'] },
     { title: 'Valeurs de référence', fields: ['vitesse', 'debit_calcule', 'debit_qr10', 'debit_so', 'debit_min_inrs', 'debit_reference', 'debit_reference_fentes'] },
-    { title: 'Mesures', fields: ['#Mesure dans le conduit', 'gaine', 'temperature_conduit', 'pression_statique', 'masse_volumique', 'debit_mesure', 'avis',
-      '#Mesure dans les fentes', 'nb_fentes', 'longueur_fente', 'largeur_fente', 'surface_totale_fentes', 'vitesse_fentes', 'debit_mesure_fentes', 'avis_fentes'] },
+    { title: 'Mesures', fields: ['#Mesure dans le conduit', 'gaine', 'temperature_conduit', 'pression_statique', 'masse_volumique', 'debit_mesure', 'avis_conduit',
+      '#Mesure dans les fentes', 'nb_fentes', 'longueur_fente', 'largeur_fente', 'surface_totale_fentes', 'vitesse_fentes', 'debit_mesure_fentes', 'avis_fentes', '#Avis', 'avis'] },
     { title: 'Constat', fields: ['etat_visuel_aspiration', 'etat_visuel_si_autres', 'test_fumigene', 'observation'] }
   ],
 
