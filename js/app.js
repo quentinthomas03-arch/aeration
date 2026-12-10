@@ -157,8 +157,14 @@ function showSwUpdateBanner(reg) {
   var banner = document.createElement('div');
   banner.id = 'sw-update-banner';
   banner.className = 'sw-update-banner';
-  banner.innerHTML = '<span>Nouvelle version disponible</span><button type="button" class="sw-update-btn">Actualiser</button>';
-  banner.querySelector('button').addEventListener('click', function () {
+  // « Plus tard » (mission jouée en entier, 2026-12-10) : le bandeau couvrait le retour et le menu ⋯ de
+  // la fiche tant qu'on n'actualisait pas ; il revient à la prochaine ouverture de l'appli.
+  banner.innerHTML = '<span>Nouvelle version disponible</span><span class="envoi-choix-btns">' +
+    '<button type="button" class="sw-update-btn" style="color:#94a0b8;">Plus tard</button>' +
+    '<button type="button" class="sw-update-btn">Actualiser</button></span>';
+  var btns = banner.querySelectorAll('button');
+  btns[0].addEventListener('click', function () { banner.remove(); });
+  btns[1].addEventListener('click', function () {
     if (reg.waiting) reg.waiting.postMessage('skipWaiting');
   });
   document.body.appendChild(banner);

@@ -174,7 +174,7 @@ function verifMissingFields(t, inst) {
     if (f.optionalIf && evalShowIf(f.optionalIf, inst.data)) return;
     if (isRemarkField(f) || n1Only[f.key]) return;
     if (f.showIf && !evalShowIf(f.showIf, inst.data)) return;
-    if (fieldEmptyValue(inst.data[f.key])) missing.push({ label: f.label, stepIdx: stepIdx, stepTitle: stepTitle, rubrique: rubrique || null, key: f.key });
+    if (f.type === 'grid' && f.colsKey && typeof grilleIncomplete === 'function' ? grilleIncomplete(f, inst.data) : fieldEmptyValue(inst.data[f.key])) missing.push({ label: f.label, stepIdx: stepIdx, stepTitle: stepTitle, rubrique: rubrique || null, key: f.key });
   }
   var steps = (typeof WIZARD_STEPS !== 'undefined' && WIZARD_STEPS[t.id]) || null;
   if (steps) {

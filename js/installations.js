@@ -212,7 +212,11 @@ function duplicateInstallation(typeId, idx) {
   if (!m || !t || !list || !list[idx]) return;
 
   var data = buildInstallationDataForDuplicate(typeId, list[idx].data || {});
-  var nameField = t.fields.find(function (f) { return f.type === 'text' && f.key !== 'batiment' && f.key !== 'niveau'; });
+  // Champ qui nomme la ligne dans la vue d'ensemble (référence, repère…) : le « premier champ texte »
+  // tombait sur l'activité d'un bras (« Laboratoire (copie) ») en gardant la même référence (2026-12-10).
+  var nameField = (typeof OVERVIEW_TITLE_KEYS !== 'undefined' ? OVERVIEW_TITLE_KEYS : []).map(function (k) {
+    return t.fields.find(function (f) { return f.key === k && f.type === 'text' && list[idx].data[k]; });
+  }).filter(Boolean)[0] || t.fields.find(function (f) { return f.type === 'text' && f.key !== 'batiment' && f.key !== 'niveau'; });
   if (nameField) {
     var base = data[nameField.key] || '';
     data[nameField.key] = (base ? base + ' ' : '') + '(copie)';
@@ -333,9 +337,23 @@ function fieldEmptyValue(val) {
   return val === undefined || val === null || val === '';
 }
 
+// Grille de points (sorbonnes, cabines…) : remplie quand chaque point l'est, « / » compris (point exclu).
+// Une seule valeur la marquait complète : la partie passait en ✓ avec 11 points sur 12 vides (2026-12-10).
+function grilleIncomplete(f, data) {
+  var cols = parseInt(data[f.colsKey], 10) || 0, rows = parseInt(data[f.rowsKey], 10) || 0;
+  var g = Array.isArray(data[f.key]) ? data[f.key] : [];
+  if (!cols || !rows) return fieldEmptyValue(data[f.key]);
+  for (var r = 0; r < Math.min(rows, typeof GRID_MAX !== 'undefined' ? GRID_MAX : rows); r++) {
+    for (var c = 0; c < Math.min(cols, typeof GRID_MAX !== 'undefined' ? GRID_MAX : cols); c++) {
+      if (!g[r] || g[r][c] === undefined || g[r][c] === null || String(g[r][c]).trim() === '') return true;
+    }
+  }
+  return false;
+}
+
 function fieldState(f, inst) {
   if (f.type === 'computed') return 'computed';
-  var empty = fieldEmptyValue(inst.data[f.key]);
+  var empty = f.type === 'grid' && f.colsKey ? grilleIncomplete(f, inst.data) : fieldEmptyValue(inst.data[f.key]);
   // Pression statique demandée quand la mission établit un dossier de valeurs de référence (js/dossier-installation.js)
   if (f.optional && !(typeof dvrExigeChamp === 'function' && dvrExigeChamp(f))) return empty ? 'optional-empty' : 'optional-filled';
   // Champ qui ne sert pas dans ce cas (ex. volume d'un local sans ouvrant ni entrée d'air permanente)

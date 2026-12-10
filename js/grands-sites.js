@@ -86,6 +86,8 @@ function gsReprendreHtml(m) {
   var t = getInstallationType(d.t);
   if (idx === -1 || !t) return '';
   var it = { type: t, inst: list[idx], idx: idx };
+  // Fiche terminée : rien à « continuer » (mission jouée en entier, 2026-12-10)
+  if (typeof installationStatus === 'function' && installationStatus(t, it.inst).state === 'done') return '';
   var bat = [it.inst.data.batiment, it.inst.data.niveau].filter(Boolean).join(' · ');
   return '<button type="button" class="gs-reprendre" onclick="openOverviewInstallation(\'' + d.t + '\',' + idx + ');">' +
     '<span class="gs-reprendre-k">Continuer</span><span class="gs-reprendre-t">' + escapeHtml(t.label + ' — ' + overviewRowTitle(it)) + '</span>' +

@@ -128,10 +128,18 @@ function nextInstallationTarget(typeId) {
   items.forEach(function (it, i) { if (it.type.id === typeId && it.idx === state.currentInstIndex) pos = i; });
   if (pos === -1) {
     // Type non sélectionné dans la vue d'ensemble : on reste dans la liste du type
-    var list = m.installations[typeId] || [];
-    return state.currentInstIndex + 1 < list.length ? { type: getInstallationType(typeId), idx: state.currentInstIndex + 1, inst: list[state.currentInstIndex + 1] } : null;
+    var list = m.installations[typeId] || [], t = getInstallationType(typeId);
+    items = list.map(function (inst, i) { return { type: t, idx: i, inst: inst }; });
+    pos = state.currentInstIndex;
   }
-  return items[pos + 1] || null;
+  // Fiches déjà terminées sautées (mission jouée en entier, 2026-12-10) : « installation suivante »
+  // proposait une CTA terminée. Après la dernière, on repart du début de la liste.
+  var aFaire = function (it) { return installationStatus(it.type, it.inst).state !== 'done'; };
+  for (var k = 1; k < items.length; k++) {
+    var it = items[(pos + k) % items.length];
+    if (aFaire(it)) return it;
+  }
+  return null;
 }
 
 function nextInstallationLabel(next) {
@@ -157,10 +165,16 @@ function finishInstallation(typeId, goNext, force) {
   // Cases obligatoires encore vides : signalées avant de quitter la fiche (js/fiche-plus.js)
   if (!force && inst && typeof ficheManques === 'function') {
     var manques = ficheManques(typeId, inst);
-    if (manques.length) { state.manquesFiche = { typeId: typeId, goNext: !!goNext, list: manques }; render(); return; }
+    if (manques.length) { state.manquesFiche = { typeId: typeId, goNext: goNext === 'autre' ? 'autre' : !!goNext, list: manques }; render(); return; }
   }
-  var next = goNext ? nextInstallationTarget(typeId) : null;
+  var next = goNext && goNext !== 'autre' ? nextInstallationTarget(typeId) : null;
   if (inst) { inst.data._step = 0; persistMissions(); }
+  if (goNext === 'autre' && inst && typeof duplicateInstallation === 'function') {
+    if (typeof scheduleAutoBackup === 'function') scheduleAutoBackup();
+    duplicateInstallation(typeId, state.currentInstIndex);
+    if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+    return;
+  }
   if (state.parcoursManques && typeof parcoursSuivante === 'function') { parcoursSuivante(); return; } // compléter à la suite
   state.currentStep = 0;
   if (typeof scheduleAutoBackup === 'function') scheduleAutoBackup();
@@ -225,7 +239,14 @@ function finishButtonHtml(typeId) {
 // Sous la barre Précédent / Terminé, à la dernière étape seulement.
 function nextInstallationButtonHtml(typeId) {
   var next = nextInstallationTarget(typeId);
-  if (!next) return '';
+  if (!next) {
+    // Fiches créées au fil de la visite : rien d'autre à faire, la suivante est souvent du même type
+    var t = getInstallationType(typeId);
+    if (!t) return '';
+    return '<button class="btn btn-gray next-inst-btn" onclick="finishInstallation(\'' + typeId + '\', \'autre\');">' +
+      '<span class="next-inst-text"><span>Terminé, un autre à la suite</span><span class="next-inst-name">' +
+      escapeHtml(t.label) + ' — même configuration</span></span>' + ICONS.arrowRight + '</button>';
+  }
   return '<button class="btn btn-gray next-inst-btn" onclick="finishInstallation(\'' + typeId + '\', true);">' +
     '<span class="next-inst-text"><span>Terminé, installation suivante</span><span class="next-inst-name">' +
     escapeHtml(nextInstallationLabel(next)) + '</span></span>' + ICONS.arrowRight + '</button>';

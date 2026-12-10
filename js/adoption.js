@@ -4,10 +4,16 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.29';
+var APP_VERSION = '2.30';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.30', date: '10/12/2026', items: [
+    '« Terminé, installation suivante » saute les fiches déjà terminées. Quand il ne reste rien à faire : « Terminé, un autre à la suite » crée l’installation suivante du même type, avec la même configuration (bâtiment, bouche, nombre de WC…), sans aucune mesure ni constat.',
+    'Copie d’une installation : « (copie) » s’ajoute à sa référence (bras, extracteur…) et non plus à l’activité.',
+    'Grille de points (sorbonne, cabine…) : la partie reste « à remplir » tant que chaque point n’est pas saisi (« / » pour un point exclu).',
+    'Bandeau « Nouvelle version disponible » : bouton « Plus tard » ; la carte « Continuer » n’affiche plus une fiche déjà terminée.'
+  ] },
   { version: '2.29', date: '10/12/2026', items: [
     'Toucher une case juste après en avoir rempli une autre marche du premier coup (le clavier s’ouvre, le bouton réagit) : il fallait parfois toucher deux fois.',
     'Rechargement de l’appli (mise à jour…) avec une case en cours : la saisie suivante est bien enregistrée.',
