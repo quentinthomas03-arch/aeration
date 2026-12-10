@@ -2263,6 +2263,36 @@ test('mission jouée en entier : filtre absent, CTA sans référence, cases de m
   return 'ok';
 });
 
+test('mission jouée en entier : bras à la suite, suivante non terminée, grille partielle', ctx => {
+  ctx.state._staleTab = false;
+  const bras = { batiment: 'Usine', activite: 'Laboratoire', reference_equipement: 'Bras P1', recyclage: 'Non', type_bouche: 'Sans collerette',
+    forme_bouche: 'Circulaire', diametre_bouche: '20', localisation_point_mesure: 'Bouche', vitesse_moyenne: '1,26', distance_utilisation: '10',
+    adapte_situation: 'Oui', etat_visuel: 'En bon état', etat_conduits: 'En bon état', test_fumigene: 'Non réalisé' };
+  bras.conditions_dispersion = ctx.getInstallationType('bras_aspiration').fields.find(f => f.key === 'conditions_dispersion').options[0];
+  const m = { id: 77, nom: 'T', installations: { cta: [{ id: 1, data: { avis: 'Impossible de se prononcer', neuf_debit: '500', batiment: 'Usine' } }],
+    bras_aspiration: [{ id: 2, data: Object.assign({}, bras) }] }, typesSelectionnes: ['cta', 'bras_aspiration'] };
+  ctx.applyCalculations('bras_aspiration', m.installations.bras_aspiration[0]);
+  eq(m.installations.bras_aspiration[0].data.debit_calcule, '143', 'débit du bras');
+  ctx.state.missions = [m]; ctx.state.currentMissionId = 77;
+  ctx.state.currentTypeId = 'bras_aspiration'; ctx.state.currentInstIndex = 0;
+  // Tout est terminé : pas de « suivante » (la CTA terminée était proposée), mais « un autre à la suite »
+  eq(ctx.nextInstallationTarget('bras_aspiration'), null, 'suivante terminée proposée');
+  assert(/un autre à la suite/.test(ctx.nextInstallationButtonHtml('bras_aspiration')), 'bouton « un autre » absent');
+  ctx.finishInstallation('bras_aspiration', 'autre', true);
+  const l = m.installations.bras_aspiration;
+  eq(l.length, 2, 'bras ajouté'); eq(ctx.state.currentInstIndex, 1, 'nouveau bras ouvert');
+  eq(l[1].data.reference_equipement, 'Bras P1 (copie)', '« (copie) » sur la référence'); eq(l[1].data.activite, 'Laboratoire', 'activité intacte');
+  assert(!l[1].data.vitesse_moyenne && !l[1].data.etat_visuel, 'mesure ou constat recopié');
+  // Le bras neuf n'est pas terminé : depuis le premier, la suivante est lui
+  ctx.state.currentInstIndex = 0;
+  eq(ctx.nextInstallationTarget('bras_aspiration').idx, 1, 'suivante = bras à faire');
+  // Grille de sorbonne : un seul point saisi ne la rend pas complète ; « / » compte comme rempli
+  const ts = ctx.getInstallationType('sorbonnes'), g = ts.fields.find(f => f.key === 'grille');
+  assert(ctx.grilleIncomplete(g, { nb_lignes: '2', nb_colonnes: '2', grille: [['0,43']] }), 'grille partielle vue complète');
+  assert(!ctx.grilleIncomplete(g, { nb_lignes: '2', nb_colonnes: '2', grille: [['0,43', '/'], ['0,5', '0,6']] }), 'grille pleine vue incomplète');
+  return 'ok';
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
