@@ -68,6 +68,84 @@ test('démo : statuts et avis', ctx => {
   eq(c, { ok: 10, bad: 15, na: 1, open: 1 }, 'catégories du bilan');
 });
 
+// Chantier navigation du 2026-12-10 : toutes les fiches se saisissent sur une seule page (js/fiche-page.js)
+test('fiche sur une page (tous les types) : résumé, parties à compléter, mêmes champs que les écrans', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id; ctx.state.view = 'installation-form';
+  const types = Object.keys(ctx.WIZARD_STEPS);
+  assert(types.every(id => ctx.fpgActif(id)) && ctx.fpgActif('sanitaires'), 'tous les types sur une page');
+  let vus = 0;
+  types.forEach(id => {
+    const t = ctx.getInstallationType(id);
+    // Installations de la démo, plus une fiche vierge par type
+    const liste = (m.installations[id] = m.installations[id] || []);
+    liste.push({ id: 'vierge-' + id, data: {} });
+    liste.forEach((inst, idx) => {
+      ctx.state.currentTypeId = id; ctx.state.currentInstIndex = idx; ctx.state.fpg = null;
+      const avant = JSON.stringify(inst.data);
+      const h = ctx.renderFichePage(m, t, inst);
+      const etats = ctx.fpgEtats(t, inst), visibles = ctx.gwVisibleStepIndices(id, inst);
+      const vierge = visibles.every(i => !etats[i].remplis);
+      const attendues = inst.data._nonControle ? 0 : visibles.filter(i => etats[i].manque || vierge).length;
+      eq((h.match(/fpg-partie ouverte/g) || []).length, attendues, id + ' ' + idx + ' : seules les parties à compléter sont dépliées');
+      assert(!/undefined|NaN|\[object /.test(h), id + ' ' + idx + ' : valeur mal formée');
+      visibles.forEach(i => { ctx.state.fpg.ouvertes[i] = true; });
+      const tout = ctx.renderFichePage(m, t, inst);
+      visibles.forEach(i => ctx.gwStepFields(id, ctx.WIZARD_STEPS[id][i]).forEach(f => {
+        const c = ctx.gwRenderField(id, f, inst);
+        if (c) assert(tout.includes(c), id + ' ' + idx + ' : champ ' + f.key + ' absent ou différent');
+      }));
+      const cible = ctx.fpgPartieAvis(t, inst);
+      assert(visibles.indexOf(cible.idx) !== -1, id + ' : l’avis mène à une partie visible');
+      eq(JSON.stringify(inst.data), avant, id + ' ' + idx + ' : la navigation n’écrit rien dans les données');
+      vus++;
+    });
+    const vierge = liste[liste.length - 1];
+    ctx.state.currentInstIndex = liste.length - 1; ctx.state.fpg = null;
+    const h = ctx.renderFichePage(m, t, vierge);
+    eq((h.match(/fpg-partie ouverte/g) || []).length, ctx.gwVisibleStepIndices(id, vierge).length, id + ' : fiche vierge entièrement dépliée');
+  });
+  // Sanitaires : une page, 4 parties, mêmes champs que les écrans
+  ctx.state.currentTypeId = 'sanitaires';
+  (m.installations.sanitaires || []).forEach((inst, idx) => {
+    ctx.state.currentInstIndex = idx;
+    const h = ctx.renderSanitairesWizard(m, ctx.getInstallationType('sanitaires'), inst);
+    eq((h.match(/fpg-partie ouverte/g) || []).length, 4, 'sanitaires : 4 parties');
+    [ctx.renderSanStep1(inst), ctx.renderSanStep2(inst), ctx.renderSanStep3(inst), ctx.renderSanStep4(inst)].forEach(c => assert(h.includes(c), 'sanitaires : partie absente'));
+    assert(!/wizard-nav/.test(h), 'sanitaires : plus de Suivant / Précédent');
+    vus++;
+  });
+  return vus + ' fiches';
+});
+
+// Fin de mission (js/vue-bureau.js) : mêmes comptes que « Vérifier avant de partir », rapport toujours possible
+test('fin de mission : reste à faire, tout complet, carte seulement quand tout est commencé', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
+  const v = ctx.computeVerification(m), e = ctx.vbEtat(m);
+  eq(e.total, v.items.length, 'installations');
+  eq(e.aCompleter, ctx.parcoursCompte(m, v), 'fiches à compléter = parcours « à la suite »');
+  eq(e.observations, ctx.observationsARediger(m).length, 'observations à rédiger');
+  const h = ctx.finMissionHtml(m, e);
+  assert(h.includes('exportRapportPdf()') && h.includes('parcoursDemarrer()'), 'rapport et parcours proposés');
+  assert(!/undefined|NaN/.test(h), 'valeur mal formée');
+  eq(ctx.vbFinVisible(m), !e.nonCommencees, 'carte visible quand tout est commencé');
+  // Mission réduite aux installations complètes, sans observation manquante ni point à revoir
+  const propres = new Set(v.items.filter(x => !x.notStarted && !x.missing.length && !x.ecarts.length && !x.anomalies.length && !x.aRevoir && x.it.status.cls !== 'status-bad').map(x => x.it.inst.id));
+  Object.keys(m.installations).forEach(k => { m.installations[k] = (m.installations[k] || []).filter(i => propres.has(i.id)); });
+  m.appareilsMesure = m.appareilsMesure && m.appareilsMesure.length ? m.appareilsMesure : [{ type: 'Anémomètre', marque: 'X', modele: 'Y', numero: '1', dateEtalonnage: '01/01/2026' }];
+  const e2 = ctx.vbEtat(m), h2 = ctx.finMissionHtml(m, e2);
+  assert(e2.total > 0 && !e2.aCompleter && !e2.observations && !e2.aRevoir, 'mission propre : ' + JSON.stringify(e2));
+  assert(h2.includes('Terrain terminé'), 'titre « Terrain terminé »');
+  eq(e2.reste, 0, 'plus rien à faire');
+  assert(h2.includes('Tout est complet'), 'message « Tout est complet »');
+  // Une installation non commencée : pas de carte sur tablette
+  const t0 = Object.keys(m.installations).find(k => m.installations[k].length);
+  m.installations[t0].push({ id: 'neuve', data: {} });
+  eq(ctx.vbFinVisible(m), false, 'pas de carte tant qu’une installation n’est pas commencée');
+  return e2.total + ' installations complètes';
+});
+
 test('démo : vérification avant départ', ctx => {
   const m = loadDemo(ctx);
   const v = ctx.computeVerification(m);
@@ -1544,9 +1622,14 @@ test('création rapide d’une installation depuis le schéma ou le plan', ctx =
   assert(m.typesSelectionnes.includes('decapage') && k2.startsWith('decapage:'), 'type ajouté à la mission si besoin');
 });
 
-test('guide d’utilisation : étapes numérotées, icônes existantes', ctx => {
+test('guide d’utilisation : rangé par moment, recherche, icônes existantes', ctx => {
   const e = ctx.GUIDE_UTILISATION_ETAPES;
-  eq(e.map(x => parseInt(x.titre, 10)), e.map((_, i) => i + 1), 'numérotation continue');
+  const moments = ctx.GUIDE_MOMENTS.map(x => x.k);
+  eq(e.filter(x => moments.indexOf(x.moment) === -1).map(x => x.titre), [], 'chaque entrée a son moment');
+  moments.forEach(k => assert(ctx.guideEntrees(k, '').length > 0, 'onglet vide : ' + k));
+  eq(e.filter(x => /\bétapes?\b|Suivant|Précédent/.test(x.texte)).map(x => x.titre), [], 'plus de mention de l’ancienne navigation écran par écran');
+  assert(ctx.guideEntrees('avant', 'ETIQUETTE').length >= 2, 'recherche sans accents, tous onglets');
+  e.forEach(x => assert(ctx.guidePoints(x.texte).join(' ').replace(/\s+/g, ' ') === x.texte.replace(/\s+/g, ' '), 'découpage sans perte : ' + x.titre));
   const vide = ctx.getIcon('__inexistante__');
   eq(e.filter(x => ctx.getIcon(x.icon) === vide).map(x => x.icon), [], 'icônes manquantes');
 });
@@ -2048,6 +2131,136 @@ test('Rapso V31 : photo de la CTA au rapport, vitesses 90/140 cm des sorbonnes s
   const buf = await pdfBuffer(ctx.pdfMake.createPdf(dd));
   fs.mkdirSync(path.join(APP, 'test-output'), { recursive: true });
   fs.writeFileSync(path.join(APP, 'test-output/rapso-v31-cta-photo.pdf'), buf);
+});
+
+// Vérifiés le 2026-12-10 contre le Rapso V31 (outils/non-regression-rapso/import-5-types.js et oracle-vba.js)
+test('Rapso : import des torches, TTS, locaux fumeurs, menuiserie en réseau et ERP', ctx => {
+  return require(path.join(APP, 'outils/non-regression-rapso/import-5-types.js')).verifier(ctx);
+});
+
+test('TTS : vitesse et a, b, n tirés des tables du Rapso, minimum sans /10 en aspiration latérale, avis par mesure', ctx => {
+  const calc = d => { const inst = { data: d }; ctx.applyCalculations('tts', inst); return inst.data; };
+  const base = { aspiration_type: 'Aspiration latérale sur cuve ouverte', procede_niveau_vitesse: 'V2', type_ventilation: 'Extraction unilatérale',
+    type_cuve: 'Cuve avec dosseret ou appuyée contre un mur', forme_cuve: 'Rectangulaire', longueur_l: '1,6', largeur_l: '0,8' };
+  let d = calc(Object.assign({}, base));
+  eq([d.coef_a, d.coef_b, d.coef_n, d.vitesse].map(Number), [1.8, 0.2, 1, 0.5], 'latérale V2 avec dosseret');
+  eq(Number(d.debit_min_inrs), Number(d.debit_calcule), 'latérale : minimum = Qr, sans division par 10');
+  eq([d.debit_qr10, d.debit_so], ['', ''], 'latérale : ni Qr/10 ni So × V');
+  d = calc(Object.assign({}, base, { type_ventilation: 'Extraction bilatérale', type_cuve: 'Cuve sans dosseret non appuyée contre un mur', procede_niveau_vitesse: 'V4' }));
+  eq([d.coef_a, d.coef_b, d.coef_n, d.vitesse].map(Number), [2.3, 0.15, 2, 0.25], 'latérale V4 bilatérale sans dosseret');
+  d = calc(Object.assign({}, base, { aspiration_type: 'Aspiration sous couvercle', procede_niveau_vitesse: 'V1', surface_ouvertures: '0,2', debit_calcule: '1000' }));
+  eq(Number(d.vitesse), 1.3, 'sous couvercle V1');
+  eq(Number(d.debit_min_inrs), Math.round(Math.max(0.2 * 1.3 * 3600, Number(d.debit_calcule) / 10) * 100) / 100, 'sous couvercle : max(So × V × 3600, Qr/10)');
+  eq(calc(Object.assign({}, base, { procede_niveau_vitesse: 'Pas de ventilation obligatoire' })).vitesse, '/', 'pas de ventilation obligatoire');
+  // Avis : la référence prime sur le minimum ; une seule mesure → son avis ; les deux → le moins bon
+  const min = Number(calc(Object.assign({}, base)).debit_min_inrs);
+  eq(calc(Object.assign({}, base, { mesure_mode: ['Mesure dans le conduit'], debit_mesure: String(Math.round(min * 0.9)), debit_reference: '/' })).avis, 'Non Satisfaisant', 'sous le minimum');
+  eq(calc(Object.assign({}, base, { mesure_mode: ['Mesure dans le conduit'], debit_mesure: String(Math.round(min * 0.9)), debit_reference: String(Math.round(min)) })).avis, 'Satisfaisant', 'référence × 80 % atteinte');
+  eq(calc(Object.assign({}, base, { mesure_mode: ['Mesure dans le conduit', 'Mesure dans les ouvertures'], debit_mesure: String(Math.round(min * 2)),
+    nb_fentes: '1', longueur_fente: '1', largeur_fente: '0,01', vitesse_fentes: '1' })).avis, 'Non Satisfaisant', 'deux mesures : la moins bonne');
+  // Procédé choisi dans la liste du Rapso (179 lignes) : textes et niveau V remplis ; une fiche importée est rattachée à sa ligne
+  eq(ctx.TTS_PROCEDES.length, 179, 'liste des procédés');
+  const wood = ctx.TTS_PROCEDES.filter(p => p[1] === 'Nickelage bain de Wood').map(p => p[4]);
+  eq(wood, ['V4', 'V2'], 'ligne 83 du Rapso réparée (bain de Wood, bains classiques)');
+  const p = ctx.TTS_PROCEDES.find(x => x[0] === 'Dégraissage chimique' && x[4] === 'V3');
+  d = calc(Object.assign({}, base, { procede_choix: ctx.ttsProcedeLibelle(p) }));
+  eq([d.procede_famille, d.procede_type, d.procede_conditions, d.procede_niveau_vitesse, Number(d.vitesse)], [p[0], p[1], p[3], 'V3', 0.38], 'procédé choisi');
+  d = calc(Object.assign({}, base, { procede_famille: p[0], procede_type: p[1], procede_constituants: p[2], procede_conditions: p[3], procede_niveau_vitesse: p[4] }));
+  eq(d.procede_choix, ctx.ttsProcedeLibelle(p), 'fiche importée rattachée à sa ligne');
+  d = calc(Object.assign({}, base, { procede_choix: ctx.TTS_PROCEDE_AUTRE, procede_famille: 'Anodisation maison', procede_niveau_vitesse: 'V1' }));
+  eq([d.procede_famille, Number(d.vitesse)], ['Anodisation maison', 0.75], 'autre procédé : saisie libre');
+  // Ancienne fiche sans les choix du Rapso : les valeurs tapées restent
+  d = calc({ aspiration_type: 'Aspiration latérale sur cuve ouverte', procede_niveau_vitesse: 'Moyen', coef_a: '0,5', vitesse: '8' });
+  eq([d.coef_a, d.vitesse], ['0,5', '8'], 'ancienne fiche');
+});
+
+test('calculs : banc des formules VBA du Rapso (torches, menuiserie en réseau, locaux fumeurs)', () => {
+  const out = require('child_process').execFileSync(process.execPath, [path.join(APP, 'outils/non-regression-rapso/oracle-vba.js')], { encoding: 'utf8' });
+  const ko = out.split('\n').filter(l => /^✗ /.test(l));
+  // Seul écart voulu : taille du fumoir, le Rapso exige 35 m² ET 20 %, l'appli 35 m² OU 20 % (R3512-4, à trancher)
+  const inattendus = ko.filter(l => l.indexOf('taille du local') === -1);
+  assert(!inattendus.length, inattendus.join(' | '));
+  return (out.match(/Total : .*/) || [''])[0];
+});
+
+test('où et comment mesurer : menu ⋯ de la fiche et recueil du guide, plus rien dans les parties', ctx => {
+  const m = loadDemo(ctx);
+  let types = 0;
+  ctx.INSTALLATION_TYPES.forEach(t => {
+    const steps = ctx.WIZARD_STEPS[t.id];
+    (m.installations[t.id] || []).slice(0, 1).forEach(inst => {
+      (steps || []).forEach((st, i) => assert(ctx.ouMesurerHtml(t.id, steps, i, inst).indexOf('om-btn') === -1, t.id + ' : bouton resté dans la partie ' + st.title));
+    });
+    const tous = ctx.omFichesInstallation(t.id, { data: {} }, true);
+    tous.forEach(o => {
+      const sch = ctx.OM_SCHEMAS[o.k]({}, t.id, o.pre), fiche = ctx.omContenu(o.k, {}, t.id);
+      assert(/<svg/.test(sch.svg) && fiche.titre && fiche.source, t.id + ' : schéma ' + o.k + ' vide');
+    });
+    if (tous.length) types++;
+  });
+  assert(types >= 22, 'types avec schéma : ' + types);
+  const cta = ctx.omFichesInstallation('cta', { data: {} }, true).map(ctx.omLibelle);
+  assert(cta.length >= 2 && new Set(cta).size === cta.length, 'CTA : un schéma par réseau, libellés distincts ' + cta.join(' | '));
+  assert((ctx.omRecueilHtml().match(/om-recueil-type/g) || []).length === types, 'recueil : une ligne par type');
+  return types + ' types';
+});
+
+test('où et comment mesurer : recyclage, conduit des TTS, dépression du local fumeurs, captage des gaz d’échappement', ctx => {
+  const ks = type => ctx.omFichesInstallation(type, { data: {} }, true).map(o => o.k);
+  assert(ks('recyclage').includes('recyclage'), 'recyclage : ' + ks('recyclage'));
+  assert(ks('tts').includes('conduit') && ks('tts').includes('cuve'), 'TTS : conduit et fentes ' + ks('tts'));
+  assert(ks('locaux_fumeurs').includes('fumoir') && ks('locaux_fumeurs').includes('bouche'), 'fumeurs : ' + ks('locaux_fumeurs'));
+  assert(ks('gaz_echappement').includes('embout') && ks('gaz_echappement').includes('conduit'), 'gaz : ' + ks('gaz_echappement'));
+  ['recyclage', 'fumoir', 'embout'].forEach(k => {
+    const f = ctx.omContenu(k, {}, '');
+    assert(f.consignes.length >= 3 && f.source, k + ' : fiche sans source');
+  });
+  assert(/R3512-4/.test(ctx.OM_FICHES.fumoir.source) && /sans source extérieure/.test(ctx.OM_FICHES.fumoir.source), 'fumoir : source et part non sourcée');
+  assert(/ED 6246/.test(ctx.OM_FICHES.embout.source), 'embout : ED 6246');
+  // Données saisies reprises dans la légende
+  const fum = ctx.omSchemaFumoir({ volume: '30' });
+  assert(/300 m³\/h/.test(fum.legende), 'fumoir : 10 vol/h sur 30 m³ ' + fum.legende);
+  const emb = ctx.omSchemaEmbout({ type_captage: 'Captage récepteur (non fixé à l’échappement)', debit_min_calcule: '392.04' });
+  assert(/392 m³\/h/.test(emb.legende) && /choisi/.test(emb.legende), 'embout : ' + emb.legende);
+  const rec = ctx.omSchemaRecyclage({ point_mesure_gaine: 'Dans la gaine de recyclage' });
+  assert(/① choisi/.test(rec.legende), 'recyclage : ' + rec.legende);
+  // Le calcul de l'appli est bien la formule de l'ED 6246 (3 L à 3 000 tr/min ≈ 400 m³/h)
+  const d = { cylindree: '3', regime_moteur: '3000' };
+  ctx.applyCalculations('gaz_echappement', { data: d });
+  assert(Math.abs(Number(String(d.debit_min_calcule).replace(',', '.')) - 392.04) < 0.01, 'ED 6246 : ' + d.debit_min_calcule);
+  return 'ok';
+});
+
+test('mission jouée en entier : filtre absent, CTA sans référence, cases de même nom, rechargement', ctx => {
+  const t = ctx.getInstallationType('cta');
+  const base = { afficher_filtration: 'Oui', mesure_debit: 'Dans le conduit', neuf_forme: 'Circulaire', neuf_diametre_cote1: '75', neuf_vitesse: '4,2',
+    filt_pre_type: 'Poche', filt_pre_nombre_dimensions: '9', filt_pre_classe: 'Filtre Moyen - M5', filt_pre_etat: 'Bon Etat', filt_pre_perte_charge: '450' };
+  const manque = d => ctx.verifMissingFields(t, { data: d }).map(x => x.key);
+  // Étage de filtre absent : plus réclamé dès qu'un autre étage est commencé ; tous réclamés tant que rien n'est saisi
+  const m1 = manque(Object.assign({}, base));
+  assert(!m1.some(k => /^filt_(filtre|absolu)_/.test(k)) && !m1.some(k => /^filt_pre_/.test(k)), 'étages vides réclamés : ' + m1.filter(k => /^filt/.test(k)));
+  assert(manque({ afficher_filtration: 'Oui' }).includes('filt_absolu_type'), 'aucun étage saisi : les cases restent à remplir');
+  const m2 = manque(Object.assign({}, base, { filt_filtre_type: 'Poche' }));
+  assert(m2.includes('filt_filtre_classe') && !m2.includes('filt_absolu_classe'), 'étage commencé : à finir ' + m2.filter(k => /^filt/.test(k)));
+  // Débit de référence : facultatif quand l'avis est « Impossible de se prononcer »
+  assert(manque(Object.assign({}, base)).includes('neuf_reference'), 'sans avis : référence réclamée');
+  assert(!manque(Object.assign({}, base, { avis: 'Impossible de se prononcer' })).includes('neuf_reference'), 'IDSP : référence encore réclamée');
+  // Cases de même nom : le sous-titre de la rubrique les distingue
+  const refs = ctx.verifMissingFields(t, { data: Object.assign({}, base, { souf_forme: 'Circulaire' }) }).filter(x => /_reference$/.test(x.key));
+  assert(refs.length === 2 && refs[0].rubrique !== refs[1].rubrique && /neuf/.test(refs[0].rubrique), 'rubriques : ' + JSON.stringify(refs));
+  // CTA « Impossible de se prononcer » avec un débit mesuré : terminée, pas « En cours »
+  const d = Object.assign({}, base, { avis: 'Impossible de se prononcer' });
+  ctx.applyCalculations('cta', { data: d });
+  eq(ctx.installationStatus(t, { data: d }).state, 'done', 'CTA IDSP mesurée');
+  eq(ctx.installationStatus(t, { data: { avis: 'Impossible de se prononcer', batiment: 'A' } }).state, 'inprogress', 'CTA IDSP sans mesure');
+  // Rechargement avec une case active : la nouvelle page relit les données au lieu de se bloquer
+  ctx.state._saisiIci = false; ctx.state._staleTab = false;
+  ctx.ecouteStockage({ key: ctx.MISSIONS_STORAGE_KEY, newValue: '[]' });
+  assert(!ctx.state._staleTab, 'page rechargée bloquée');
+  ctx.persistMissions();
+  ctx.ecouteStockage({ key: ctx.MISSIONS_STORAGE_KEY, newValue: '[]' });
+  assert(ctx.state._staleTab, 'deux onglets en saisie : blocage attendu');
+  return 'ok';
 });
 
 (async () => {
