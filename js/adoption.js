@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.30';
+var APP_VERSION = '2.31';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.31', date: '10/12/2026', items: [
+    'Tablette : l’appli prend toute la largeur de l’écran (elle restait à la largeur d’un téléphone) et la fiche range ses cases deux par deux (textes, nombres, Oui/Non, listes), trois choix sur une seule rangée. Une CTA dépliée passe de 6 650 à 5 150 px de défilement. Sur téléphone, rien ne change ; en tournant la tablette, la fiche se réorganise seule.'
+  ] },
   { version: '2.30', date: '10/12/2026', items: [
     '« Terminé, installation suivante » saute les fiches déjà terminées. Quand il ne reste rien à faire : « Terminé, un autre à la suite » crée l’installation suivante du même type, avec la même configuration (bâtiment, bouche, nombre de WC…), sans aucune mesure ni constat.',
     'Copie d’une installation : « (copie) » s’ajoute à sa référence (bras, extracteur…) et non plus à l’activité.',

@@ -72,6 +72,17 @@
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif; background: var(--bg-main); min-height: 100vh; padding: 0 0 60px 0; -webkit-font-smoothing: antialiased; color: var(--text-dark); }
     .container { max-width: 520px; margin: 0 auto; padding: 8px 12px; }
+    /* Tablette (mission jouée en entier, 2026-12-10) : la page restait à 520 px sur un écran de 768,
+       une CTA faisait 5 000 px de défilement. Les bandeaux suivent la même largeur. */
+    @media (min-width: 700px) {
+      .container { max-width: 800px; padding: 10px 16px; }
+      .undo-toast, .sw-update-banner, .storage-error-banner { max-width: 776px; }
+      /* Trois choix sur une case pleine largeur : une seule rangée au lieu de 2 + 1 */
+      /* Sanitaires : parties faites seulement de cases simples, deux par ligne */
+      .san-partie .fpg-corps:not(:has(> :not(.field-big))) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; align-items: end; }
+      .san-partie .fpg-corps > .field-big:last-child:nth-child(odd) { grid-column: 1 / -1; }
+      .fpg-large .choice-grid:has(> .choice-btn:nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
+    }
     .card { background: var(--bg-card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow-card); border: 1px solid var(--border-subtle); }
     h1 { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-dark); margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
     h1 svg { width: 20px; height: 20px; flex-shrink: 0; }

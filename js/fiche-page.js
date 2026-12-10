@@ -149,11 +149,30 @@ function fpgPoids(f) {
   return f.type === 'textarea' ? -1 : 0;
 }
 
-// Champ étroit (deux par ligne sur tablette) : nombre, valeur calculée, date
+// Champ étroit (deux par ligne) : nombre, valeur calculée, date
 function fpgEtroit(f) {
   if (f.type === 'number' || (f.type === 'computed' && !/^(avis|conclusion)/.test(f.key))) return true;
+  // Choix à 3-4 boutons : ils passaient sur deux lignes dans une demi-colonne, on leur laisse la ligne
+  if (fpgTablette() && (f.type === 'text' || ((f.type === 'select' || f.type === 'toggle') && f.options &&
+    (f.options.length <= 2 || f.options.length > 4)))) return true;
   return f.type === 'text' && typeof isVisitDateField === 'function' && isVisitDateField(f);
 }
+
+// Tablette et plus large (mission jouée en entier, 2026-12-10) : textes et choix vont aussi par deux ;
+// sur 768 px, une CTA à une case par ligne faisait plus de 6 000 px de défilement.
+function fpgTablette() {
+  return typeof window !== 'undefined' && window.innerWidth >= 700;
+}
+(function () {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  var avant = fpgTablette();
+  window.addEventListener('resize', function () {
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; // clavier du téléphone qui s'ouvre
+    var tab = fpgTablette();
+    if (tab !== avant) { avant = tab; if (state.view === 'installation-form') render(); }
+  });
+})();
 
 function fpgCorpsHtml(t, idx, inst) {
   var step = WIZARD_STEPS[t.id][idx], h = '', titre = null, champs = [];
@@ -281,7 +300,7 @@ function renderSanitairesPage(m, t, inst) {
   var corps = [renderSanStep1(inst), renderSanStep2(inst),
     renderSanStep3(inst), renderSanStep4(inst)];
   SANITAIRES_STEP_LABELS.forEach(function (titre, i) {
-    h += '<section class="card fpg-partie ouverte" id="fpg-partie-' + i + '"><div class="fpg-tete fpg-tete-fixe"><span class="fpg-tete-texte"><span class="fpg-titre">' +
+    h += '<section class="card fpg-partie ouverte san-partie" id="fpg-partie-' + i + '"><div class="fpg-tete fpg-tete-fixe"><span class="fpg-tete-texte"><span class="fpg-titre">' +
       escapeHtml(titre) + '</span></span></div><div class="fpg-corps">' + corps[i] + '</div></section>';
   });
   h += '<div class="fpg-fin">' + finishButtonHtml('sanitaires') + nextInstallationButtonHtml('sanitaires') + '</div>';
