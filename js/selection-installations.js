@@ -28,12 +28,14 @@ function renderSelectInstallations() {
   h += '<div class="install-select-grid">';
   visibleTypes.forEach(function (t) {
     var selected = m.typesSelectionnes.indexOf(t.id) !== -1;
-    h += '<button class="install-select-btn' + (selected ? ' selected' : '') + '" onclick="toggleTypeSelectionne(\'' + t.id + '\');">' +
+    h += '<button type="button" class="choice-btn install-select-btn' + (selected ? ' selected' : '') + '" aria-pressed="' + selected + '" onclick="toggleTypeSelectionne(\'' + t.id + '\');">' +
+      (selected ? '<span class="install-select-coche">✓</span>' : '') +
       '<span class="install-select-picto">' + getIcon(t.icon) + '</span>' + escapeHtml(t.label) + '</button>';
   });
   h += '</div></div>';
 
-  h += '<button class="btn btn-primary" style="margin-top:10px;" onclick="confirmerSelectionInstallations();">' + ICONS.check + ' Valider</button>';
+  h += '<button class="btn btn-primary" style="margin-top:10px;" onclick="confirmerSelectionInstallations();">' + ICONS.check + ' Valider' +
+    (m.typesSelectionnes.length ? ' (' + m.typesSelectionnes.length + ' type' + (m.typesSelectionnes.length > 1 ? 's' : '') + ')' : '') + '</button>';
   // Raccourci : créer toutes les installations depuis un tableau Excel (js/import-liste.js)
   if (typeof renderImportListe === 'function') h += '<button class="btn btn-gray" style="margin-top:8px;" onclick="state.importListe=null;state.view=\'import-liste\';render();">' + ICONS.upload + ' Créer par quantités (ou depuis Excel)</button>';
   if (!isNew) {
