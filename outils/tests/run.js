@@ -2263,6 +2263,39 @@ test('mission jouée en entier : filtre absent, CTA sans référence, cases de m
   return 'ok';
 });
 
+test('agences SOCOTEC : profil, mission, profil créé depuis la mission', ctx => {
+  eq(ctx.AGENCES_SOCOTEC.length, 7, 'sept agences (appli VLEP)');
+  const m = { id: 93, nom: 'A', installations: {}, donneesInternes: {}, intervenantSite: {}, typesSelectionnes: ['cta'], _selectionDejaValidee: true };
+  ctx.state.missions = [m]; ctx.state.currentMissionId = 93;
+  ctx.missionChoisirAgence('woippy');
+  eq(m.intervenantSite.ville, 'Woippy', 'ville'); eq(m.intervenantSite.codePostal, '57140', 'CP');
+  assert(/Grand Est/.test(m.intervenantSite.agenceAuteur), 'nom de l’agence');
+  assert(/Agence SOCOTEC/.test(ctx.renderMissionForm()), 'liste absente de la mission');
+  // Pas de profil : « Utiliser mon profil » ouvre le profil, l'enregistrement revient à la mission et l'applique
+  ctx.localStorage.removeItem(ctx.PROFIL_TECHNICIEN_KEY);
+  ctx.state.view = 'mission-form';
+  ctx.utiliserMonProfil();
+  eq(ctx.state.view, 'profil-technicien', 'profil ouvert');
+  ctx.state._profilTemp = { nom: 'Tech' }; ctx.profilChoisirAgence('angers');
+  ctx.enregistrerProfil();
+  eq(ctx.state.view, 'mission-form', 'retour à la mission'); eq(m.intervenantSite.ville, 'Angers', 'profil appliqué'); eq(m.controleur, 'Tech', 'nom appliqué');
+  ctx.localStorage.removeItem(ctx.PROFIL_TECHNICIEN_KEY);
+  return 'ok';
+});
+
+test('listes de 5-6 choix en boutons, longues en liste, valeur hors liste en menu', ctx => {
+  const t = ctx.getInstallationType('cta'), f = k => t.fields.find(x => x.key === k);
+  assert(ctx.gwEnBoutons(f('batterie_froide'), { data: {} }), 'batteries (5 choix) en boutons');
+  let h = ctx.gwRenderField('cta', f('ventilateur_courroie'), { data: {} });
+  assert(/choice-grid choix-liste/.test(h) && !/<select/.test(h), 'courroie : boutons en liste');
+  h = ctx.gwRenderField('cta', f('batterie_froide'), { data: {} });
+  assert(/choice-grid state/.test(h) && !/choix-liste/.test(h), 'batteries : grille');
+  assert(!ctx.gwEnBoutons(f('batterie_froide'), { data: { batterie_froide: 'Valeur ancienne' } }), 'valeur hors liste : menu');
+  const sept = ctx.getInstallationType('cabines_peinture').fields.find(x => x.key === 'type_cabine');
+  assert(!ctx.gwEnBoutons(sept, { data: {} }), '7 choix : menu');
+  return 'ok';
+});
+
 test('mission sans installation : tuiles de la première installation, pas de rapport vide', ctx => {
   const m = { id: 92, nom: 'V', installations: {}, typeMission: 'globale', typesSelectionnes: ['cta', 'sanitaires'] };
   ctx.state.missions = [m]; ctx.state.currentMissionId = 92;
