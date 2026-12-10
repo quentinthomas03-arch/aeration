@@ -2263,6 +2263,22 @@ test('mission jouée en entier : filtre absent, CTA sans référence, cases de m
   return 'ok';
 });
 
+test('mission sans installation : tuiles de la première installation, pas de rapport vide', ctx => {
+  const m = { id: 92, nom: 'V', installations: {}, typeMission: 'globale', typesSelectionnes: ['cta', 'sanitaires'] };
+  ctx.state.missions = [m]; ctx.state.currentMissionId = 92;
+  let h = ctx.renderMissionDetail();
+  assert(/Première installation/.test(h), 'carte absente');
+  eq((h.match(/onclick="addInstallation\('/g) || []).length, 2, 'une tuile par type choisi');
+  assert(!/Rapport PDF/.test(h) && !/overview-counters|Rechercher/.test(h), 'rapport ou compteurs sur une mission vide');
+  assert(!/Terrain terminé/.test(ctx.vbMissionPc(m, 'x')), 'PC : terrain terminé 0/0');
+  ctx.state.view = 'mission-detail';
+  ctx.addInstallation('cta');
+  eq(ctx.state.view, 'installation-form', 'fiche ouverte'); eq(m.installations.cta.length, 1, 'CTA créée');
+  h = ctx.renderMissionDetail();
+  assert(!/Première installation/.test(h) && /Ajouter une installation/.test(h), 'vue normale après la première fiche');
+  return 'ok';
+});
+
 test('choix des types : tuiles neutres, cochées en bleu, nombre sur « Valider »', ctx => {
   const m = { id: 91, nom: 'T', installations: {}, typeMission: 'globale', typesSelectionnes: ['cta', 'sanitaires'] };
   ctx.state.missions = [m]; ctx.state.currentMissionId = 91;
