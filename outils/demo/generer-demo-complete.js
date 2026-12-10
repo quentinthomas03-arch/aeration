@@ -132,10 +132,10 @@ ajouter('torches_aspirantes', { activite_reference_local: 'Soudure de maintenanc
 // ——— Traitement de surface (bâtiment D) ———
 ajouter('tts', { activite_reference_local: 'Ligne de dégraissage alcalin', batiment: D, date_mesure: date, reference_equipement: 'Cuve de dégraissage TS-01',
   aspiration_type: 'Aspiration latérale sur cuve ouverte', mesure_mode: ['Mesure dans les ouvertures'], etat_visuel_aspiration: ['En bon état'], test_fumigene: 'Fumée bien captée par les fentes',
-  procede_famille: 'Dégraissage', procede_type: 'Alcalin', procede_constituants: 'Soude, tensioactifs', procede_conditions: '60 °C', procede_niveau_vitesse: 'Moyen',
-  type_ventilation: 'Extraction unilatérale', type_cuve: 'Cuve avec dosseret ou appuyée contre un mur', forme_cuve: 'Rectangulaire', coef_a: '0,5', coef_b: '0,25', coef_n: '1',
-  longueur_l: '1,6', largeur_l: '0,8', surface_ouvertures: '0,16', vitesse: '8', debit_mesure_n1: '4600', debit_mesure: '4500', debit_reference: '/',
-  nb_fentes: '2', longueur_fente: '160', largeur_fente: '5', vitesse_fentes: '7,5', debit_reference_fentes: '/', observation: 'RAS.' });
+  procede_choix: 'Dégraissage chimique · Fer, cuivre · Soude, composés alcalins · Température d\'utilisation supérieure à 60°C — V3',
+  type_ventilation: 'Extraction unilatérale', type_cuve: 'Cuve avec dosseret ou appuyée contre un mur', forme_cuve: 'Rectangulaire',
+  longueur_l: '1,6', largeur_l: '0,8', surface_ouvertures: '0,16', debit_mesure_n1: '4600', debit_mesure: '4500', debit_reference: '/',
+  nb_fentes: '2', longueur_fente: '1,6', largeur_fente: '0,05', vitesse_fentes: '7,5', debit_reference_fentes: '/', observation: 'RAS.' });
 
 // ——— Captages INRS : décapage, fluides de coupe, postes aux solvants ———
 ajouter('decapage', { batiment: D, reference_equipement: 'Cabine de grenaillage CG-01', date_controle: date, type_installation: 'Cabine de décapage au jet libre (opérateur à l’intérieur)',
