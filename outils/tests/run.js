@@ -2263,6 +2263,17 @@ test('mission jouée en entier : filtre absent, CTA sans référence, cases de m
   return 'ok';
 });
 
+test('choix des types : tuiles neutres, cochées en bleu, nombre sur « Valider »', ctx => {
+  const m = { id: 91, nom: 'T', installations: {}, typeMission: 'globale', typesSelectionnes: ['cta', 'sanitaires'] };
+  ctx.state.missions = [m]; ctx.state.currentMissionId = 91;
+  const h = ctx.renderSelectInstallations();
+  const tuiles = h.match(/<button type="button" class="choice-btn install-select-btn[^"]*"/g) || [];
+  eq(tuiles.length, ctx.INSTALLATION_TYPES.length, 'une tuile par type');
+  eq(tuiles.filter(x => /selected/.test(x)).length, 2, 'tuiles cochées');
+  assert(/Valider \(2 types\)/.test(h), 'nombre absent de « Valider »');
+  return 'ok';
+});
+
 test('tablette : cases deux par ligne à partir de 700 px, rien ne change sur téléphone', ctx => {
   const t = ctx.getInstallationType('cta'), f = k => t.fields.find(x => x.key === k);
   const trois = t.fields.find(x => x.type === 'select' && x.options && x.options.length === 3);
