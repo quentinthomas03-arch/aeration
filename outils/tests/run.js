@@ -2263,6 +2263,21 @@ test('mission jouée en entier : filtre absent, CTA sans référence, cases de m
   return 'ok';
 });
 
+test('tablette : cases deux par ligne à partir de 700 px, rien ne change sur téléphone', ctx => {
+  const t = ctx.getInstallationType('cta'), f = k => t.fields.find(x => x.key === k);
+  const trois = t.fields.find(x => x.type === 'select' && x.options && x.options.length === 3);
+  const deux = t.fields.find(x => x.type === 'select' && x.options && x.options.length === 2);
+  const avant = ctx.innerWidth;
+  ctx.innerWidth = 768;
+  assert(ctx.fpgEtroit(f('batiment')) && ctx.fpgEtroit(deux), 'tablette : texte et Oui/Non par deux');
+  assert(!ctx.fpgEtroit(trois), 'tablette : trois boutons gardent la ligne');
+  ctx.innerWidth = 375;
+  assert(!ctx.fpgEtroit(f('batiment')) && !ctx.fpgEtroit(deux), 'téléphone : une case par ligne');
+  assert(ctx.fpgEtroit(f('neuf_vitesse')), 'téléphone : nombres toujours par deux');
+  ctx.innerWidth = avant;
+  return 'ok';
+});
+
 test('mission jouée en entier : bras à la suite, suivante non terminée, grille partielle', ctx => {
   ctx.state._staleTab = false;
   const bras = { batiment: 'Usine', activite: 'Laboratoire', reference_equipement: 'Bras P1', recyclage: 'Non', type_bouche: 'Sans collerette',
