@@ -80,6 +80,8 @@ function vbFinVisible(m) {
 
 // Mission sur deux colonnes (PC) : h = écran de mission déjà rendu
 function vbMissionPc(m, h) {
+  // Aucune installation : pas de « Terrain terminé 0/0 » ni de rapport vide à côté (2026-12-10)
+  if (!vbEtat(m).total) return h;
   return '<div class="vb-grille"><div class="vb-principal">' + h + '</div><aside class="vb-cote">' + finMissionHtml(m) + '</aside></div>';
 }
 

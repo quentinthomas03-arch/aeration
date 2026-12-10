@@ -26,7 +26,8 @@ function renderMissionDetail() {
   // js/export-pdf.js) et le bilan ; le reste est regroupé dans le menu « ⋯ ».
   h += '<div class="mission-actions">';
   // Carte « Fin de mission » affichée (js/vue-bureau.js) : le rapport s'y trouve, pas de second bouton ici
-  if (!(typeof vbFinVisible === 'function' && vbFinVisible(m))) h += '<button class="btn btn-primary btn-small" onclick="exportRapportPdf();">' + ICONS.download + ' Rapport PDF</button>';
+  // Rien à mettre dans un rapport tant qu'aucune installation n'est créée (2026-12-10)
+  if (heroItems.length && !(typeof vbFinVisible === 'function' && vbFinVisible(m))) h += '<button class="btn btn-primary btn-small" onclick="exportRapportPdf();">' + ICONS.download + ' Rapport PDF</button>';
   h += '<button class="btn btn-gray btn-small" onclick="state.missionMenuOpen=false;state.view=\'bilan\';render();">' + BILAN_ICON + ' Bilan</button>';
   h += '<button class="btn btn-gray btn-small mission-more-btn' + (state.missionMenuOpen ? ' active' : '') + '" aria-label="Plus d\u2019actions" ' +
     'onclick="state.missionMenuOpen=!state.missionMenuOpen;render();">' + MORE_ICON + '</button>';

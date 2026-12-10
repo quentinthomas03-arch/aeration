@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.32';
+var APP_VERSION = '2.33';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.33', date: '10/12/2026', items: [
+    'Mission sans installation : au lieu de compteurs à 0 et d’une liste vide, une carte « Première installation » avec une tuile par type choisi (un toucher ouvre la fiche) et « Créer toutes les installations par quantités (ou depuis Excel) ». Pas de bouton « Rapport PDF » ni de « Terrain terminé 0/0 » tant qu’il n’y a rien à mettre dans le rapport.'
+  ] },
   { version: '2.32', date: '10/12/2026', items: [
     'Choix des installations contrôlées : les types non choisis ne sont plus en rouge (ils passaient pour des erreurs) ; les tuiles sont neutres et deviennent bleues avec ✓ une fois choisies, trois par ligne sur tablette, et « Valider » indique le nombre de types choisis.'
   ] },

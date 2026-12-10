@@ -494,6 +494,7 @@ function renderSiteOverview(m) {
   }
 
   var items = listAllInstallations(m, typesAffiches);
+  if (!items.length) return premiereInstallationHtml(m, typesAffiches);
   var search = state.overviewSearch || '';
   var filtre = state.overviewFiltre || null;
   var filteredItems = filterOverviewItems(items, search).filter(function (it) { return overviewFiltreMatch(it, filtre); });
@@ -524,6 +525,25 @@ function renderSiteOverview(m) {
   }
   groups.forEach(function (g) { h += renderOverviewGroup(g, mode, focus); });
   return h;
+}
+
+// Mission sans installation (mission jouée en entier, 2026-12-10) : compteurs à 0, recherche et onglets
+// vides n'indiquaient pas quoi faire. Une tuile par type choisi ouvre directement la première fiche.
+function premiereInstallationHtml(m, typesAffiches) {
+  var h = (typeof notesSiteCarteHtml === 'function') ? notesSiteCarteHtml(m) : '';
+  h += '<div class="card premiere-inst"><div class="section-title">Première installation</div>' +
+    '<p class="subtitle">Touchez le type de la première installation contrôlée : sa fiche s’ouvre.</p>' +
+    '<div class="install-select-grid">';
+  typesAffiches.forEach(function (t) {
+    if (!t.implemented) return;
+    h += '<button type="button" class="choice-btn install-select-btn" onclick="addInstallation(\'' + t.id + '\');">' +
+      '<span class="install-select-picto">' + getIcon(t.icon) + '</span>' + escapeHtml(t.label) + '</button>';
+  });
+  h += '</div>';
+  if (typeof renderImportListe === 'function') h += '<button type="button" class="btn btn-gray" style="margin-top:12px;" onclick="state.importListe=null;state.view=\'import-liste\';render();">' +
+    ICONS.upload + ' Créer toutes les installations par quantités (ou depuis Excel)</button>';
+  h += '<button type="button" class="fpg-lien" style="display:block;margin:10px auto 0;" onclick="state.view=\'select-installations\';render();">Changer les types contrôlés</button>';
+  return h + '</div>';
 }
 
 function renderAddInstallationPicker() {
