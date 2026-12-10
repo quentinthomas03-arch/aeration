@@ -4,10 +4,17 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.33';
+var APP_VERSION = '2.35';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.35', date: '10/12/2026', items: [
+    'Agences SOCOTEC (les 7 agences Environnement Mesures, reprises de l’appli VLEP) : dans « Mon profil » et dans « Infos mission › Intervenant sur site », choisir son agence remplit son nom, son adresse, son code postal et sa ville.',
+    '« Utiliser mon profil technicien » sans profil enregistré : le profil s’ouvre (au lieu d’un message), et l’enregistrer ramène à la mission avec le profil appliqué.'
+  ] },
+  { version: '2.34', date: '10/12/2026', items: [
+    'Listes de 5 ou 6 choix (état général et batteries de CTA, courroie, test fumigène, filtres, type de ventilation…) : des boutons au lieu d’un menu, un toucher au lieu de deux. Les choix longs s’affichent un par ligne. Au-delà de 6 choix, ou si la fiche porte une valeur hors liste reprise d’un ancien Rapso, le menu déroulant reste.'
+  ] },
   { version: '2.33', date: '10/12/2026', items: [
     'Mission sans installation : au lieu de compteurs à 0 et d’une liste vide, une carte « Première installation » avec une tuile par type choisi (un toucher ouvre la fiche) et « Créer toutes les installations par quantités (ou depuis Excel) ». Pas de bouton « Rapport PDF » ni de « Terrain terminé 0/0 » tant qu’il n’y a rien à mettre dans le rapport.'
   ] },

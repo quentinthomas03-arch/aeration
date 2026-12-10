@@ -72,10 +72,22 @@ function gwBigNumber(typeId, f, inst) {
 }
 
 // Boutons larges (2 colonnes max) : select/toggle à choix restreint (≤4 options).
+// Jusqu'à 6 choix : des boutons, un toucher au lieu de deux (mission jouée en entier, 2026-12-10 : état
+// général, batteries, courroie, test fumigène, filtres… étaient des menus). Au-delà, le menu déroulant.
+// Une valeur hors de la liste (reprise d'un ancien Rapso) garde le menu, qui seul sait l'afficher.
+var GW_BOUTONS_MAX = 6;
+function gwEnBoutons(f, inst) {
+  if (!f.options || f.options.length > GW_BOUTONS_MAX) return false;
+  var v = inst.data[f.key];
+  return v === undefined || v === null || v === '' || f.options.indexOf(v) !== -1;
+}
+
 function gwChoiceButtons(typeId, f, inst) {
   var val = inst.data[f.key] !== undefined ? inst.data[f.key] : '';
   var st = fieldState(f, inst);
-  var h = '<div class="field-big">' + fieldLabelWithTag(f, st) + '<div class="choice-grid state-' + st + '">';
+  // Choix longs (phrases du Rapso) : un bouton par ligne, texte à gauche, plutôt que des pavés de 5 lignes
+  var liste = f.options.length > 4 && f.options.some(function (o) { return String(o).length > 30; });
+  var h = '<div class="field-big">' + fieldLabelWithTag(f, st) + '<div class="choice-grid' + (liste ? ' choix-liste' : '') + ' state-' + st + '">';
   f.options.forEach(function (opt) {
     var jsSafeOpt = String(opt).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     h += '<button type="button" class="choice-btn' + (val === opt ? ' selected' : '') + '" onclick="gwField(\'' +
@@ -102,7 +114,7 @@ function gwChoiceButtonsMulti(typeId, f, inst) {
   return h;
 }
 
-// select à choix nombreux (>4 options) : reste un <select> natif agrandi, pas une grille de boutons.
+// select à choix nombreux (> GW_BOUTONS_MAX options) : reste un <select> natif agrandi, pas une grille de boutons.
 function gwNativeSelect(typeId, f, inst) {
   var val = inst.data[f.key] !== undefined ? inst.data[f.key] : '';
   var st = fieldState(f, inst);
@@ -192,7 +204,7 @@ function gwRenderField(typeId, f, inst) {
     case 'checkbox-group': return gwChoiceButtonsMulti(typeId, f, inst);
     case 'select':
     case 'toggle':
-      return (f.options && f.options.length <= 4) ? gwChoiceButtons(typeId, f, inst) : gwNativeSelect(typeId, f, inst);
+      return gwEnBoutons(f, inst) ? gwChoiceButtons(typeId, f, inst) : gwNativeSelect(typeId, f, inst);
     case 'grid':
       return seuilAvant(typeId, f, inst) + (f.pointEntry ? gwGridPointEntry(typeId, f, inst) : gwPassthrough(typeId, f, inst)) +
         (typeof grilleAberrantsHtml === 'function' ? grilleAberrantsHtml(typeId, f, inst) : '') + // point aberrant (js/mesures.js)

@@ -154,7 +154,7 @@ function fpgEtroit(f) {
   if (f.type === 'number' || (f.type === 'computed' && !/^(avis|conclusion)/.test(f.key))) return true;
   // Choix à 3-4 boutons : ils passaient sur deux lignes dans une demi-colonne, on leur laisse la ligne
   if (fpgTablette() && (f.type === 'text' || ((f.type === 'select' || f.type === 'toggle') && f.options &&
-    (f.options.length <= 2 || f.options.length > 4)))) return true;
+    (f.options.length <= 2 || f.options.length > GW_BOUTONS_MAX)))) return true; // au-delà : menu déroulant
   return f.type === 'text' && typeof isVisitDateField === 'function' && isVisitDateField(f);
 }
 

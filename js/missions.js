@@ -240,13 +240,16 @@ function renderMissionForm() {
     { key: 'tel', label: 'Tel' }
   ]);
 
+  // Liste des agences en tête du bloc (js/profil-technicien.js) : un choix remplit agence, adresse, CP et ville
+  var agenceListe = typeof agenceSelectHtml === 'function' ? '<div class="field"><label class="label">Agence SOCOTEC</label>' +
+    agenceSelectHtml((m.intervenantSite || {}).agenceAuteur || '', 'missionChoisirAgence(this.value);') + '</div>' : '';
   h += renderMissionSection('Intervenant sur site', 'intervenantSite', m, [
     { key: 'intervenant', label: 'Intervenant' },
     { key: 'agenceAuteur', label: 'Agence de l\u2019auteur' },
     { key: 'adresseAgence', label: 'Adresse de l\u2019agence' },
     { key: 'codePostal', label: 'Code postal' },
     { key: 'ville', label: 'Ville' }
-  ]);
+  ]).replace('</div>', '</div>' + agenceListe); // juste après le titre du bloc
 
   h += '<button class="btn btn-gray btn-small" onclick="dupliquerInfosClient();">' + ICONS.copy + ' Dupliquer infos client \u2192 site d\u2019intervention</button>';
 
@@ -374,9 +377,21 @@ function dupliquerInfosClient() {
   render();
 }
 
+// Agence choisie dans la liste (js/profil-technicien.js AGENCES_SOCOTEC) : bloc « Intervenant sur site » rempli
+function missionChoisirAgence(id) {
+  var a = typeof agenceParId === 'function' ? agenceParId(id) : null, m = getCurrentMission();
+  if (!a || !m) return;
+  if (!m.intervenantSite) m.intervenantSite = {};
+  m.intervenantSite.agenceAuteur = a.nom; m.intervenantSite.adresseAgence = a.adresse;
+  m.intervenantSite.codePostal = a.codePostal; m.intervenantSite.ville = a.ville;
+  persistMissions();
+  render();
+}
+
 function utiliserMonProfil() {
   var p = getProfilTechnicien();
-  if (!p) { alert('Aucun profil enregistré pour l\u2019instant.\nOuvre "Mon profil technicien" depuis l\u2019accueil pour le créer une première fois.'); return; }
+  // Pas encore de profil : on l'ouvre, et on revient ici une fois enregistré (au lieu d'une alerte, 2026-12-10)
+  if (!p) { state._profilTemp = null; state.profilRetour = 'mission-form'; state.view = 'profil-technicien'; render(); return; }
   var m = getCurrentMission();
   if (!m) return;
   m.donneesInternes.auteurRapport = p.nom || '';
