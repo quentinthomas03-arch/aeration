@@ -1104,9 +1104,10 @@ select.tb-input { min-width: 108px; max-width: 150px; font-size: 13px; padding: 
 .etape-avance { animation: etapeAvance .2s ease-out; }
 .etape-recule { animation: etapeRecule .2s ease-out; }
 @media (prefers-reduced-motion: reduce) { .etape-avance, .etape-recule { animation: none; } }
-.sauv-rappel { border: 1px solid var(--status-warn, #d97706); }
-.sauv-titre { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-.sauv-titre svg { width: 18px; height: 18px; color: var(--status-warn, #d97706); }
+.sauv-resume { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 6px; padding: 0; background: none; border: 0; font: inherit; font-size: 12px; color: var(--text-muted); text-align: left; cursor: pointer; }
+.sauv-resume svg { width: 14px; height: 14px; color: var(--status-warn, #d97706); flex-shrink: 0; }
+.sauv-voir { margin-left: auto; color: var(--primary); font-weight: 600; }
+.sauv-liste { margin-top: 6px; }
 .sauv-ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-subtle); }
 .sauv-ligne .btn { margin: 0; flex-shrink: 0; }
 .fp-parcours { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--primary-pale, #e4f1fc); border: 1px solid var(--primary, #0082de); font-size: 13px; }

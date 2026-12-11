@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.36';
+var APP_VERSION = '2.37';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.37', date: '11/12/2026', items: [
+    'Accueil : le rappel de copie de sauvegarde tient sur une ligne (« 3 missions sans copie récente — Voir ») au lieu d’une grande carte orange qui repoussait « Nouvelle mission ». Un toucher sur « Voir » déplie la liste avec les boutons « Envoyer une copie ».'
+  ] },
   { version: '2.36', date: '11/12/2026', items: [
     'Ville par code postal (Infos mission, Mon profil) : au 5e chiffre, la ville se remplit seule s’il n’y a qu’une commune ; s’il y en a plusieurs, un toucher sur la bonne (ou suggestions en tapant la ville au-delà de 12). Fonctionne hors réseau (base officielle des codes postaux La Poste, via geo.api.gouv.fr) ; une ville déjà juste n’est jamais remplacée.'
   ] },
