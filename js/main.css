@@ -1286,3 +1286,14 @@ select.tb-input { min-width: 108px; max-width: 150px; font-size: 13px; padding: 
 .sw-update-banner.envoi-choix { flex-direction: column; align-items: stretch; gap: 8px; }
 .envoi-choix-btns { display: flex; gap: 6px; }
 .envoi-choix-btns .sw-update-btn { flex: 1; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; }
+
+/* Groupes de débit (js/groupes.js) */
+.groupe-ligne { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border-subtle); font-size: 14px; }
+.groupe-ligne b { white-space: nowrap; }
+.groupe-manque { color: var(--warning, #b26a00); margin-top: 6px; }
+.groupe-grandeur, .groupe-puces { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.groupe-grandeur .choice-btn, .groupe-puces .choice-btn { flex: 1 1 auto; min-height: 44px; padding: 8px 12px; }
+.groupe-avis { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.groupe-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.groupe-liste { max-height: 55vh; overflow: auto; margin-top: 8px; }
+.groupe-bat { font-weight: 600; font-size: 13px; color: var(--text-secondary); margin: 10px 0 4px; }

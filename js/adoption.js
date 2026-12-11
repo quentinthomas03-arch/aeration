@@ -4,10 +4,17 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.38';
+var APP_VERSION = '2.40';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.40', date: '11/12/2026', items: [
+    'Groupes de débit : rattachez d’un toucher une bouche, un local ou un captage à un réseau (fiche → Plus → Groupe de débit). L’appli additionne soufflage, extraction et air neuf du groupe, met à côté le débit mesuré à la CTA ou à l’extracteur, avec l’écart.',
+    'Avis du groupe seulement si vous saisissez un débit global de référence (≥ 80 % = Satisfaisant, comme pour les fiches) ; sinon ou s’il manque une mesure : impossible de se prononcer. Arrêté du 8 octobre 1987, art. 3.2 et 4.2 a. Repris à la visite suivante, et dans le rapport (4.5).'
+  ] },
+  { version: '2.39', date: '11/12/2026', items: [
+    '« / Aucune valeur de référence » sous chaque valeur de référence ou recommandée (débit, vitesse, taux : 41 cases, tous types) : un toucher met « / » comme dans le Rapso, sans chercher la touche sur le clavier de la tablette.'
+  ] },
   { version: '2.38', date: '11/12/2026', items: [
     'Nouvelle version du rapport (menu ⋯ › Rapport et envoi) : un toucher crée la V2, V3… « Annule et remplace la version du … », date d’édition du jour. La page de garde porte un tableau des révisions avec les versions précédentes (date, chrono, nature). Annulable juste après.'
   ] },

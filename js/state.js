@@ -664,6 +664,7 @@ function createMissionFromPreviousSite(source) {
   });
   // Documents joints et schémas de réseau (js/documents-joints.js) : repris, comme le plan du site
   if (typeof docsReprendrePourVisiteSuivante === 'function') docsReprendrePourVisiteSuivante(m, source, idMap);
+  if (typeof groupesPourVisiteSuivante === 'function' && groupesMission(source).length) m.groupes = groupesPourVisiteSuivante(source, idMap); // groupes de débit (js/groupes.js)
   normalizeMission(m);
   return m;
 }

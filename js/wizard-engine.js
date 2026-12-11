@@ -38,6 +38,18 @@ function gwToggleMulti(typeId, key, option) {
 
 // === Composants de champ tap-friendly (mêmes gabarits que le wizard sanitaires) ===
 
+// « / » = pas de valeur de référence, comme dans les cellules du Rapso (retour du 2026-12-11 : le tech devait
+// le taper à la main, et le clavier numérique de la tablette n'a pas de « / »). Champs de valeur de référence
+// ou recommandée avec une unité de débit, de vitesse ou de taux ; pas les références d'équipement ni « … par ».
+function gwChampReference(f) {
+  return /reference|recommand/.test(f.key) && !/^(reference_(local|equipement|machine)|activite_reference_local)$/.test(f.key) &&
+    !/_par$/.test(f.key) && /\((m³\/h|m\/s|vol\/h)/.test(f.label || '');
+}
+function gwSansReferenceHtml(typeId, f, val) {
+  if (!gwChampReference(f) || String(val).trim() === '/') return '';
+  return '<button type="button" class="today-btn" onclick="gwField(\'' + typeId + '\',\'' + f.key + '\',\'/\');">/ Aucune valeur de référence</button>';
+}
+
 function gwBigText(typeId, f, inst) {
   var val = inst.data[f.key] !== undefined ? inst.data[f.key] : '';
   var st = fieldState(f, inst);
@@ -52,7 +64,7 @@ function gwBigText(typeId, f, inst) {
   return '<div class="field-big">' + fieldLabelWithTag(f, st) +
     '<input type="text" class="input-text-big state-' + st + '" value="' + escapeHtml(val) +
     '"' + (isVisitDateField(f) ? ' inputmode="numeric" placeholder="jj/mm/aaaa"' : '') +
-    ' onchange="gwField(\'' + typeId + '\',\'' + f.key + '\',this.value);">' + today + suggestions + fieldHint(st) +
+    ' onchange="gwField(\'' + typeId + '\',\'' + f.key + '\',this.value);">' + today + gwSansReferenceHtml(typeId, f, val) + suggestions + fieldHint(st) +
     appareilsRepriseHtml(typeId, f, inst) + '</div>';
 }
 
@@ -64,7 +76,7 @@ function gwBigNumber(typeId, f, inst) {
   var champ = '<input type="text" inputmode="decimal" class="input-big state-' + st + '" value="' + escapeHtml(val) +
     '" onchange="gwField(\'' + typeId + '\',\'' + f.key + '\',this.value);">';
   if (typeof ficheEstEntier === 'function' && ficheEstEntier(f)) champ = ficheStepper(typeId, f, champ); // − / + (js/fiche-plus.js)
-  return '<div class="field-big">' + fieldLabelWithTag(f, st) + champ + fieldHint(st) +
+  return '<div class="field-big">' + fieldLabelWithTag(f, st) + champ + gwSansReferenceHtml(typeId, f, val) + fieldHint(st) +
     plausibilityHintHtml(typeId, f, val) + gwN1Hint(typeId, f.key, inst) +
     (typeof fieldAssistHtml === 'function' ? fieldAssistHtml(typeId, f, inst) : '') +
     (typeof aidesMesureHtml === 'function' ? aidesMesureHtml(typeId, f, inst) : '') + // bouches, tour du conduit (js/aides-mesure.js)
@@ -411,6 +423,7 @@ function renderGenericWizard(m, t, inst) {
 var OUTILS_FICHE = [
   { nom: 'historique', fn: 'histoCarteHtml' },          // js/bilans.js
   { nom: 'bilan d’air neuf', fn: 'bilanCtaCarteHtml' },  // CTA
+  { nom: 'groupe de débit', fn: 'groupeFicheHtml' },     // somme d'un réseau (js/groupes.js)
   { nom: 'plaque', fn: 'plaqueHtml' },                   // photo de la plaque (js/plaque.js)
   { nom: '', fn: 'plaqueDonneesHtml' },                  // débit nominal, facteur K (js/aides-mesure.js)
   { nom: 'non contrôlée', fn: 'ncChampHtml' },           // js/qualite.js

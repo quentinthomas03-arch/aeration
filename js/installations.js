@@ -55,6 +55,7 @@ function renderMissionDetail() {
       groupe('Sur site', [
         item('state.view=\'verification-depart\';render();', ICONS.check, 'Vérifier avant de partir'),
         typeof calculetteOuvrir === 'function' ? item('render();calculetteOuvrir();', ICONS.calc, 'Calculette') : '',
+        typeof renderGroupes === 'function' ? item('state.groupeOuvert=null;state.view=\'groupes\';render();', ICONS.list, 'Groupes de débit (somme d’un réseau)' + (groupesMission(m).length ? ' · ' + groupesMission(m).length : '')) : '',
         item('state.view=\'compte-rendu\';render();', ICONS.edit, 'Compte rendu de fin de visite')
       ]) +
       groupe('Rapport et envoi', [

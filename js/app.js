@@ -83,6 +83,7 @@ function render() {
     case 'ordre-batiments': h = renderOrdreBatiments(); break;
     case 'modifs-rapport': h = renderModifsRapport(); break;
     case 'relecture': h = renderRelecture(); break;
+    case 'groupes': h = renderGroupes(); break;
     case 'schema-editor': h = renderSchemaEditor(); break;
     default: h = renderHome();
   }
