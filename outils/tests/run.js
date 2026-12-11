@@ -2264,6 +2264,44 @@ test('mission jouée en entier : filtre absent, CTA sans référence, cases de m
   return 'ok';
 });
 
+test('contrôle annuel (arrêté 1987, R4222-13) : alarme des captages, pressions statiques, filtres, humidificateur, dossier de maintenance', ctx => {
+  const champ = (t, k) => ctx.getInstallationType(t).fields.find(f => f.key === k);
+  const etapes = t => (ctx.WIZARD_STEPS[t] || []).flatMap(s => s.fields);
+  // A1 : sur chaque captage, dans une étape, facultatif
+  ctx.CA_TYPES_CAPTAGE.forEach(t => { const f = champ(t, 'alarme_defaillance'); assert(f && f.optional, t); assert(etapes(t).includes('alarme_defaillance'), t + ' étape'); });
+  assert(!champ('sorbonnes', 'alarme_defaillance'), 'sorbonnes : alarmes déjà prévues');
+  // A2 : écart calculé, valeurs absolues, rien sur fiche vierge
+  const inst = { data: { mode_fonctionnement: '', mesure_debit: 'Tube de Pitot', neuf_pression_statique: '-180', neuf_pression_statique_reference: '-160' } };
+  ctx.applyCalculations('cta', inst);
+  eq(inst.data.neuf_pression_statique_ecart, '+13 %', 'écart');
+  const vierge = { data: {} }; ctx.applyCalculations('cta', vierge);
+  eq(vierge.data.neuf_pression_statique_ecart, undefined, 'fiche vierge');
+  inst.data.neuf_pression_statique_reference = '/'; ctx.applyCalculations('cta', inst);
+  eq(inst.data.neuf_pression_statique_ecart, '', 'référence « / »');
+  // A3 : perte de charge maximale
+  eq(ctx.caPdcConstat('260', '250'), 'Perte de charge maximale admise dépassée (104 %) : filtre à remplacer', 'dépassée');
+  eq(ctx.caPdcConstat('125', '250'), '50 % de la perte de charge maximale admise', 'atteinte');
+  assert(etapes('cta').includes('filtres_rechange') && etapes('cta').includes('humidificateur'), 'A3/A4 dans les étapes');
+  // rapport 4.7
+  const m = { id: 7703, clientSite: 'CA', typesSelectionnes: ['cta', 'bras_aspiration'], installations: {
+    cta: [{ id: 'c1', data: { reference_equipement: 'CTA 1', afficher_filtration: 'Oui', filt_pre_perte_charge: '260', filt_pre_perte_charge_max: '250', filtres_rechange: 'Absents', humidificateur: 'A nettoyer', neuf_pression_statique: '-180', neuf_pression_statique_reference: '-160' } }],
+    bras_aspiration: [{ id: 'b1', data: { reference_equipement: 'BRAS 1', alarme_defaillance: 'Absent' } }] } };
+  ctx.normalizeMission(m);
+  const pdf = JSON.stringify(ctx.pdfBuildControleAnnuel(m, '4.7'));
+  ['4.7 CONTRÔLE ANNUEL', 'Filtres de rechange', 'Absents', 'Humidificateur', 'écart +13 %', 'filtre à remplacer', 'R4222-13'].forEach(x => assert(pdf.includes(x), 'rapport : ' + x));
+  // visite suivante : références reprises, mesures non
+  const suite = ctx.createMissionFromPreviousSite(m).installations.cta[0].data;
+  eq(suite.neuf_pression_statique_reference, '-160', 'référence reprise'); eq(suite.filt_pre_perte_charge_max, '250', 'maximale reprise');
+  eq(suite.neuf_pression_statique, undefined, 'mesure non reprise'); eq(suite.humidificateur, undefined, 'constat non repris');
+  // A5 : dossier de maintenance, ajouté aux missions existantes, une seule fois
+  const notice = m.documentsTransmis.notice;
+  eq(notice.filter(n => /dossier de maintenance/i.test(n.label)).length, 1, 'ligne ajoutée');
+  ctx.normalizeMission(m); eq(m.documentsTransmis.notice.filter(n => /dossier de maintenance/i.test(n.label)).length, 1, 'pas de doublon');
+  const ancienne = { id: 7704, installations: {}, documentsTransmis: { documents: [], notice: [{ label: 'Consigne d’utilisation', presence: 'Présence', commentaire: '' }], observations: '' } };
+  ctx.normalizeMission(ancienne); eq(ancienne.documentsTransmis.notice.length, 2, 'mission existante complétée');
+  return 'ok';
+});
+
 test('mesures complémentaires : avis selon la nature de la valeur, source, rapport, reprise sans la mesure', ctx => {
   eq(ctx.mlAvis({ valeur: '85', ref: '100', nature: 'ref' }), 'Satisfaisant', 'référence : 80 %');
   eq(ctx.mlAvis({ valeur: '79', ref: '100', nature: 'ref' }), 'Non Satisfaisant', 'référence : < 80 %');
@@ -2349,7 +2387,7 @@ test('groupes de débit : somme du réseau, centrale à côté, avis seulement a
 test('« / Aucune valeur de référence » sur tous les champs de valeur de référence', ctx => {
   const champs = [];
   ctx.INSTALLATION_TYPES.forEach(t => t.fields.forEach(f => { if (ctx.gwChampReference(f)) champs.push(t.id + '.' + f.key); }));
-  eq(champs.length, 41, 'nombre de champs');
+  eq(champs.length, 55, 'nombre de champs (41 + 14 pressions statiques de référence)');
   ['cta.neuf_reference', 'extracteur.valeur_reference_recommandee', 'gaz_echappement.debit_reference', 'menuiserie.valeur_reference_recommandee', 'sorbonnes.debit_reference', 'tts.debit_reference_fentes', 'local_specifique.taux_recommande']
     .forEach(c => assert(champs.indexOf(c) !== -1, c));
   ['cta.reference_equipement', 'bureaux.reference_local', 'cabines_peinture.avec_recommandee_par'].forEach(c => assert(champs.indexOf(c) === -1, 'pas ' + c));
