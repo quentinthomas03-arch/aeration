@@ -2263,6 +2263,20 @@ test('mission jouée en entier : filtre absent, CTA sans référence, cases de m
   return 'ok';
 });
 
+test('ville par code postal : une commune remplie, plusieurs proposées, ville juste gardée', ctx => {
+  const t = JSON.parse(fs.readFileSync(path.join(APP, 'assets/cp-communes.json'), 'utf8'));
+  assert(Object.keys(t).length > 6000, 'table des codes postaux');
+  eq(JSON.stringify(ctx.cpVillePour(t, '67000', '')), JSON.stringify({ ville: 'Strasbourg' }), '67000');
+  const r = ctx.cpVillePour(t, '68500', '');
+  assert(r.choix && r.choix.indexOf('Guebwiller') !== -1, '68500 : choix');
+  eq(ctx.cpVillePour(t, '68500', 'guebwiller'), null, 'ville juste gardée (casse)');
+  eq(ctx.cpVillePour(t, '69800', 'Saint Priest'), null, 'Saint Priest = Saint-Priest');
+  eq(ctx.cpVillePour(t, '6700', ''), null, 'code incomplet');
+  eq(ctx.cpVillePour(t, '33692', ''), null, 'cedex inconnu : rien');
+  assert(/cpVilleSaisie/.test(ctx.inputKindAttrs('codePostal')), 'champ code postal branché');
+  return 'ok';
+});
+
 test('agences SOCOTEC : profil, mission, profil créé depuis la mission', ctx => {
   eq(ctx.AGENCES_SOCOTEC.length, 7, 'sept agences (appli VLEP)');
   const m = { id: 93, nom: 'A', installations: {}, donneesInternes: {}, intervenantSite: {}, typesSelectionnes: ['cta'], _selectionDejaValidee: true };
