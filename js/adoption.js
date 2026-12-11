@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.35';
+var APP_VERSION = '2.36';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.36', date: '11/12/2026', items: [
+    'Ville par code postal (Infos mission, Mon profil) : au 5e chiffre, la ville se remplit seule s’il n’y a qu’une commune ; s’il y en a plusieurs, un toucher sur la bonne (ou suggestions en tapant la ville au-delà de 12). Fonctionne hors réseau (base officielle des codes postaux La Poste, via geo.api.gouv.fr) ; une ville déjà juste n’est jamais remplacée.'
+  ] },
   { version: '2.35', date: '10/12/2026', items: [
     'Agences SOCOTEC (les 7 agences Environnement Mesures, reprises de l’appli VLEP) : dans « Mon profil » et dans « Infos mission › Intervenant sur site », choisir son agence remplit son nom, son adresse, son code postal et sa ville.',
     '« Utiliser mon profil technicien » sans profil enregistré : le profil s’ouvre (au lieu d’un message), et l’enregistrer ramène à la mission avec le profil appliqué.'

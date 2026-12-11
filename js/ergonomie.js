@@ -15,7 +15,7 @@ var THEME_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 // Clavier adapté au champ (fiche mission, profil) : téléphone, code postal, e-mail.
 function inputKindAttrs(key) {
   if (/^(tel|portable)/i.test(key) || /Tel$|tel[A-Z]/.test(key)) return 'type="tel" inputmode="tel"';
-  if (/codePostal/.test(key)) return 'type="text" inputmode="numeric" maxlength="5"';
+  if (/codePostal/.test(key)) return 'type="text" inputmode="numeric" maxlength="5" oninput="if(typeof cpVilleSaisie===\'function\')cpVilleSaisie(this);"'; // ville déduite (js/cp-ville.js)
   if (/mail/i.test(key)) return 'type="email" inputmode="email" autocapitalize="off"';
   return 'type="text"';
 }
