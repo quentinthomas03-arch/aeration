@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.45';
+var APP_VERSION = '2.46';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.46', date: '11/12/2026', items: [
+    'Guide de l’appli à jour : critère de la CTA et définitions des choix, points du contrôle annuel, mesures complémentaires, groupes de débit, nouvelle version du rapport.'
+  ] },
   { version: '2.45', date: '11/12/2026', items: [
     'CTA sans aucun débit de référence : le critère reste affiché (« Impossible de se prononcer ») mais aucun motif n’est demandé pour l’avis retenu.'
   ] },
