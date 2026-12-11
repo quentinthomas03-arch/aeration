@@ -2604,6 +2604,67 @@ test('mission jouée en entier : bras à la suite, suivante non terminée, grill
   return 'ok';
 });
 
+test('mesures impossibles entre elles : CTA air neuf > soufflé, locaux > CTA, bouches > centrale', ctx => {
+  const m = loadDemo(ctx);
+  const ctaIt = ctx.overviewOrderedItems(m).find(it => it.type.id === 'cta');
+  const d = ctaIt.inst.data, t = ctaIt.type;
+  const anom = () => ctx.installationAnomalies(t, ctaIt.inst, m).filter(a => a.label === 'Mesures incohérentes');
+  eq(anom().length, 0, 'démo cohérente');
+  // Air neuf au-dessus du soufflé de plus de 10 %
+  d.neuf_debit = '5000'; d.souf_debit = '4000';
+  assert(/supérieur à l’air soufflé/.test((anom()[0] || {}).message), 'air neuf > soufflé non signalé');
+  d.souf_debit = '4600'; eq(anom().length, 0, 'dans la marge de 10 %');
+  // Locaux alimentés : air neuf mesuré dans les locaux > air neuf CTA
+  d.neuf_debit = '300'; d.souf_debit = '4000';
+  const bureau = ctx.overviewOrderedItems(m).find(it => it.type.id === 'bureaux'); bureau.inst.data.debit_air_neuf_introduit = '1000';
+  d._alimente = [bureau.inst.id];
+  assert(anom().some(a => /locaux alimentés/.test(a.message)), 'locaux > CTA non signalé');
+  d._alimente = [];
+  // Groupe : bouches > centrale
+  d.neuf_debit = '3000';
+  m.groupes = [{ id: 'g1', nom: 'Réseau test', membres: [ctaIt.inst.id, bureau.inst.id], ref: '' }];
+  const nb = Number(String(bureau.inst.data.debit_air_neuf_introduit).replace(',', '.'));
+  d.neuf_debit = String(Math.round(nb / 2));
+  assert(anom().some(a => /Groupe « Réseau test »/.test(a.message)), 'groupe non signalé');
+  // Indication dans la fiche, sous le débit soufflé
+  d.neuf_debit = '5000'; d.souf_debit = '4000'; m.groupes = [];
+  const f = t.fields.find(x => x.key === 'souf_debit');
+  ctx.state.currentMissionId = m.id; if (!ctx.state.missions.includes(m)) ctx.state.missions.push(m);
+  assert(/impossible, l’air soufflé contient l’air neuf/.test(ctx.gwComputedBadge('cta', f, ctaIt.inst)), 'indication absente de la fiche');
+  return 'ok';
+});
+
+test('ergonomie v2.48 : barre du pouce, glisser, nouveautés courtes, liste mémorisée pendant un affichage', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions.push(m); ctx.state.currentMissionId = m.id;
+  // Barre du pouce : « Terminé, suivante » quand une fiche reste à faire, sinon « Terminé »
+  const items = ctx.overviewOrderedItems(m), it = items[0];
+  ctx.state.currentTypeId = it.type.id; ctx.state.currentInstIndex = it.idx;
+  const barre = ctx.fpgBarreHtml(it.type.id, '<div class="live-verdict">avis</div>');
+  assert(/fpg-barre/.test(barre) && /Terminé, suivante/.test(barre) && /finishInstallation\('[a-z_]+', true\)/.test(barre), 'barre : ' + barre.slice(0, 200));
+  // Glisser : gauche = suivante, droite = précédente ; trop vertical, trop court ou trop lent = rien
+  ctx.state.currentTypeId = items[1].type.id; ctx.state.currentInstIndex = items[1].idx;
+  const v = ctx.gsVoisines(items[1].type.id, items[1].idx);
+  eq(ctx.gesteFicheCible(-120, 5, 200), v.suiv, 'vers la gauche');
+  eq(ctx.gesteFicheCible(120, 5, 200), v.prec, 'vers la droite');
+  eq(ctx.gesteFicheCible(-120, 80, 200), null, 'geste vertical');
+  eq(ctx.gesteFicheCible(-30, 0, 200), null, 'geste trop court');
+  eq(ctx.gesteFicheCible(-120, 0, 2000), null, 'geste trop lent');
+  // Nouveautés : dernière version seule (3 points au plus), le reste replié
+  ctx.localStorage.setItem(ctx.SEEN_VERSION_KEY, '2.40');
+  const carte = ctx.renderNouveautesCard();
+  eq((carte.split('<details')[0].match(/<li>/g) || []).length, Math.min(3, ctx.NOUVEAUTES[0].items.length), 'points visibles');
+  assert(/<details class="news-reste"><summary>\d+ autres nouveautés depuis la version 2\.41/.test(carte), 'reste replié : ' + carte.slice(-300));
+  // Liste ordonnée mémorisée le temps d'un affichage seulement, identique à la liste calculée
+  const sans = ctx.overviewOrderedItems(m).map(x => x.inst.id);
+  ctx.state._rendu = {};
+  const a1 = ctx.overviewOrderedItems(m), a2 = ctx.overviewOrderedItems(m);
+  eq(a1.map(x => x.inst.id), sans, 'même ordre');
+  assert(a1 !== a2, 'copie rendue (la liste mémorisée ne peut pas être modifiée par un appelant)');
+  ctx.state._rendu = null;
+  return 'ok';
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
