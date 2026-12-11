@@ -2335,6 +2335,9 @@ test('subjectivité : critère calculé de la CTA et motif, définitions des cho
   d.avis = 'Non Satisfaisant'; ctx.applyCalculations('cta', inst);
   eq(d._avis_ecart, '', 'plus d’écart'); eq(ctx.sjMotifRapport(d), '', 'motif plus cité');
   // fiche vierge : rien d'écrit
+  // sans aucune référence : critère « Impossible de se prononcer », pas de motif demandé (décision du 2026-12-11)
+  d.neuf_reference = '/'; d.avis = 'Satisfaisant'; ctx.applyCalculations('cta', inst);
+  assert(d.avis_critere.startsWith('Impossible de se prononcer'), 'critère IDSP'); eq(d._avis_ecart, '', 'pas de motif sans référence');
   const v = { data: {} }; ctx.applyCalculations('cta', v); eq(v.data.avis_critere, undefined, 'vierge'); eq(v.data._avis_ecart, undefined, 'vierge écart');
   // définitions : chaque option définie existe dans le champ
   ctx.INSTALLATION_TYPES.forEach(t => t.fields.forEach(f => {
