@@ -302,7 +302,7 @@ function initSignaturePad() {
     img.src = cr.signature;
   }
   var drawing = false, last = null;
-  var pos = function (e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  var pos = function (e) { var r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * canvas.clientWidth / (r.width || 1), y: (e.clientY - r.top) * canvas.clientHeight / (r.height || 1) }; };
   canvas.addEventListener('pointerdown', function (e) {
     drawing = true; last = pos(e); canvas.setPointerCapture(e.pointerId);
     var hint = canvas.parentNode.querySelector('.signature-hint'); if (hint) hint.style.display = 'none';

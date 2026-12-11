@@ -34,11 +34,13 @@ function renderHome() {
   // Barre d'icônes discrète pour les réglages/ressources peu fréquents, au lieu de boutons gris pleine
   // largeur qui rivalisaient visuellement avec les missions et les actions ci-dessus.
   h += '<div class="home-tabbar">';
+  if (typeof installBoutonHtml === 'function') h += installBoutonHtml(); // installer l'appli (js/installer-appli.js)
   h += '<button type="button" class="home-tab-btn" onclick="state.view=\'profil-technicien\';render();">' + ICONS.user + '<span>Profil</span></button>';
   h += '<button type="button" class="home-tab-btn" onclick="state.view=\'guide-utilisation\';render();">' + ICONS.play + '<span>Guide</span></button>';
   h += '<button type="button" class="home-tab-btn" onclick="state.view=\'ed-reference\';render();">' + ICONS.clipboard + '<span>Aide-mémoire</span></button>';
   h += '<button type="button" class="home-tab-btn" onclick="state.view=\'faq\';render();">' + ICONS.list + '<span>FAQ</span></button>'; // questions fréquentes (js/faq.js)
   h += '<button type="button" class="home-tab-btn" onclick="cycleTheme();">' + THEME_ICON + '<span>' + themeLabel() + '</span></button>';
+  h += '<button type="button" class="home-tab-btn" onclick="cycleTexte();">' + TEXTE_ICON + '<span>' + texteLabel() + '</span></button>'; // taille du texte (js/ergonomie.js)
   h += '<button type="button" class="home-tab-btn" onclick="state.view=\'a-propos\';render();">' + APROPOS_ICON + '<span>À propos</span></button>';
   if (typeof isFsaSupported === 'function' && isFsaSupported()) {
     h += '<button type="button" class="home-tab-btn" onclick="chooseAutoBackupFolder();">' + ICONS.folder + '<span>Sauvegarde</span></button>';

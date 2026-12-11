@@ -152,7 +152,7 @@ var GUIDE_UTILISATION_ETAPES = [
     icon: 'database',
     moment: 'plus',
     titre: 'Sauvegarde et données',
-    texte: 'Les données restent sur le téléphone, rien n’est envoyé sur un serveur. À chaque installation terminée, une sauvegarde automatique est enregistrée. Un bandeau prévient si l’espace est plein ou si l’appli est ouverte dans deux onglets. Si la tablette ferme l’appli (appareil photo, appel), elle se rouvre sur la fiche en cours. Le bouton retour du téléphone remonte d’un écran à la fois. Ne videz pas les données du navigateur sans avoir exporté vos missions.'
+    texte: 'Les données restent sur le téléphone, rien n’est envoyé sur un serveur. À chaque installation terminée, une sauvegarde automatique est enregistrée. Un bandeau prévient si l’espace est plein ou si l’appli est ouverte dans deux onglets. Quand la tablette le permet, le bouton « Installer » de l’accueil installe l’appli (icône, plein écran, données mieux protégées). Le bouton « Texte » de l’accueil agrandit tout l’écran (grand, très grand). Si la tablette ferme l’appli (appareil photo, appel), elle se rouvre sur la fiche en cours. Le bouton retour du téléphone remonte d’un écran à la fois. Ne videz pas les données du navigateur sans avoir exporté vos missions.'
   }
 ];
 

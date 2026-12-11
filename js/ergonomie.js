@@ -405,7 +405,33 @@ function themeLabel() {
   return { auto: 'Thème auto', light: 'Clair', dark: 'Sombre', sun: 'Plein soleil' }[getThemePref()];
 }
 
+// === Taille du texte (v2.50) ===
+// En plein soleil, avec des gants ou sans lunettes : tout l'écran est agrandi d'un coup (texte, cases,
+// boutons), par le zoom CSS posé sur <html>. Réglé depuis l'accueil, gardé sur l'appareil.
+var TEXTE_KEY = 'aeration_texte_v1';
+var TEXTE_TAILLES = { normal: 1, grand: 1.12, 'tres-grand': 1.25 };
+var TEXTE_CYCLE = ['normal', 'grand', 'tres-grand'];
+
+function getTextePref() {
+  try { var v = localStorage.getItem(TEXTE_KEY); return TEXTE_CYCLE.indexOf(v) !== -1 ? v : 'normal'; } catch (e) { return 'normal'; }
+}
+function applyTexte() {
+  var z = TEXTE_TAILLES[getTextePref()];
+  if (typeof document !== 'undefined' && document.documentElement && document.documentElement.style) document.documentElement.style.zoom = z === 1 ? '' : String(z);
+}
+function cycleTexte() {
+  var next = TEXTE_CYCLE[(TEXTE_CYCLE.indexOf(getTextePref()) + 1) % TEXTE_CYCLE.length];
+  try { localStorage.setItem(TEXTE_KEY, next); } catch (e) {}
+  applyTexte();
+  render();
+}
+function texteLabel() {
+  return { normal: 'Texte normal', grand: 'Texte grand', 'tres-grand': 'Très grand' }[getTextePref()];
+}
+var TEXTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h11v2"/><path d="M9.5 5v14"/><path d="M7.5 19h4"/><path d="M14 13v-1.5h7V13"/><path d="M17.5 11.5V19"/><path d="M16 19h3"/></svg>';
+
 applyTheme();
+applyTexte();
 if (window.matchMedia) {
   var _themeMq = window.matchMedia('(prefers-color-scheme: dark)');
   if (_themeMq.addEventListener) _themeMq.addEventListener('change', applyTheme);

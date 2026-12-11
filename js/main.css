@@ -149,7 +149,7 @@
     .home-action-row-icon svg { width: 17px; height: 17px; }
     .home-action-row-title { font-size: 13px; font-weight: 600; color: var(--text-dark); }
     .home-action-row-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
-    .home-tabbar { display: flex; justify-content: center; gap: 26px; margin-top: 12px; padding-top: 6px; }
+    .home-tabbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin-top: 12px; padding-top: 6px; } /* sur deux lignes au besoin : plus de bouton coupé sur téléphone (v2.50) */
     .home-tab-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; padding: 4px; color: var(--text-muted); font: inherit; cursor: pointer; }
     .home-tab-btn svg { width: 19px; height: 19px; }
     .home-tab-btn span { font-size: 10px; font-weight: 600; }

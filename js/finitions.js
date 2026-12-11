@@ -121,7 +121,7 @@ function initVisaPad() {
   var v = getVisa();
   if (v) { var img = new Image(); img.onload = function () { ctx.drawImage(img, 0, 0, w, hgt); }; img.src = v; }
   var dessin = false, last = null;
-  var pos = function (e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  var pos = function (e) { var r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * canvas.clientWidth / (r.width || 1), y: (e.clientY - r.top) * canvas.clientHeight / (r.height || 1) }; };
   canvas.addEventListener('pointerdown', function (e) {
     dessin = true; last = pos(e); canvas.setPointerCapture(e.pointerId);
     var hint = canvas.parentNode.querySelector('.signature-hint'); if (hint) hint.style.display = 'none';

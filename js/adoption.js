@@ -4,10 +4,14 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.49';
+var APP_VERSION = '2.50';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.50', date: '11/12/2026', items: [
+    'Taille du texte réglable depuis l’accueil (normal, grand, très grand) : tout l’écran est agrandi, pour le plein soleil ou les gants.',
+    'Bouton « Installer » sur l’accueil quand la tablette le permet : l’appli s’ouvre alors en plein écran depuis son icône, et ses données sont mieux protégées.'
+  ] },
   { version: '2.49', date: '11/12/2026', items: [
     'Bouton retour du téléphone : chaque appui ferme d’abord une fenêtre ouverte (photo, calculette…), puis remonte d’un écran, jusqu’à l’accueil. Il ne fait plus quitter l’appli au deuxième appui.',
     'Si la tablette ferme l’appli (appareil photo, appel, batterie), elle se rouvre sur la fiche en cours, le jour même.',
