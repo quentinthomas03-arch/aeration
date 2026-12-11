@@ -830,7 +830,7 @@ test('doublons possibles, notes pour la visite suivante', ctx => {
 
 test('rappel de sauvegarde', ctx => {
   const m = loadDemo(ctx);
-  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id; ctx.state._sauvOuvert = true; // liste dépliée (v2.37)
   const il_y_a = h => Date.now() - h * 3600 * 1000;
   m.createdAt = new Date(il_y_a(10)).toISOString();
   m.installations.bureaux[0].data._mod = il_y_a(1);
@@ -845,6 +845,7 @@ test('rappel de sauvegarde', ctx => {
   m._sauvegarde = il_y_a(8); m.installations.bureaux.forEach(i => { if (i.data._mod > m._sauvegarde) i.data._mod = il_y_a(9); });
   Object.keys(m.installations).forEach(t => m.installations[t].forEach(i => { if (i.data._mod && i.data._mod > m._sauvegarde) i.data._mod = il_y_a(9); }));
   eq(ctx.missionsASauvegarder().length, 0, 'rien modifié depuis la copie : pas de rappel');
+  ctx.state._sauvOuvert = false;
 });
 
 test('fiches alignées sur le Rapso : cases réclamées, listes avec valeur imposée', ctx => {
@@ -2260,6 +2261,21 @@ test('mission jouée en entier : filtre absent, CTA sans référence, cases de m
   ctx.persistMissions();
   ctx.ecouteStockage({ key: ctx.MISSIONS_STORAGE_KEY, newValue: '[]' });
   assert(ctx.state._staleTab, 'deux onglets en saisie : blocage attendu');
+  return 'ok';
+});
+
+test('accueil : rappel de sauvegarde sur une ligne, liste dépliée d’un toucher', ctx => {
+  const vieux = Date.now() - 20 * 86400000;
+  ctx.state.missions = [1, 2, 3].map(i => ({ id: 880 + i, nom: 'S' + i, createdAt: new Date(vieux).toISOString(), installations: { cta: [{ data: { _mod: vieux + i } }] } }));
+  ctx.state._sauvOuvert = false;
+  let h = ctx.renderHome();
+  assert(/3 missions sans copie récente/.test(h), 'ligne de résumé');
+  assert(!/shareOrExportMission\(/.test(h) && !/sauv-rappel/.test(h), 'repliée par défaut, plus de grande carte');
+  assert(h.indexOf('sans copie récente') < h.indexOf('Nouvelle mission'), 'dans l’en-tête');
+  ctx.state._sauvOuvert = true;
+  h = ctx.renderHome();
+  eq((h.match(/shareOrExportMission\(/g) || []).length, 3, 'liste dépliée');
+  ctx.state._sauvOuvert = false; ctx.state.missions = [];
   return 'ok';
 });
 
