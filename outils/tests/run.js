@@ -2264,6 +2264,64 @@ test('mission jouée en entier : filtre absent, CTA sans référence, cases de m
   return 'ok';
 });
 
+test('groupes de débit : somme du réseau, centrale à côté, avis seulement avec une référence', ctx => {
+  const m = { id: 7701, clientSite: 'G', typesSelectionnes: ['cta', 'bureaux', 'sanitaires'], installations: {
+    cta: [{ id: 'c1', data: { reference_equipement: 'CTA 1', souf_debit: '1900', neuf_debit: '1000' } }],
+    bureaux: [{ id: 'b1', data: { reference_local: 'Bureau 1', type_ventilation: 'Double flux', debit_soufflage: '600', debit_extraction: '500' } },
+              { id: 'b2', data: { reference_local: 'Bureau 2', type_ventilation: 'Soufflage', debit_total_mesure: '400' } }],
+    sanitaires: [{ id: 's1', data: { reference_local: 'WC 1', debit_mesure: '90' } }] } };
+  ctx.normalizeMission(m);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
+  ctx.groupeAjouter('c1');
+  const g = m.groupes[0];
+  eq(g.nom, 'CTA 1', 'nommé d’après la CTA');
+  ctx.state.view = 'home';
+  ctx.groupeCocher(0, 'b1', true); ctx.groupeCocher(0, 'b2', true);
+  let r = ctx.groupeCalcul(m, g);
+  eq(r.bouches.souffle, 1000, 'soufflage des bouches'); eq(r.centrales.souffle, 1900, 'soufflage CTA');
+  eq(r.bouches.extrait, 500, 'extraction des bouches');
+  eq(r.avis, 'Impossible de se prononcer', 'sans référence'); eq(r.motif, 'pas de débit global de référence', 'motif');
+  assert(ctx.groupeLignes(r).some(l => /centrale/.test(l[0]) && /\+90 %/.test(l[1])), 'écart CTA / bouches');
+  // référence de soufflage : 1000 mesurés pour 1200 → 83 % ≥ 80 % → Satisfaisant
+  ctx.groupeMaj(0, 'ref', '1200'); ctx.groupeMaj(0, 'grandeur', 'souffle');
+  r = ctx.groupeCalcul(m, g); eq(r.total, 1000, 'total = somme des bouches'); eq(r.avis, 'Satisfaisant', '83 %');
+  ctx.groupeMaj(0, 'ref', '1300'); eq(ctx.groupeCalcul(m, g).avis, 'Non Satisfaisant', '77 %');
+  ctx.groupeMaj(0, 'ref', '/'); eq(ctx.groupeCalcul(m, g).avis, 'Impossible de se prononcer', '« / »');
+  // bouche sans mesure : somme partielle, pas d'avis
+  ctx.groupeMaj(0, 'ref', '1200');
+  m.installations.bureaux.push({ id: 'b3', data: { reference_local: 'Bureau 3', type_ventilation: 'Soufflage' } });
+  ctx.groupeCocher(0, 'b3', true);
+  r = ctx.groupeCalcul(m, g); eq(r.avis, 'Impossible de se prononcer', 'somme partielle'); eq(r.sansMesure.join(), 'Bureau 3', 'manque');
+  // fiche : un toucher pour rattacher, rien pour un type sans débit
+  ctx.state.currentTypeId = 'sanitaires'; ctx.state.currentInstIndex = 0;
+  assert(/Nouveau groupe/.test(ctx.groupeFicheHtml('sanitaires', m.installations.sanitaires[0])), 'fiche sanitaire');
+  eq(ctx.groupeTypeEligible('recyclage'), false, 'recyclage hors groupes');
+  // écran, rapport, visite suivante
+  assert(/CTA 1/.test(ctx.renderGroupes()), 'écran');
+  const pdf = JSON.stringify(ctx.pdfBuildGroupes(m, '4.5'));
+  assert(/4.5 DÉBITS GLOBAUX PAR GROUPE/.test(pdf) && /art. 4.2 a/.test(pdf) && /Bureau 3/.test(pdf), 'rapport');
+  const suite = ctx.createMissionFromPreviousSite(m);
+  eq(suite.groupes.length, 1, 'groupe repris'); eq(suite.groupes[0].membres.length, 4, 'membres repris'); eq(suite.groupes[0].ref, '1200', 'référence reprise');
+  assert(suite.groupes[0].membres.indexOf('b1') === -1, 'nouveaux ids');
+  // suppression annulable
+  ctx.groupeSupprimer(0); eq(m.groupes.length, 0, 'supprimé'); ctx.performUndo(); eq(m.groupes.length, 1, 'annulé');
+  ctx.state.missions = []; ctx.state.currentMissionId = null;
+  return 'ok';
+});
+
+test('« / Aucune valeur de référence » sur tous les champs de valeur de référence', ctx => {
+  const champs = [];
+  ctx.INSTALLATION_TYPES.forEach(t => t.fields.forEach(f => { if (ctx.gwChampReference(f)) champs.push(t.id + '.' + f.key); }));
+  eq(champs.length, 41, 'nombre de champs');
+  ['cta.neuf_reference', 'extracteur.valeur_reference_recommandee', 'gaz_echappement.debit_reference', 'menuiserie.valeur_reference_recommandee', 'sorbonnes.debit_reference', 'tts.debit_reference_fentes', 'local_specifique.taux_recommande']
+    .forEach(c => assert(champs.indexOf(c) !== -1, c));
+  ['cta.reference_equipement', 'bureaux.reference_local', 'cabines_peinture.avec_recommandee_par'].forEach(c => assert(champs.indexOf(c) === -1, 'pas ' + c));
+  const f = ctx.getInstallationType('cta').fields.find(x => x.key === 'neuf_reference');
+  assert(/Aucune valeur de référence/.test(ctx.gwBigNumber('cta', f, { data: {} })), 'bouton présent');
+  assert(!/Aucune valeur de référence/.test(ctx.gwBigNumber('cta', f, { data: { neuf_reference: '/' } })), 'bouton masqué une fois « / »');
+  return 'ok';
+});
+
 test('nouvelle version du rapport : V2 annule et remplace, tableau des révisions, annulable', ctx => {
   const m = loadDemo(ctx);
   ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
