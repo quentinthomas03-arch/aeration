@@ -36,6 +36,7 @@ const PRINCIPES = [
   ['Pression statique de référence', 'Écart = (|pression mesurée| − |pression de référence|) / |référence| × 100, en %. Constat seul : l’arrêté ne fixe pas de tolérance, aucun avis n’en découle.', APPLI + ' (arrêté du 8/10/1987, art. 3.2 et 4.2 a)'],
   ['Groupe de débit', 'Somme des débits des bouches, locaux ou captages rattachés (soufflage, extraction, air neuf séparément), comparée au débit mesuré à la CTA ou à l’extracteur du groupe (écart en %). Avis seulement si un débit global de référence est saisi : satisfaisant si somme ≥ 80 % de la référence ; sinon, ou s’il manque une mesure, impossible de se prononcer.', APPLI + ' (arrêté du 8/10/1987, art. 3.2 et 4.2 a)'],
   ['Mesure complémentaire', 'Valeur de comparaison saisie avec sa source. Référence de l’installation : satisfaisant si mesure ≥ 80 %. Valeur recommandée ou réglementaire : mesure ≥ 100 %. Valeur maximale : mesure ≤ valeur. Sans valeur (« / ») : sans objet. N’entre pas dans l’avis de l’installation (un écart est signalé).', APPLI],
+  ['Mesures impossibles entre elles', 'Signalées à revérifier, sans effet sur l’avis : air neuf d’une CTA > air soufflé × 1,1 ; air neuf mesuré dans les locaux alimentés > air neuf de la CTA × 1,1 ; somme des bouches d’un groupe > débit de la centrale × 1,1 (même sens d’air). La marge de 10 % couvre l’incertitude de mesure.', APPLI + ' (marge de 10 %, v2.48)'],
   ['Données de l’an dernier', 'Les valeurs N-1 servent seulement à afficher l’évolution et à signaler un écart fort ; elles n’entrent dans aucun avis.', 'Appli']
 ];
 
