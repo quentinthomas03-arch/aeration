@@ -2312,6 +2312,44 @@ test('contrôle annuel (arrêté 1987, R4222-4/8/13/21) : alarme des captages, p
   return 'ok';
 });
 
+test('subjectivité : critère calculé de la CTA et motif, définitions des choix, cas tranchés dans la fiche', ctx => {
+  const crit = d => ctx.ctaCritere(Object.assign({ rep_active: 'Non' }, d));
+  eq(crit({}), null, 'rien de mesuré');
+  eq(crit({ neuf_debit: '900', neuf_reference: '1000', souf_debit: '850', souf_reference: '1000' }).avis, 'Satisfaisant', '90 % et 85 %');
+  eq(crit({ neuf_debit: '790', neuf_reference: '1000', souf_debit: '950', souf_reference: '1000' }).avis, 'Non Satisfaisant', 'un réseau sous 80 %');
+  eq(crit({ neuf_debit: '900', neuf_reference: '/' }).avis, 'Impossible de se prononcer', 'sans référence');
+  eq(crit({ neuf_debit: '900', neuf_reference: '1000', rep_debit: '100', rep_reference: '1000' }).avis, 'Satisfaisant', 'repris non mesuré : ignoré');
+  eq(ctx.ctaCritereTexte(crit({ neuf_debit: '900', neuf_reference: '1000', souf_debit: '500', souf_reference: '/' })), 'Satisfaisant (air neuf 90 % de la référence ; air soufflé sans référence)', 'texte');
+  // écart et motif sur une vraie fiche (débits calculés depuis la vitesse)
+  const d = { mesure_debit: 'Dans le conduit', rep_active: 'Non', neuf_forme: 'Circulaire', neuf_diametre_cote1: '50', neuf_vitesse: '4', neuf_reference: '3000', avis: 'Satisfaisant' };
+  const inst = { data: d }; ctx.applyCalculations('cta', inst);
+  d.neuf_reference = '5000'; ctx.applyCalculations('cta', inst);
+  assert(d.avis_critere.startsWith('Non Satisfaisant'), 'critère NS : ' + d.avis_critere);
+  eq(d._avis_ecart, 'Oui', 'écart signalé');
+  const motif = ctx.getInstallationType('cta').fields.find(f => f.key === 'avis_motif');
+  assert(ctx.evalShowIf(motif.showIf, d) && !motif.optional, 'motif demandé');
+  const anomalies = ctx.installationAnomalies(ctx.getInstallationType('cta'), inst, {});
+  assert(anomalies.some(a => /motif à donner/.test(a.message)), 'signalé dans Vérifier');
+  d.avis_motif = 'Mesure faite filtres colmatés, débit nominal confirmé par la GTB';
+  assert(ctx.sjMotifRapport(d).startsWith('Avis retenu différent du critère calculé (Non Satisfaisant'), 'cité au rapport');
+  d.avis = 'Non Satisfaisant'; ctx.applyCalculations('cta', inst);
+  eq(d._avis_ecart, '', 'plus d’écart'); eq(ctx.sjMotifRapport(d), '', 'motif plus cité');
+  // fiche vierge : rien d'écrit
+  const v = { data: {} }; ctx.applyCalculations('cta', v); eq(v.data.avis_critere, undefined, 'vierge'); eq(v.data._avis_ecart, undefined, 'vierge écart');
+  // définitions : chaque option définie existe dans le champ
+  ctx.INSTALLATION_TYPES.forEach(t => t.fields.forEach(f => {
+    const defs = ctx.sjDefinitions(t.id, f.key); if (!defs || !f.options || !f.options.some(o => defs[o])) return;
+    const h = ctx.sjDefinitionsHtml(t.id, f, { data: {} });
+    assert(h.includes('à valider par la DT'), t.id + '.' + f.key + ' : statut');
+  }));
+  assert(ctx.sjDefinitionsHtml('bras_aspiration', ctx.getInstallationType('bras_aspiration').fields.find(f => f.key === 'test_fumigene'), { data: { test_fumigene: 'Moyen' } }).includes('aide-choix-actif'), 'choix fait en évidence');
+  // cas tranchés : toutes les fiches citées existent et s'affichent sous la question
+  Object.values(ctx.SJ_FAQ_CHAMPS).flat().forEach(id => assert(ctx.FAQ_CAS.some(c => c.id === id), 'fiche FAQ ' + id));
+  const champ = ctx.getInstallationType('bras_aspiration').fields.find(f => f.key === 'alarme_defaillance');
+  assert(ctx.gwRenderField('bras_aspiration', champ, { data: {} }).includes('Cas tranché'), 'cas tranché sous la question');
+  return 'ok';
+});
+
 test('mesures complémentaires : avis selon la nature de la valeur, source, rapport, reprise sans la mesure', ctx => {
   eq(ctx.mlAvis({ valeur: '85', ref: '100', nature: 'ref' }), 'Satisfaisant', 'référence : 80 %');
   eq(ctx.mlAvis({ valeur: '79', ref: '100', nature: 'ref' }), 'Non Satisfaisant', 'référence : < 80 %');
