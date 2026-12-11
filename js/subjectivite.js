@@ -4,7 +4,8 @@
 // Trois leviers, sans saisie de plus dans le cas courant :
 //  1. CTA, seul avis encore choisi à la main : l'appli affiche le critère calculé avec la règle de toutes les
 //     autres fiches (débit mesuré ≥ 80 % de la référence, POURCENTAGE_REF). Le choix reste au technicien ; s'il
-//     retient un autre avis, il en donne le motif, cité au rapport à côté de l'avis.
+//     retient un autre avis, il en donne le motif, cité au rapport à côté de l'avis. Sans aucune référence, pas de
+//     motif (décision du 2026-12-11).
 //  2. Définition de chaque choix qualitatif (état, test fumigène, filtres…) pour que deux techniciens classent
 //     un même constat de la même façon. Sans source extérieure : proposées, à valider par la DT.
 //  3. Les cas tranchés de la FAQ (js/faq.js) affichés sous la question qu'ils concernent, au lieu d'être rangés
@@ -58,7 +59,10 @@ function ctaCritereTexte(c) { return c ? c.avis + (c.detail ? ' (' + c.detail + 
     { target: 'avis_critere', fn: function (d) { var c = ctaCritere(d); return c ? ctaCritereTexte(c) : (d.avis_critere !== undefined ? '' : NaN); } },
     { target: '_avis_ecart', fn: function (d) {
       var c = ctaCritere(d);
-      return c && d.avis && d.avis !== c.avis ? 'Oui' : (d._avis_ecart !== undefined ? '' : NaN);
+      // Sans aucune référence (critère « Impossible de se prononcer »), pas de motif demandé : décision de
+      // Quentin le 2026-12-11 (10 CTA réelles sur 14 sans toutes leurs références).
+      var compare = c && c.avis !== 'Impossible de se prononcer';
+      return compare && d.avis && d.avis !== c.avis ? 'Oui' : (d._avis_ecart !== undefined ? '' : NaN);
     } }
   ]);
 })();

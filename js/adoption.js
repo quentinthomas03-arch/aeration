@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.44';
+var APP_VERSION = '2.45';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.45', date: '11/12/2026', items: [
+    'CTA sans aucun débit de référence : le critère reste affiché (« Impossible de se prononcer ») mais aucun motif n’est demandé pour l’avis retenu.'
+  ] },
   { version: '2.44', date: '11/12/2026', items: [
     'Moins de subjectivité entre contrôleurs : la CTA affiche le critère calculé (débits ≥ 80 % de la référence, la règle des autres fiches) au-dessus de l’avis ; un avis différent demande un motif, cité au rapport. « Que veut dire chaque choix ? » sous les états et tests fumigènes (définitions à valider par la DT). Les cas tranchés de la FAQ s’affichent sous la question qu’ils concernent.'
   ] },
