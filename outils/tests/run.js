@@ -2264,6 +2264,28 @@ test('mission jouée en entier : filtre absent, CTA sans référence, cases de m
   return 'ok';
 });
 
+test('nouvelle version du rapport : V2 annule et remplace, tableau des révisions, annulable', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
+  ctx.confirm = () => true;
+  m.donneesInternes.dateRapport = '02/10/2026'; m.donneesInternes.numeroChrono = 'EK2L0/26/101'; delete m.revisions;
+  ctx.nouvelleVersionRapport();
+  eq(m.revisions.length, 1, 'V1 gardée');
+  eq(m.revisions[0].date, '02/10/2026', 'date de la V1');
+  assert(/^V2 – Annule et remplace la version du 02\/10\/2026$/.test(m.donneesInternes.natureRevision), 'nature V2');
+  eq(m.donneesInternes.dateRapport, ctx.todayFr(), 'date du jour');
+  const bloc = ctx.pdfRevisionsBlock(m, m.donneesInternes, 446);
+  eq(bloc.table.body.length, 3, 'en-tête + V1 + V2');
+  ctx.performUndo();
+  eq(m.revisions.length, 0, 'annulée'); eq(m.donneesInternes.dateRapport, '02/10/2026', 'date remise');
+  eq(ctx.pdfRevisionsBlock(m, m.donneesInternes, 446).table.body.length, 2, 'version initiale : bloc d’origine');
+  for (let i = 0; i < 4; i++) ctx.nouvelleVersionRapport();
+  eq(ctx.pdfRevisionsBlock(m, m.donneesInternes, 446).table.body.length, 4, 'trois dernières versions au plus');
+  const nm = ctx.createMissionFromPreviousSite(JSON.parse(JSON.stringify(m)));
+  assert(!nm.revisions || !nm.revisions.length, 'visite suivante : pas d’historique repris');
+  return 'ok';
+});
+
 test('accueil : rappel de sauvegarde sur une ligne, liste dépliée d’un toucher', ctx => {
   const vieux = Date.now() - 20 * 86400000;
   ctx.state.missions = [1, 2, 3].map(i => ({ id: 880 + i, nom: 'S' + i, createdAt: new Date(vieux).toISOString(), installations: { cta: [{ data: { _mod: vieux + i } }] } }));
