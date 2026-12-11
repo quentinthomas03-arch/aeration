@@ -2697,6 +2697,20 @@ test('terrain v2.49 : fiche rouverte après fermeture, cases facultatives repli�
   return 'ok';
 });
 
+test('confort v2.50 : taille du texte et bouton Installer', ctx => {
+  ctx.localStorage.removeItem(ctx.TEXTE_KEY);
+  eq(ctx.getTextePref(), 'normal', 'normal par défaut');
+  const tailles = [];
+  for (let i = 0; i < 3; i++) { ctx.cycleTexte(); tailles.push(ctx.getTextePref()); }
+  eq(tailles, ['grand', 'tres-grand', 'normal'], 'cycle des tailles');
+  ctx.localStorage.setItem(ctx.TEXTE_KEY, 'n-importe');
+  eq(ctx.getTextePref(), 'normal', 'valeur inconnue');
+  ctx.localStorage.removeItem(ctx.TEXTE_KEY);
+  // Pas d'annonce du navigateur : aucun bouton Installer
+  eq(ctx.installBoutonHtml(), '', 'bouton sans annonce');
+  return 'ok';
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
