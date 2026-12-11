@@ -2264,7 +2264,7 @@ test('mission jouée en entier : filtre absent, CTA sans référence, cases de m
   return 'ok';
 });
 
-test('contrôle annuel (arrêté 1987, R4222-13) : alarme des captages, pressions statiques, filtres, humidificateur, dossier de maintenance', ctx => {
+test('contrôle annuel (arrêté 1987, R4222-4/8/13/21) : alarme des captages, pressions statiques, filtres, humidificateur, dossier de maintenance, ouvrants, recyclage CTA, avis médecin/CSE', ctx => {
   const champ = (t, k) => ctx.getInstallationType(t).fields.find(f => f.key === k);
   const etapes = t => (ctx.WIZARD_STEPS[t] || []).flatMap(s => s.fields);
   // A1 : sur chaque captage, dans une étape, facultatif
@@ -2298,7 +2298,17 @@ test('contrôle annuel (arrêté 1987, R4222-13) : alarme des captages, pression
   eq(notice.filter(n => /dossier de maintenance/i.test(n.label)).length, 1, 'ligne ajoutée');
   ctx.normalizeMission(m); eq(m.documentsTransmis.notice.filter(n => /dossier de maintenance/i.test(n.label)).length, 1, 'pas de doublon');
   const ancienne = { id: 7704, installations: {}, documentsTransmis: { documents: [], notice: [{ label: 'Consigne d’utilisation', presence: 'Présence', commentaire: '' }], observations: '' } };
-  ctx.normalizeMission(ancienne); eq(ancienne.documentsTransmis.notice.length, 2, 'mission existante complétée');
+  ctx.normalizeMission(ancienne); eq(ancienne.documentsTransmis.notice.length, 3, 'mission existante complétée (maintenance + médecin/CSE)');
+  eq(m.documentsTransmis.notice.filter(n => /médecin du travail/i.test(n.label)).length, 1, 'B9 ligne médecin/CSE');
+  // B7 et B8 : visibles seulement dans leur cas, repris au rapport
+  const vis = (t, k, d) => ctx.evalShowIf(ctx.getInstallationType(t).fields.find(f => f.key === k).showIf, d);
+  assert(vis('bureaux', 'commande_ouvrants', { type_ventilation: 'Nat avec ouvrants' }) && !vis('bureaux', 'commande_ouvrants', { type_ventilation: 'Extraction' }), 'B7 visibilité');
+  assert(vis('cta', 'recyclage_filtration', { mode_fonctionnement: 'AIR NEUF / AIR RECYCLE' }) && !vis('cta', 'recyclage_filtration', { mode_fonctionnement: 'AIR NEUF UNIQUEMENT' }), 'B8 visibilité');
+  const m2 = { id: 7705, typesSelectionnes: ['bureaux', 'cta'], installations: { bureaux: [{ id: 'o1', data: { reference_local: 'Bureau 1', type_ventilation: 'Nat avec ouvrants', commande_ouvrants: 'Non' } }],
+    cta: [{ id: 'c2', data: { reference_equipement: 'CTA 2', mode_fonctionnement: 'AIR NEUF / AIR RECYCLE', recyclage_filtration: 'Non filtré' } }] } };
+  ctx.normalizeMission(m2);
+  const pdf2 = JSON.stringify(ctx.pdfBuildControleAnnuel(m2, '4.7'));
+  ['Commande des ouvrants accessible (R4222-4)', 'Air recyclé (R4222-8)', 'Non filtré'].forEach(x => assert(pdf2.includes(x), 'rapport : ' + x));
   return 'ok';
 });
 
