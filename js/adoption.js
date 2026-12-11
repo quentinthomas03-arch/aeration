@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.41';
+var APP_VERSION = '2.42';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.42', date: '11/12/2026', items: [
+    'Contrôle annuel complété d’après l’arrêté du 8 octobre 1987 et le Code du travail : avertissement automatique de défaillance sur chaque captage (R4222-13), pression statique de référence et écart partout où la pression est mesurée, filtres de rechange et perte de charge maximale admise sur la CTA, humidificateur, dossier de maintenance dans les documents. Cases facultatives, reprises au rapport (4.7).'
+  ] },
   { version: '2.41', date: '11/12/2026', items: [
     'Mesures complémentaires, pour les cas particuliers : sur n’importe quelle fiche (Plus → Ajouter une mesure), une mesure que la fiche ne prévoit pas (dépression, bouche en plus, CO2…), en m³/h, m/s, vol/h, Pa ou une autre unité.',
     'Vous indiquez la valeur de comparaison et sa source. Avis : référence de l’installation à 80 % (comme le Rapso), valeur recommandée ou réglementaire à atteindre, ou valeur maximale à ne pas dépasser. Rapport (4.6), reprise l’an prochain avec la valeur N-1 rappelée.'

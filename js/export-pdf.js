@@ -143,7 +143,7 @@ function pdfNoticeTable(notice, observations) {
     Object.assign(pdfVerticalHeader('Présence'), { fillColor: PDF_ACCENT }), Object.assign(pdfVerticalHeader('Absence'), { fillColor: PDF_ACCENT }),
     Object.assign(pdfVerticalHeader('Sans objet'), { fillColor: PDF_ACCENT }), H('Commentaire', { margin: [0, 24, 0, 0] })]];
   (notice || []).forEach(function (n, i) {
-    body.push([C(i === 0 ? 'R4222-21' : ''), C(n.label, { bold: true }), X(n.presence === 'Présence'), X(n.presence === 'Absence'), X(n.presence === 'Sans objet'), C(n.commentaire || '-')]);
+    body.push([C(n.article || (i === 0 ? 'R4222-21' : ''), n.article ? { fontSize: 8 } : {}), C(n.label, { bold: true }), X(n.presence === 'Présence'), X(n.presence === 'Absence'), X(n.presence === 'Sans objet'), C(n.commentaire || '-')]);
   });
   body.push([{ text: 'Observations', bold: true, fontSize: 8.5, color: '#FFFFFF', fillColor: PDF_ACCENT, colSpan: 6 }, {}, {}, {}, {}, {}]);
   // Sans observation saisie et sans dossier de valeurs de référence, la phrase du Rapso
@@ -1460,6 +1460,7 @@ function pdfBuildRapportDocDefinition(m) {
   if (typeof pdfBuildBilansCta === 'function') content = content.concat(pdfBuildBilansCta(m)); // 4.4 Bilan d'air neuf des CTA (js/bilans.js)
   if (typeof pdfBuildGroupes === 'function') content = content.concat(pdfBuildGroupes(m, '4.5')); // 4.5 Débits globaux par groupe (js/groupes.js)
   if (typeof pdfBuildMesuresLibres === 'function') content = content.concat(pdfBuildMesuresLibres(m, '4.6')); // 4.6 Mesures complémentaires (js/mesures-libres.js)
+  if (typeof pdfBuildControleAnnuel === 'function') content = content.concat(pdfBuildControleAnnuel(m, '4.7')); // 4.7 Contrôle annuel : points complémentaires (js/controle-annuel.js)
 
   // Page de titre "ANNEXES" à part entière (grand mot centré verticalement, comme le PDF de
   // référence) plutôt qu'un simple titre en haut de page — corrigé lors de la comparaison avec un

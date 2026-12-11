@@ -43,7 +43,7 @@ function gwToggleMulti(typeId, key, option) {
 // ou recommandée avec une unité de débit, de vitesse ou de taux ; pas les références d'équipement ni « … par ».
 function gwChampReference(f) {
   return /reference|recommand/.test(f.key) && !/^(reference_(local|equipement|machine)|activite_reference_local)$/.test(f.key) &&
-    !/_par$/.test(f.key) && /\((m³\/h|m\/s|vol\/h)/.test(f.label || '');
+    !/_par$/.test(f.key) && /\((m³\/h|m\/s|vol\/h|Pa)/.test(f.label || '');
 }
 function gwSansReferenceHtml(typeId, f, val) {
   if (!gwChampReference(f) || String(val).trim() === '/') return '';
@@ -216,7 +216,7 @@ function gwRenderField(typeId, f, inst) {
     case 'checkbox-group': return gwChoiceButtonsMulti(typeId, f, inst);
     case 'select':
     case 'toggle':
-      return gwEnBoutons(f, inst) ? gwChoiceButtons(typeId, f, inst) : gwNativeSelect(typeId, f, inst);
+      return (gwEnBoutons(f, inst) ? gwChoiceButtons(typeId, f, inst) : gwNativeSelect(typeId, f, inst)) + gwNoteChamp(f, inst);
     case 'grid':
       return seuilAvant(typeId, f, inst) + (f.pointEntry ? gwGridPointEntry(typeId, f, inst) : gwPassthrough(typeId, f, inst)) +
         (typeof grilleAberrantsHtml === 'function' ? grilleAberrantsHtml(typeId, f, inst) : '') + // point aberrant (js/mesures.js)
