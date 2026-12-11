@@ -657,6 +657,7 @@ function createMissionFromPreviousSite(source) {
       // Historique des mesures et locaux alimentés par une CTA (js/bilans.js)
       if (typeof histoPourVisiteSuivante === 'function' && inst.data) { var histo = histoPourVisiteSuivante(typeId, inst.data, source); if (histo.length) data._histo = histo; }
       if (inst.data && Array.isArray(inst.data._alimente)) data._alimente = inst.data._alimente.slice();
+      if (typeof mlPourInstallationSuivante === 'function' && inst.data && Array.isArray(inst.data._mesuresLibres) && inst.data._mesuresLibres.length) data._mesuresLibres = mlPourInstallationSuivante(inst.data, true); // mesures complémentaires (js/mesures-libres.js)
       var nid = generateId();
       if (inst.id) idMap[inst.id] = nid;
       return { id: nid, data: data };

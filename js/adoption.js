@@ -4,10 +4,14 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.40';
+var APP_VERSION = '2.41';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.41', date: '11/12/2026', items: [
+    'Mesures complémentaires, pour les cas particuliers : sur n’importe quelle fiche (Plus → Ajouter une mesure), une mesure que la fiche ne prévoit pas (dépression, bouche en plus, CO2…), en m³/h, m/s, vol/h, Pa ou une autre unité.',
+    'Vous indiquez la valeur de comparaison et sa source. Avis : référence de l’installation à 80 % (comme le Rapso), valeur recommandée ou réglementaire à atteindre, ou valeur maximale à ne pas dépasser. Rapport (4.6), reprise l’an prochain avec la valeur N-1 rappelée.'
+  ] },
   { version: '2.40', date: '11/12/2026', items: [
     'Groupes de débit : rattachez d’un toucher une bouche, un local ou un captage à un réseau (fiche → Plus → Groupe de débit). L’appli additionne soufflage, extraction et air neuf du groupe, met à côté le débit mesuré à la CTA ou à l’extracteur, avec l’écart.',
     'Avis du groupe seulement si vous saisissez un débit global de référence (≥ 80 % = Satisfaisant, comme pour les fiches) ; sinon ou s’il manque une mesure : impossible de se prononcer. Arrêté du 8 octobre 1987, art. 3.2 et 4.2 a. Repris à la visite suivante, et dans le rapport (4.5).'

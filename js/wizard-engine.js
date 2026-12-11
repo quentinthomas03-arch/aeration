@@ -424,6 +424,7 @@ var OUTILS_FICHE = [
   { nom: 'historique', fn: 'histoCarteHtml' },          // js/bilans.js
   { nom: 'bilan d’air neuf', fn: 'bilanCtaCarteHtml' },  // CTA
   { nom: 'groupe de débit', fn: 'groupeFicheHtml' },     // somme d'un réseau (js/groupes.js)
+  { nom: 'mesure complémentaire', fn: 'mlCarteHtml' },  // cas particulier (js/mesures-libres.js)
   { nom: 'plaque', fn: 'plaqueHtml' },                   // photo de la plaque (js/plaque.js)
   { nom: '', fn: 'plaqueDonneesHtml' },                  // débit nominal, facteur K (js/aides-mesure.js)
   { nom: 'non contrôlée', fn: 'ncChampHtml' },           // js/qualite.js
@@ -446,6 +447,8 @@ function outilsFicheHtml(typeId, inst) {
   var cle = typeId + ':' + state.currentInstIndex;
   var ouvert = state.outilsFicheOuverts || state.ncOuvert === cle || state.noteOuverte === cle;
   var signal = inst.data && inst.data._note ? ' · note saisie' : '';
+  var nml = typeof mlListe === 'function' ? mlListe(inst).length : 0;
+  if (nml) signal += ' · ' + nml + ' mesure' + (nml > 1 ? 's' : '') + ' complémentaire' + (nml > 1 ? 's' : '');
   var h = '<div class="outils-fiche' + (ouvert ? ' ouvert' : '') + '"><button type="button" class="btn btn-gray btn-small outils-fiche-btn" aria-expanded="' + ouvert +
     '" onclick="state.outilsFicheOuverts=!' + (ouvert ? 'true' : 'false') + ';state.ncOuvert=null;state.noteOuverte=null;render();">' +
     (ouvert ? '▴ Moins' : '▾ Plus') + ' : ' + escapeHtml(noms.join(', ')) + escapeHtml(signal) + '</button>';

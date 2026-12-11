@@ -1297,3 +1297,12 @@ select.tb-input { min-width: 108px; max-width: 150px; font-size: 13px; padding: 
 .groupe-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .groupe-liste { max-height: 55vh; overflow: auto; margin-top: 8px; }
 .groupe-bat { font-weight: 600; font-size: 13px; color: var(--text-secondary); margin: 10px 0 4px; }
+
+/* Mesures complémentaires (js/mesures-libres.js) */
+.ml-mesure { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.ml-unites, .ml-natures { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.ml-unites .choice-btn, .ml-natures .choice-btn { flex: 1 1 auto; min-height: 44px; padding: 8px 10px; }
+.ml-valeurs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .ml-valeurs { grid-template-columns: 1fr; } }
+.ml-pied { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.ml-alerte { color: var(--status-warn, #b26a00); margin-top: 6px; }

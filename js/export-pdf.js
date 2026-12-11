@@ -1459,6 +1459,7 @@ function pdfBuildRapportDocDefinition(m) {
   if (typeof pdfBuildSchemas === 'function') content = content.concat(pdfBuildSchemas(m)); // 4.3 Schémas des réseaux (js/schemas.js)
   if (typeof pdfBuildBilansCta === 'function') content = content.concat(pdfBuildBilansCta(m)); // 4.4 Bilan d'air neuf des CTA (js/bilans.js)
   if (typeof pdfBuildGroupes === 'function') content = content.concat(pdfBuildGroupes(m, '4.5')); // 4.5 Débits globaux par groupe (js/groupes.js)
+  if (typeof pdfBuildMesuresLibres === 'function') content = content.concat(pdfBuildMesuresLibres(m, '4.6')); // 4.6 Mesures complémentaires (js/mesures-libres.js)
 
   // Page de titre "ANNEXES" à part entière (grand mot centré verticalement, comme le PDF de
   // référence) plutôt qu'un simple titre en haut de page — corrigé lors de la comparaison avec un

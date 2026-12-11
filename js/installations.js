@@ -215,6 +215,7 @@ function duplicateInstallation(typeId, idx) {
   if (!m || !t || !list || !list[idx]) return;
 
   var data = buildInstallationDataForDuplicate(typeId, list[idx].data || {});
+  if (typeof mlPourInstallationSuivante === 'function' && list[idx].data && list[idx].data._mesuresLibres) data._mesuresLibres = mlPourInstallationSuivante(list[idx].data, false); // mesures prévues, sans valeur (js/mesures-libres.js)
   // Champ qui nomme la ligne dans la vue d'ensemble (référence, repère…) : le « premier champ texte »
   // tombait sur l'activité d'un bras (« Laboratoire (copie) ») en gardant la même référence (2026-12-10).
   var nameField = (typeof OVERVIEW_TITLE_KEYS !== 'undefined' ? OVERVIEW_TITLE_KEYS : []).map(function (k) {
