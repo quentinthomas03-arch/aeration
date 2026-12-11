@@ -33,6 +33,9 @@ const PRINCIPES = [
   ['Valeur de référence', 'Une mesure est satisfaisante si elle atteint 80 % de la valeur de référence (mesure ≥ 0,8 × référence). « / » = pas de référence : on compare alors à la valeur recommandée (INRS, norme) quand le type en prévoit une.', RAPSO],
   ['Arrondis', 'Les valeurs affichées sont arrondies (2 décimales en général, 4 pour les surfaces, unité pour certains débits comme dans le Rapso). Les calculs en chaîne utilisent la valeur en pleine précision, pas la valeur arrondie affichée.', RAPSO],
   ['Avis à plusieurs critères', 'L’avis d’ensemble est le moins favorable : « Impossible de se prononcer » l’emporte sur « Non satisfaisant », qui l’emporte sur « Satisfaisant » (sauf mention contraire).', RAPSO],
+  ['Pression statique de référence', 'Écart = (|pression mesurée| − |pression de référence|) / |référence| × 100, en %. Constat seul : l’arrêté ne fixe pas de tolérance, aucun avis n’en découle.', APPLI + ' (arrêté du 8/10/1987, art. 3.2 et 4.2 a)'],
+  ['Groupe de débit', 'Somme des débits des bouches, locaux ou captages rattachés (soufflage, extraction, air neuf séparément), comparée au débit mesuré à la CTA ou à l’extracteur du groupe (écart en %). Avis seulement si un débit global de référence est saisi : satisfaisant si somme ≥ 80 % de la référence ; sinon, ou s’il manque une mesure, impossible de se prononcer.', APPLI + ' (arrêté du 8/10/1987, art. 3.2 et 4.2 a)'],
+  ['Mesure complémentaire', 'Valeur de comparaison saisie avec sa source. Référence de l’installation : satisfaisant si mesure ≥ 80 %. Valeur recommandée ou réglementaire : mesure ≥ 100 %. Valeur maximale : mesure ≤ valeur. Sans valeur (« / ») : sans objet. N’entre pas dans l’avis de l’installation (un écart est signalé).', APPLI],
   ['Données de l’an dernier', 'Les valeurs N-1 servent seulement à afficher l’évolution et à signaler un écart fort ; elles n’entrent dans aucun avis.', 'Appli']
 ];
 
@@ -85,9 +88,11 @@ const TYPES = [
 
   { id: 'cta', titre: 'CTA (centrales de traitement d’air)', regles: [
     ['Surface, débit de chaque réseau', 'Neuf, soufflé, repris (si mesuré) : surface de la section × vitesse × 3 600.', RAPSO],
-    ['Avis', 'Choisi par le technicien (Satisfaisant / Non satisfaisant / Impossible de se prononcer), comme dans le Rapso : les données constructeur manquent souvent.', RAPSO]
-  ], exemple: { neuf_forme: 'Rectangulaire', neuf_diametre_cote1: '50', neuf_cote2: '40', neuf_vitesse: '3.2', souf_forme: 'Circulaire', souf_diametre_cote1: '45', souf_vitesse: '5.1' },
-  sorties: [['neuf_surface', 'Air neuf — surface (m²)'], ['neuf_debit', 'Air neuf — débit (m³/h)'], ['souf_surface', 'Soufflage — surface (m²)'], ['souf_debit', 'Soufflage — débit (m³/h)']] },
+    ['Avis', 'Choisi par le technicien (Satisfaisant / Non satisfaisant / Impossible de se prononcer), comme dans le Rapso : les données constructeur manquent souvent.', RAPSO],
+    ['Critère calculé (indication)', 'Chaque réseau mesuré qui a un débit de référence : satisfaisant si débit ≥ 80 % de la référence. Un réseau sous 80 % = Non satisfaisant ; aucune référence = Impossible de se prononcer. Affiché au-dessus de l’avis, sans le remplacer. Si l’avis retenu diffère d’un critère qui a pu comparer, le technicien en donne le motif, cité au rapport ; sans aucune référence, pas de motif (décision du 11/12/2026).', APPLI + ' (subjectivité, 11/12/2026)'],
+    ['Perte de charge des filtres', 'Perte de charge mesurée comparée à la perte de charge maximale admise (dossier ou fabricant) : au-delà, « filtre à remplacer ». Constat sans effet sur l’avis.', APPLI + ' (arrêté du 8/10/1987, art. 3.1 et 3.2)']
+  ], exemple: { neuf_forme: 'Rectangulaire', neuf_diametre_cote1: '50', neuf_cote2: '40', neuf_vitesse: '3.2', neuf_reference: '2500', souf_forme: 'Circulaire', souf_diametre_cote1: '45', souf_vitesse: '5.1', souf_reference: '3200', rep_active: 'Non' },
+  sorties: ['avis_critere', ['neuf_surface', 'Air neuf — surface (m²)'], ['neuf_debit', 'Air neuf — débit (m³/h)'], ['souf_surface', 'Soufflage — surface (m²)'], ['souf_debit', 'Soufflage — débit (m³/h)']] },
 
   { id: 'extracteur', titre: 'Extracteurs', regles: [
     ['Surface, vitesse, débit', 'Surface de la section ; vitesse directe ou moyenne de la grille de points ; débit = surface × vitesse × 3 600.', RAPSO],
@@ -391,7 +396,9 @@ function construire() {
   content.push({ text: (n0 + 1) + '. Points soumis à validation', style: 'h2', pageBreak: 'before', tocItem: true });
   content.push({ text: 'Règles propres à l’appli ou qui s’écartent du Rapso, à confirmer ou à corriger :', fontSize: 9, margin: [0, 0, 0, 6] });
   const points = [];
+  PRINCIPES.forEach(r => { if (aValider(r[2])) points.push(['Tous types', r[0], r[1]]); });
   TYPES.forEach(t => t.regles.forEach(r => { if (aValider(r[2])) points.push([t.titre, r[0], r[1]]); }));
+  points.push(['Tous types', 'Définitions des choix qualitatifs', 'États, tests fumigènes, filtres, batteries… : définitions proposées pour que chaque contrôleur classe pareil (js/subjectivite.js), sans source extérieure.']);
   points.push(['Sorbonnes', 'Seuil de 0,4 m/s pour toutes les sorbonnes', 'Le guide INRS ED 795 ne le prévoit que pour les sorbonnes d’avant 2005 ; l’appli suit le Rapso (0,4 pour toutes, modifiable) par décision du 03/10/2026.']);
   points.push(['Tous types', 'Cinq types hors Rapso', 'Local à pollution spécifique, recyclage, fluides de coupe, poste solvants, décapage : à garder ou à retirer.']);
   content.push({ table: { headerRows: 1, widths: [100, 120, '*'], body: [[th('Installation'), th('Règle'), th('Détail')]].concat(points.map(p => [td(p[0], { bold: true }), td(p[1]), td(p[2])])) }, layout: grille });
