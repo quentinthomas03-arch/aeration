@@ -4,10 +4,16 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.48';
+var APP_VERSION = '2.49';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.49', date: '11/12/2026', items: [
+    'Bouton retour du téléphone : chaque appui ferme d’abord une fenêtre ouverte (photo, calculette…), puis remonte d’un écran, jusqu’à l’accueil. Il ne fait plus quitter l’appli au deuxième appui.',
+    'Si la tablette ferme l’appli (appareil photo, appel, batterie), elle se rouvre sur la fiche en cours, le jour même.',
+    'L’écran reste allumé tant qu’une fiche est ouverte : plus de veille entre deux mesures.',
+    'Cases facultatives encore vides regroupées en bas de chaque partie, sous « 3 cases facultatives » : un toucher les déplie.'
+  ] },
   { version: '2.48', date: '11/12/2026', items: [
     'Barre du bas de la fiche : à côté de l’avis, « Terminé, suivante » valide et ouvre l’installation suivante, d’où que vous soyez dans la fiche.',
     'Glissez le doigt sur le haut de la fiche (ligne du retour ou nom) : vers la gauche, fiche suivante ; vers la droite, fiche précédente.',

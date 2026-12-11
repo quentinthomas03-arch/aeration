@@ -215,9 +215,26 @@ document.addEventListener('visibilitychange', function () {
 });
 window.addEventListener('pagehide', flushPendingInput);
 
-// Bouton retour Android
+// Bouton retour Android (v2.49) : une seule entrée d'historique était posée au démarrage. Le premier appui
+// remontait d'un écran, le deuxième quittait l'appli (ou revenait à la page précédente du navigateur).
+// Désormais : une fenêtre ouverte (photo, calculette, scanner, annotation, « Où mesurer ») se ferme d'abord ;
+// sinon on remonte d'un écran ; l'entrée est reposée à chaque fois. À l'accueil, l'appui suivant quitte.
+function retourFermerFenetre() {
+  if (typeof document === 'undefined') return false;
+  if (document.querySelector('.annot-ecran') && typeof annotFermer === 'function') { annotFermer(false); return true; }
+  if (document.getElementById('qr-scanner') && typeof qrScannerFermer === 'function') { qrScannerFermer(); return true; }
+  if (document.querySelector('.photo-viewer') && typeof closePhotoViewer === 'function') { closePhotoViewer(); return true; }
+  if (document.querySelector('.calc-fond') && typeof calculetteFermer === 'function') { calculetteFermer(); return true; }
+  if (document.querySelector('.om-overlay') && typeof omFermer === 'function') { omFermer(); return true; }
+  if (state.manquesFiche) { state.manquesFiche = null; render(); return true; }
+  return false;
+}
+function retourArmer() { try { history.pushState({ aeration: true }, '', ''); } catch (e) {} }
+
 window.addEventListener('popstate', function (event) {
   event.preventDefault();
+  if (retourFermerFenetre()) { retourArmer(); return; }
+  if (state.view === 'home') return; // accueil : on laisse sortir au prochain appui
   if (state.view === 'installation-form') state.view = vueRetourFiche();
   else if (state.view === 'type-list') state.view = 'mission-detail';
   else if (state.view === 'add-installation-picker') state.view = 'mission-detail';
@@ -239,11 +256,14 @@ window.addEventListener('popstate', function (event) {
   else if (state.view === 'mission-detail') state.view = 'home';
   else if (state.view === 'profil-technicien') state.view = 'home';
   else state.view = 'home';
+  window.scrollTo(0, 0);
   render();
+  retourArmer();
 });
-history.pushState({ view: state.view }, '', '');
+retourArmer();
 
 loadData();
+if (typeof positionReprendre === 'function') positionReprendre(); // rouvrir la fiche en cours (js/reprise-position.js)
 render();
 if (typeof shouldShowTour === 'function' && shouldShowTour()) startTour();
 
@@ -282,6 +302,9 @@ console.log('✓ App Contrôle Aération chargée');
   render = function () {
     var dejaEnCours = !!state._rendu;
     if (!dejaEnCours) state._rendu = {};
-    try { return renderBase.apply(this, arguments); } finally { if (!dejaEnCours) state._rendu = null; }
+    try { return renderBase.apply(this, arguments); } finally {
+      if (!dejaEnCours) { state._rendu = null; if (typeof positionMemoriser === 'function') positionMemoriser(); // js/reprise-position.js
+        if (typeof ecranAllumeMaj === 'function') ecranAllumeMaj(); } // écran allumé dans une fiche (js/ecran-allume.js)
+    }
   };
 })();

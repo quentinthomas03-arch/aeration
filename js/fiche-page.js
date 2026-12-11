@@ -192,15 +192,38 @@ function fpgCorpsHtml(t, idx, inst) {
     if (bloc) h += (titre ? '<div class="wizard-rubrique fpg-large">' + escapeHtml(titre) + '</div>' : '') + bloc;
     champs = [];
   };
+  // Cases facultatives encore vides (v2.49) : regroupées en bas de la partie sous une ligne repliée
+  // « 3 cases facultatives ». Une case remplie reprend sa place normale ; photos et calculs ne sont jamais repliés.
+  var fac = [];
   step.fields.forEach(function (k) {
     if (gwEstRubrique(k)) { vider(); titre = k.slice(1); return; }
     var f = t.fields.find(function (x) { return x.key === k; });
     if (!f) return;
     var c = gwRenderField(t.id, f, inst);
-    if (c) champs.push({ key: f.key, html: c, etroit: fpgEtroit(f) });
+    if (!c) return;
+    if (fpgFacultatifReplie(f, inst)) fac.push({ key: f.key, html: c, etroit: false });
+    else champs.push({ key: f.key, html: c, etroit: fpgEtroit(f) });
   });
   vider();
+  if (fac.length) {
+    var cle = t.id + '|' + idx, ouvert = !!(state.fpgFacOuverts && state.fpgFacOuverts[cle]);
+    titre = null; champs = fac; var avant = h; h = ''; vider(); var corps = h; h = avant;
+    h += '<details class="fpg-facultatifs fpg-large"' + (ouvert ? ' open' : '') + ' ontoggle="fpgFacBasculer(\'' + cle + '\', this.open);">' +
+      '<summary>' + fac.length + (fac.length > 1 ? ' cases facultatives' : ' case facultative') + '</summary><div class="fpg-fac-corps">' + corps + '</div></details>';
+  }
   return '<div class="fpg-champs">' + h + '</div>';
+}
+
+function fpgFacultatifReplie(f, inst) {
+  if (!f.optional || f.type === 'computed' || f.type === 'photo' || f.type === 'section') return false;
+  return typeof fieldEmptyValue === 'function' ? fieldEmptyValue(inst.data[f.key]) : (inst.data[f.key] === undefined || inst.data[f.key] === '');
+}
+
+// Ouverture gardée d'un affichage à l'autre (chaque saisie redessine la fiche)
+function fpgFacBasculer(cle, ouvert) {
+  state.fpgFacOuverts = state.fpgFacOuverts || {};
+  if (!!state.fpgFacOuverts[cle] === !!ouvert) return;
+  state.fpgFacOuverts[cle] = !!ouvert;
 }
 
 // Partie de la fiche qui porte l'avis : critère en cause s'il est sur une partie, sinon le champ d'avis

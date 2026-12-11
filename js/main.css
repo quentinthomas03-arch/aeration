@@ -1377,3 +1377,9 @@ h1, h2 { font-weight: 700; letter-spacing: 0; }
 .news-reste { margin: -4px 0 10px; font-size: 13px; }
 .news-reste summary { cursor: pointer; color: var(--primary); font-weight: 600; display: flex; align-items: center; }
 .news-reste .news-list { margin-top: 6px; }
+
+/* Cases facultatives repliées en bas d'une partie de fiche (v2.49) */
+.fpg-facultatifs { grid-column: 1 / -1; margin-top: 6px; border-top: 1px dashed var(--border-subtle); padding-top: 4px; }
+.fpg-facultatifs > summary { cursor: pointer; color: var(--text-muted); font-size: 13px; font-weight: 600; min-height: 40px; display: flex; align-items: center; gap: 6px; }
+.fpg-facultatifs > summary::after { content: '▾'; font-size: 11px; }
+.fpg-facultatifs[open] > summary::after { content: '▴'; }
