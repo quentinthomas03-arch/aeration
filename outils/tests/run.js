@@ -2264,6 +2264,43 @@ test('mission jouée en entier : filtre absent, CTA sans référence, cases de m
   return 'ok';
 });
 
+test('mesures complémentaires : avis selon la nature de la valeur, source, rapport, reprise sans la mesure', ctx => {
+  eq(ctx.mlAvis({ valeur: '85', ref: '100', nature: 'ref' }), 'Satisfaisant', 'référence : 80 %');
+  eq(ctx.mlAvis({ valeur: '79', ref: '100', nature: 'ref' }), 'Non Satisfaisant', 'référence : < 80 %');
+  eq(ctx.mlAvis({ valeur: '4', ref: '5', nature: 'reco' }), 'Non Satisfaisant', 'recommandée : à atteindre');
+  eq(ctx.mlAvis({ valeur: '5', ref: '5', nature: 'reco' }), 'Satisfaisant', 'recommandée atteinte');
+  eq(ctx.mlAvis({ valeur: '1200', ref: '1000', nature: 'max' }), 'Non Satisfaisant', 'maximum dépassé');
+  eq(ctx.mlAvis({ valeur: '800', ref: '1000', nature: 'max' }), 'Satisfaisant', 'maximum respecté');
+  eq(ctx.mlAvis({ valeur: '12', ref: '/' }), 'Sans Objet - Absence de Val. de Réf.', 'pour information');
+  eq(ctx.mlAvis({ valeur: '', ref: '10' }), 'Impossible de se prononcer', 'non mesurée');
+  const m = { id: 7702, clientSite: 'ML', typesSelectionnes: ['sanitaires'], installations: { sanitaires: [{ id: 's1', data: { reference_local: 'WC 1', debit_mesure: '90' } }] } };
+  ctx.normalizeMission(m);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id; ctx.state.currentTypeId = 'sanitaires'; ctx.state.currentInstIndex = 0; ctx.state.view = 'home';
+  const inst = m.installations.sanitaires[0];
+  assert(/Ajouter une mesure/.test(ctx.mlCarteHtml('sanitaires', inst)), 'bouton');
+  ctx.mlAjouter('sanitaires');
+  ['libelle:Dépression du local', 'unite:Pa', 'valeur:3', 'ref:5', 'nature:reco'].forEach(p => { const [k, v] = p.split(':'); ctx.mlMaj('sanitaires', 0, k, v); });
+  let h = ctx.mlCarteHtml('sanitaires', inst);
+  assert(/Indiquez d’où vient cette valeur/.test(h), 'source demandée');
+  ctx.mlMaj('sanitaires', 0, 'source', 'Guide INRS ED 999');
+  h = ctx.mlCarteHtml('sanitaires', inst);
+  assert(!/Indiquez d’où vient/.test(h) && /Non Satisfaisant/.test(h), 'avis affiché');
+  const pdf = JSON.stringify(ctx.pdfBuildMesuresLibres(m, '4.6'));
+  assert(/4.6 MESURES COMPLÉMENTAIRES/.test(pdf) && /Dépression du local/.test(pdf) && /Guide INRS ED 999/.test(pdf) && /3 Pa/.test(pdf), 'rapport');
+  // visite suivante : la mesure reste prévue, valeur vide, ancienne valeur rappelée
+  const suite = ctx.createMissionFromPreviousSite(m), y = suite.installations.sanitaires[0].data._mesuresLibres[0];
+  eq(y.valeur, '', 'mesure vide'); eq(y.n1, '3', 'N-1 rappelée'); eq(y.source, 'Guide INRS ED 999', 'source reprise'); eq(y.ref, '5', 'référence reprise');
+  // duplication : prévue, sans valeur ni N-1
+  ctx.duplicateInstallation('sanitaires', 0);
+  const d = m.installations.sanitaires[1].data._mesuresLibres[0];
+  eq(d.valeur, '', 'copie sans mesure'); eq(d.n1, undefined, 'copie sans N-1');
+  // retrait annulable
+  ctx.state.currentInstIndex = 0;
+  ctx.mlSupprimer('sanitaires', 0); eq(inst.data._mesuresLibres, undefined, 'retirée'); ctx.performUndo(); eq(inst.data._mesuresLibres.length, 1, 'annulé');
+  ctx.state.missions = []; ctx.state.currentMissionId = null;
+  return 'ok';
+});
+
 test('groupes de débit : somme du réseau, centrale à côté, avis seulement avec une référence', ctx => {
   const m = { id: 7701, clientSite: 'G', typesSelectionnes: ['cta', 'bureaux', 'sanitaires'], installations: {
     cta: [{ id: 'c1', data: { reference_equipement: 'CTA 1', souf_debit: '1900', neuf_debit: '1000' } }],
