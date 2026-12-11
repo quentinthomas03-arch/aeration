@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.37';
+var APP_VERSION = '2.38';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.38', date: '11/12/2026', items: [
+    'Nouvelle version du rapport (menu ⋯ › Rapport et envoi) : un toucher crée la V2, V3… « Annule et remplace la version du … », date d’édition du jour. La page de garde porte un tableau des révisions avec les versions précédentes (date, chrono, nature). Annulable juste après.'
+  ] },
   { version: '2.37', date: '11/12/2026', items: [
     'Accueil : le rappel de copie de sauvegarde tient sur une ligne (« 3 missions sans copie récente — Voir ») au lieu d’une grande carte orange qui repoussait « Nouvelle mission ». Un toucher sur « Voir » déplie la liste avec les boutons « Envoyer une copie ».'
   ] },

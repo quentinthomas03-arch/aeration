@@ -182,6 +182,34 @@ function rapportCopieValeurs(m) {
   return out;
 }
 
+// ————————————————————————————————————————————
+// 6. Nouvelle version du rapport (V2, V3… « annule et remplace », comme la trame VLEP)
+// ————————————————————————————————————————————
+// m.revisions : versions déjà émises, de la plus ancienne à la plus récente ({ nature, date, chrono }).
+// La version en cours reste dans les Infos mission (dateRapport, numeroChrono, natureRevision) ; le tableau
+// des révisions de la page de garde (js/export-pdf.js pdfRevisionsBlock) les met toutes bout à bout.
+function rapportIndiceVersion(m) { return (Array.isArray(m.revisions) ? m.revisions.length : 0) + 1; }
+
+function nouvelleVersionRapport() {
+  var m = getCurrentMission();
+  if (!m) return;
+  if (!m.donneesInternes) m.donneesInternes = {};
+  var di = m.donneesInternes, n = rapportIndiceVersion(m) + 1;
+  var dateV = String(di.dateRapport || '').trim() || todayFr();
+  if (!confirm('Créer la version V' + n + ' du rapport ?\n\nElle annule et remplace la version du ' + dateV + (di.numeroChrono ? ' (chrono ' + di.numeroChrono + ')' : '') +
+    '. La page de garde gardera la trace de chaque version. Corrigez ensuite les fiches puis rééditez le rapport.')) return;
+  var avant = { revisions: (m.revisions || []).slice(), nature: di.natureRevision, date: di.dateRapport };
+  m.revisions = avant.revisions.concat([{ nature: rapportNature(m), date: dateV, chrono: di.numeroChrono || '' }]);
+  di.natureRevision = 'V' + n + ' – Annule et remplace la version du ' + dateV;
+  di.dateRapport = todayFr();
+  persistMissions();
+  state.missionMenuOpen = false;
+  render();
+  scheduleUndo('Version V' + n + ' créée', function () {
+    m.revisions = avant.revisions; di.natureRevision = avant.nature; di.dateRapport = avant.date; persistMissions();
+  });
+}
+
 function rapportNature(m) { return String((m.donneesInternes && m.donneesInternes.natureRevision) || 'Version initiale').trim(); }
 
 // Appelé à chaque édition du rapport : une copie par version (la même version rééditée remplace sa copie)

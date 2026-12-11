@@ -715,6 +715,23 @@ function pdfThreeColBlock(labels, values, y) {
   return t;
 }
 
+// Tableau des révisions de la page de garde : une ligne par version déjà émise (m.revisions, js/rapport-plus.js)
+// puis la version en cours. Une seule version : même bloc qu'avant. Plusieurs : lignes resserrées pour tenir
+// au-dessus du bandeau « N° d'affaire » : les 3 dernières versions (une 4e ligne toucherait le bandeau).
+function pdfRevisionsBlock(m, di, y) {
+  var labels = ['Date d\'édition du rapport', 'Référence du rapport (chrono)', 'Nature de la révision'];
+  var actuelle = [di.dateRapport || '—', di.numeroChrono || '—', di.natureRevision || 'Version initiale'];
+  var avant = (Array.isArray(m && m.revisions) ? m.revisions : []).map(function (r) { return [r.date || '—', r.chrono || '—', r.nature || 'Version initiale']; });
+  if (!avant.length) return pdfThreeColBlock(labels, actuelle, y);
+  var lignes = avant.slice(-2).concat([actuelle]);
+  var head = function (t) { return { text: t, bold: true, fontSize: 8.6, color: '#FFFFFF', fillColor: PDF_ACCENT, alignment: 'center', margin: [0, 6, 0, 6] }; };
+  var cell = function (t, last) { return { text: t, fontSize: last ? 9 : 8, color: last ? '#000000' : '#555555', alignment: 'center', margin: [0, 4, 0, 4] }; };
+  var body = [labels.map(head)].concat(lignes.map(function (l, i) { var last = i === lignes.length - 1; return l.map(function (t) { return cell(t, last); }); }));
+  var t = pdfTable([176, 130, 176], body);
+  t.absolutePosition = { x: PDF_COVER_X, y: y };
+  return t;
+}
+
 // opts (rapports des prestations complémentaires) : { bandeau, titre } remplacent « Rapport d'intervention »
 // et l'intitulé du contrôle annuel.
 function pdfBuildPageDeGarde(m, di, ic, is, isi, logoDataUrl, bannerDataUrl, opts) {
@@ -743,8 +760,7 @@ function pdfBuildPageDeGarde(m, di, ic, is, isi, logoDataUrl, bannerDataUrl, opt
   // « Validé par » : relecture terminée dans l'appli, sinon le relecteur saisi dans les infos de mission
   var valide = (m.relecture && m.relecture.statut === 'validee' && m.relecture.par) ? m.relecture.par : (di.validePar || nomAuteur);
   content.push(pdfThreeColBlock(['Intervention sur site réalisée par', 'Rédigé par', 'Validé par'], [nomAuteur, redige, valide], 333));
-  content.push(pdfThreeColBlock(['Date d\'édition du rapport', 'Référence du rapport (chrono)', 'Nature de la révision'],
-    [di.dateRapport || '—', di.numeroChrono || '—', di.natureRevision || 'Version initiale'], 446));
+  content.push(pdfRevisionsBlock(m, di, 446));
 
   // Bandeau "N° d'affaire" : fond #00AFEF, texte d'avertissement en noir dans le Rapso.
   content.push(at({ table: { widths: [PDF_COVER_W - 8], body: [[{
