@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.42';
+var APP_VERSION = '2.43';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.43', date: '11/12/2026', items: [
+    'Code du travail : commande des ouvrants accessible aux occupants en ventilation naturelle (R4222-4, bureaux et ERP), air recyclé filtré et recyclage arrêté en cas de panne sur la CTA en air recyclé (R4222-8), consigne soumise à l’avis du médecin du travail et du CSE dans la notice (R4222-21). Cases facultatives, reprises au rapport.'
+  ] },
   { version: '2.42', date: '11/12/2026', items: [
     'Contrôle annuel complété d’après l’arrêté du 8 octobre 1987 et le Code du travail : avertissement automatique de défaillance sur chaque captage (R4222-13), pression statique de référence et écart partout où la pression est mesurée, filtres de rechange et perte de charge maximale admise sur la CTA, humidificateur, dossier de maintenance dans les documents. Cases facultatives, reprises au rapport (4.7).'
   ] },

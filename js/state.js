@@ -134,17 +134,29 @@ function ecouteStockage(e) {
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', ecouteStockage);
 
 // Complète les missions sauvegardées avant l'ajout de nouveaux champs (rétrocompatibilité)
-// Arrêté du 8 octobre 1987, art. 2 b : la consigne d'utilisation comporte un dossier de maintenance (dates et
-// résultats des contrôles périodiques, entretiens et nettoyages, aménagements et réglages) — ajouté le 2026-12-11.
+// Lignes de la notice ajoutées après l'étude de la réglementation du 2026-12-11, ajoutées aussi aux missions
+// existantes (normalizeMission) :
+//  - arrêté du 8 octobre 1987, art. 2 b : la consigne d'utilisation comporte un dossier de maintenance (dates et
+//    résultats des contrôles périodiques, entretiens et nettoyages, aménagements et réglages) ;
+//  - R4222-21 : la consigne d'utilisation « est soumise à l'avis du médecin du travail, du comité social et économique ».
 var DOSSIER_MAINTENANCE_LABEL = 'Dossier de maintenance (dates et résultats des contrôles, entretiens, nettoyages, réglages)';
+var NOTICE_LIGNES_AJOUTEES = [
+  { motif: /dossier de maintenance/i, label: DOSSIER_MAINTENANCE_LABEL, article: 'Arrêté du 8/10/1987, art. 2 b',
+    aide: 'Prévu par l’arrêté du 8 octobre 1987, art. 2 b.' },
+  { motif: /médecin du travail/i, label: 'Consigne soumise à l’avis du médecin du travail et du CSE', article: 'R4222-21',
+    aide: 'R4222-21 : la consigne d’utilisation est soumise à l’avis du médecin du travail et du comité social et économique.' }
+];
+function noticeLigneAjoutee(n) { return NOTICE_LIGNES_AJOUTEES.filter(function (l) { return l.motif.test(n.label || ''); })[0] || null; }
+function noticeLigneNeuve(l) { return { label: l.label, article: l.article, presence: '', commentaire: '' }; }
 
 function normalizeMission(m) {
   var ref = createEmptyMission();
   if (!m.donneesInternes) m.donneesInternes = {};
   if (m.donneesInternes.natureRevision === undefined) m.donneesInternes.natureRevision = ref.donneesInternes.natureRevision;
   if (!m.documentsTransmis) m.documentsTransmis = ref.documentsTransmis;
-  if (Array.isArray(m.documentsTransmis.notice) && !m.documentsTransmis.notice.some(function (n) { return /dossier de maintenance/i.test(n.label || ''); }))
-    m.documentsTransmis.notice.push({ label: DOSSIER_MAINTENANCE_LABEL, article: 'Arrêté du 8/10/1987, art. 2 b', presence: '', commentaire: '' });
+  if (Array.isArray(m.documentsTransmis.notice)) NOTICE_LIGNES_AJOUTEES.forEach(function (l) {
+    if (!m.documentsTransmis.notice.some(function (n) { return l.motif.test(n.label || ''); })) m.documentsTransmis.notice.push(noticeLigneNeuve(l));
+  });
   if (!m.descriptionLocaux) m.descriptionLocaux = ref.descriptionLocaux;
   if (!Array.isArray(m.appareilsMesure)) m.appareilsMesure = [];
   // Types ajoutés après la création de la mission (ex. local_specifique, recyclage) : liste vide
@@ -367,7 +379,7 @@ function createEmptyMission() {
       notice: [
         { label: 'Notice d\u2019instruction y compris Dossier de Valeurs de Référence', presence: '', commentaire: '' },
         { label: 'Consigne d\u2019utilisation', presence: '', commentaire: '' },
-        { label: DOSSIER_MAINTENANCE_LABEL, article: 'Arrêté du 8/10/1987, art. 2 b', presence: '', commentaire: '' }
+        noticeLigneNeuve(NOTICE_LIGNES_AJOUTEES[0]), noticeLigneNeuve(NOTICE_LIGNES_AJOUTEES[1])
       ],
       observations: ''
     },

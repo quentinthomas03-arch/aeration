@@ -312,7 +312,7 @@ function renderDocumentsTransmisSection(m) {
   dt.notice.forEach(function (n, i) {
     h += '<div class="field"><label class="label">' + escapeHtml(n.label) + '</label>' +
       (/valeurs de r/i.test(n.label || '') ? '<div class="field-hint">À établir au plus tard un mois après la première mise en service (arrêté du 8 octobre 1987, art. 2 a).</div>' :
-        n.article ? '<div class="field-hint">Prévu par l’arrêté du 8 octobre 1987, art. 2 b.</div>' : '');
+        noticeLigneAjoutee(n) ? '<div class="field-hint">' + escapeHtml(noticeLigneAjoutee(n).aide) + '</div>' : '');
     h += '<div class="row" style="gap:8px;align-items:flex-start;">';
     h += '<select class="input" style="max-width:150px;" onchange="updateNoticeInstruction(' + i + ',\'presence\',this.value);">';
     ['', 'Présence', 'Absence', 'Sans objet'].forEach(function (opt) {

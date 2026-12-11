@@ -20,6 +20,13 @@
 //  A5 - Art. 2 b : le dossier de maintenance (dates et résultats des contrôles, entretiens, nettoyages,
 //       réglages) ; art. 2 a : dossier de valeurs de référence établi au plus tard un mois après la première
 //       mise en service. → ligne ajoutée aux documents (js/state.js, js/missions.js, js/export-pdf.js).
+//  B7 - R4222-4 : en ventilation naturelle permanente, les locaux « comportent des ouvrants donnant directement
+//       sur l'extérieur et leurs dispositifs de commande sont accessibles aux occupants ».
+//  B8 - R4222-8 : « L'air envoyé après recyclage dans les locaux à pollution non spécifique est filtré. [...] En cas
+//       de panne du système d'épuration ou de filtration, le recyclage est arrêté. » → CTA en air neuf / air recyclé.
+//  (B6, R4222-7, locaux de circulation et occupés de façon épisodique : déjà couvert par le type de local
+//   « Local occupé occasionnellement », avis « Sans objet ».)
+//  B9 - R4222-21 : consigne soumise au médecin du travail et au CSE → ligne de la notice (js/state.js).
 // Toutes ces cases sont facultatives (elles ne bloquent pas la fiche) et n'entrent pas dans l'avis calculé
 // du Rapso ; elles figurent dans le rapport (4.7).
 
@@ -28,6 +35,8 @@ var CA_TYPES_CAPTAGE = ['bras_aspiration', 'hottes', 'installations_diverses', '
 var CA_ALARME_OPTIONS = ['Présent et vérifié', 'Présent, non vérifié', 'Absent', 'Sans objet (panne visible ou audible)'];
 var CA_FILTRES_RECHANGE = ['Présents et conformes', 'Présents, non conformes', 'Absents', 'Non vérifié'];
 var CA_HUMIDIFICATEUR = ['Absent', 'Bon état', 'A nettoyer', 'A réparer', 'Non observé'];
+var CA_COMMANDE_OUVRANTS = ['Oui', 'Non'];
+var CA_RECYCLAGE_CTA = ['Filtré, recyclage arrêté en cas de panne', 'Filtré, pas d’arrêt en cas de panne', 'Non filtré', 'Non vérifié'];
 var CA_ANCRES_CONSTAT = ['test_fumigene', 'etat_conduits', 'etat_visuel', 'etat_visuel_reseau', 'etat_filtres', 'observation_visuel', 'etat_depoussiereur', 'etat_filtre'];
 
 function caNote(t) { return function () { return t; }; }
@@ -126,6 +135,28 @@ function caRegle(typeId, regle) { if (!CALC_RULES[typeId]) CALC_RULES[typeId] = 
   }
 })();
 
+// B7 - commande des ouvrants (bureaux, ERP) en ventilation naturelle par ouvrants
+(function caInstallerB7B8() {
+  if (typeof INSTALLATION_TYPES === 'undefined') return;
+  var type = function (id) { return INSTALLATION_TYPES.filter(function (t) { return t.id === id; })[0]; };
+  ['bureaux', 'erp'].forEach(function (id) {
+    var t = type(id);
+    if (!t || t.fields.some(function (f) { return f.key === 'commande_ouvrants'; })) return;
+    caAjouterChamps(t, 'type_ventilation', [{ key: 'commande_ouvrants', label: 'Commande des ouvrants accessible aux occupants (R4222-4)', type: 'select',
+      options: CA_COMMANDE_OUVRANTS, optional: true, showIf: { key: 'type_ventilation', equals: 'Nat avec ouvrants' },
+      note: caNote('En ventilation naturelle, les ouvrants donnent directement sur l’extérieur et leur commande est accessible aux occupants (R4222-4).') }]);
+    caInsererApres(id, 'type_ventilation', ['commande_ouvrants']);
+  });
+  // B8 - CTA qui recycle
+  var cta = type('cta');
+  if (cta && !cta.fields.some(function (f) { return f.key === 'recyclage_filtration'; })) {
+    caAjouterChamps(cta, 'mode_fonctionnement', [{ key: 'recyclage_filtration', label: 'Air recyclé filtré et recyclage arrêté en cas de panne de filtration (R4222-8)', type: 'select',
+      options: CA_RECYCLAGE_CTA, optional: true, showIf: { key: 'mode_fonctionnement', equals: 'AIR NEUF / AIR RECYCLE' },
+      note: caNote('R4222-8 : l’air recyclé vers des locaux à pollution non spécifique est filtré ; en cas de panne de la filtration, le recyclage est arrêté. L’air recyclé ne compte pas dans l’air neuf.') }]);
+    caInsererApres('cta', 'mode_fonctionnement', ['recyclage_filtration']);
+  }
+})();
+
 // Visite suivante : les valeurs de référence reprises (pression statique, perte de charge maximale) ;
 // la mesure et le constat repartent vides.
 var CA_CLES_REPRISE = /(pression_statique_reference|perte_charge_max)$/;
@@ -145,6 +176,8 @@ if (typeof buildInstallationDataFromPrevious === 'function') {
 function caPointsInstallation(it) {
   var d = it.inst.data || {}, t = it.type, out = [];
   if (d.alarme_defaillance) out.push(['Avertissement de défaillance (R4222-13)', d.alarme_defaillance]);
+  if (d.commande_ouvrants && d.type_ventilation === 'Nat avec ouvrants') out.push(['Commande des ouvrants accessible (R4222-4)', d.commande_ouvrants]);
+  if (d.recyclage_filtration && d.mode_fonctionnement === 'AIR NEUF / AIR RECYCLE') out.push(['Air recyclé (R4222-8)', d.recyclage_filtration]);
   // seulement quand la pression est mesurée ET comparée à une référence (sinon rien à constater)
   t.fields.filter(function (f) { return f.type === 'number' && /pression_statique$/.test(f.key) && caEcart(d[f.key], d[f.key + '_reference']) !== null; }).forEach(function (f) {
     var ref = String(d[f.key + '_reference'] || '').trim(), e = caEcart(d[f.key], ref);
@@ -175,7 +208,7 @@ function pdfBuildControleAnnuel(m, numero) {
   });
   return [
     { text: numero + ' CONTRÔLE ANNUEL : POINTS COMPLÉMENTAIRES', bold: true, color: '#00B0F0', fontSize: 12, margin: [0, 30, 0, 6], pageBreak: 'before', pageOrientation: 'portrait' },
-    { text: 'Points prévus par le contrôle périodique (arrêté du 8 octobre 1987, art. 3 et 4 : pressions statiques aux points caractéristiques, filtres de rechange, systèmes de traitement de l’air) et par l’article R4222-13 du Code du travail (avertissement automatique de défaillance des captages). Constats présentés à part de l’avis de chaque installation ; l’écart de pression statique n’est assorti d’aucun seuil réglementaire.', fontSize: 8.5, italics: true, margin: [0, 0, 0, 10] },
+    { text: 'Points prévus par le contrôle périodique (arrêté du 8 octobre 1987, art. 3 et 4 : pressions statiques aux points caractéristiques, filtres de rechange, systèmes de traitement de l’air) et par le Code du travail (R4222-4 commande des ouvrants, R4222-8 air recyclé, R4222-13 avertissement automatique de défaillance des captages). Constats présentés à part de l’avis de chaque installation ; l’écart de pression statique n’est assorti d’aucun seuil réglementaire.', fontSize: 8.5, italics: true, margin: [0, 0, 0, 10] },
     { table: { headerRows: 1, widths: [150, 140, '*'], body: body }, layout: 'lightHorizontalLines' }
   ];
 }
