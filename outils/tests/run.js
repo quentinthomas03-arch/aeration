@@ -2665,6 +2665,38 @@ test('ergonomie v2.48 : barre du pouce, glisser, nouveautés courtes, liste mém
   return 'ok';
 });
 
+test('terrain v2.49 : fiche rouverte après fermeture, cases facultatives repliées', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions.push(m); ctx.state.currentMissionId = m.id;
+  // Position mémorisée puis reprise (12 h au plus)
+  ctx.state.view = 'installation-form'; ctx.state.currentTypeId = 'cta'; ctx.state.currentInstIndex = 0;
+  ctx.positionMemoriser();
+  ctx.state.view = 'home'; ctx.state.currentTypeId = null;
+  assert(ctx.positionReprendre(), 'position non reprise');
+  eq([ctx.state.view, ctx.state.currentTypeId, ctx.state.currentInstIndex], ['installation-form', 'cta', 0], 'fiche rouverte');
+  ctx.state.view = 'home';
+  assert(!ctx.positionReprendre(Date.now() + 13 * 3600 * 1000), 'reprise après 13 h');
+  // Installation supprimée entre-temps : l'écran de mission
+  ctx.state.view = 'installation-form'; ctx.state.currentInstIndex = 0; ctx.positionMemoriser();
+  m.installations.cta = [];
+  ctx.positionReprendre(); eq(ctx.state.view, 'mission-detail', 'repli sur la mission');
+  // Accueil : rien à reprendre
+  ctx.state.view = 'home'; ctx.positionMemoriser(); ctx.state.view = 'bilan';
+  assert(!ctx.positionReprendre(), 'accueil repris');
+  // Cases facultatives vides repliées, remplies à leur place
+  const m2 = loadDemo(ctx); ctx.state.missions.push(m2); ctx.state.currentMissionId = m2.id;
+  const inst = m2.installations.cta[0], t = ctx.getInstallationType('cta');
+  const idx = ctx.WIZARD_STEPS.cta.findIndex(st => st.fields.indexOf('neuf_pression_statique_reference') !== -1);
+  ctx.state.currentTypeId = 'cta'; ctx.state.currentInstIndex = 0;
+  inst.data.neuf_pression_statique = '120'; delete inst.data.neuf_pression_statique_reference;
+  let h = ctx.fpgCorpsHtml(t, idx, inst);
+  assert(/<details class="fpg-facultatifs[^>]*>[\s\S]*data-cle="neuf_pression_statique_reference"/.test(h), 'case vide non repliée');
+  inst.data.neuf_pression_statique_reference = '110';
+  h = ctx.fpgCorpsHtml(t, idx, inst);
+  assert(!/<details class="fpg-facultatifs[^>]*>(?:(?!<\/details>)[\s\S])*data-cle="neuf_pression_statique_reference"/.test(h), 'case remplie restée repliée');
+  return 'ok';
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
