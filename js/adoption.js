@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.46';
+var APP_VERSION = '2.47';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.47', date: '11/12/2026', items: [
+    'Nouvel habillage, celui de l’appli VLEP : fond gris clair, cartes blanches plates, boutons pleins sans dégradé, police du téléphone (plus rien à télécharger), en-tête de mission blanc. Rien ne change de place.'
+  ] },
   { version: '2.46', date: '11/12/2026', items: [
     'Guide de l’appli à jour : critère de la CTA et définitions des choix, points du contrôle annuel, mesures complémentaires, groupes de débit, nouvelle version du rapport.'
   ] },
