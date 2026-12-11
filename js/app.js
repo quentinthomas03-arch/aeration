@@ -273,3 +273,15 @@ if (typeof loadAutoBackupDirName === 'function') {
   }, dejaVu ? 150 : 1400);
 })();
 console.log('✓ App Contrôle Aération chargée');
+
+// Mémoire d'un affichage (gros sites, 2026-12-11) : certains calculs (liste ordonnée des installations, état de
+// fin de mission) sont demandés plusieurs fois pendant un même render() ; ils sont gardés jusqu'à la fin de cet
+// affichage, puis oubliés (toute saisie relance un render, donc rien de périmé). Hors render (tests), pas de mémoire.
+(function () {
+  var renderBase = render;
+  render = function () {
+    var dejaEnCours = !!state._rendu;
+    if (!dejaEnCours) state._rendu = {};
+    try { return renderBase.apply(this, arguments); } finally { if (!dejaEnCours) state._rendu = null; }
+  };
+})();

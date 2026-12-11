@@ -111,6 +111,14 @@ function liveVerdictBarHtml(typeId, inst) {
 // Même ordre que la vue d'ensemble (par bâtiment ou par type, selon le mode choisi) : le technicien
 // enchaîne dans l'ordre où il voit la liste.
 function overviewOrderedItems(m) {
+  // Mémorisé le temps d'un affichage (state._rendu, js/app.js) : appelé jusqu'à 49 fois par écran de mission
+  var cle = 'ooi|' + (m && m.id) + '|' + state.overviewMode;
+  if (state._rendu && state._rendu[cle]) return state._rendu[cle].slice();
+  var res = overviewOrderedItemsCalcul(m);
+  if (state._rendu) state._rendu[cle] = res.slice();
+  return res;
+}
+function overviewOrderedItemsCalcul(m) {
   var sel = m.typesSelectionnes || [];
   var typesAffiches = INSTALLATION_TYPES.filter(function (t) { return sel.indexOf(t.id) !== -1; });
   var items = listAllInstallations(m, typesAffiches);

@@ -241,10 +241,20 @@ function fpgTitreCourt(titre) {
 // Barre d'avis (collée en bas de l'écran, toujours visible) rendue touchable
 function fpgAvisHtml(t, inst) {
   var bar = typeof liveVerdictBarHtml === 'function' ? liveVerdictBarHtml(t.id, inst) : '';
-  if (!bar) return '';
   var cible = fpgPartieAvis(t, inst);
-  return bar.replace('<div class="live-verdict ', '<div role="button" tabindex="0" title="Aller à l’avis" onclick="fpgAller(\'' + t.id + '\',' +
+  if (bar) bar = bar.replace('<div class="live-verdict ', '<div role="button" tabindex="0" title="Aller à l’avis" onclick="fpgAller(\'' + t.id + '\',' +
     cible.idx + ',\'' + (cible.cle || '') + '\');" class="fpg-avis live-verdict ');
+  return fpgBarreHtml(t.id, bar);
+}
+
+// Barre du pouce (v2.48) : l'avis et « Terminé » côte à côte, collés en bas de l'écran. On valide depuis
+// n'importe quel endroit de la fiche, sans redescendre jusqu'aux boutons de fin.
+function fpgBarreHtml(typeId, avisHtml) {
+  var next = typeof nextInstallationTarget === 'function' ? nextInstallationTarget(typeId) : null;
+  var bouton = '<button type="button" class="btn btn-primary fpg-barre-btn" onclick="finishInstallation(\'' + typeId + '\', ' + (next ? 'true' : 'false') + ');"' +
+    (next ? ' title="Terminé, installation suivante : ' + escapeHtml(nextInstallationLabel(next)) + '"' : '') + '>' +
+    ICONS.check + (next ? ' Terminé, suivante' : ' Terminé') + '</button>';
+  return '<div class="fpg-barre">' + (avisHtml || '<div class="fpg-barre-vide"></div>') + bouton + '</div>';
 }
 
 function renderFichePage(m, t, inst) {
@@ -304,8 +314,8 @@ function renderSanitairesPage(m, t, inst) {
       escapeHtml(titre) + '</span></span></div><div class="fpg-corps">' + corps[i] + '</div></section>';
   });
   h += '<div class="fpg-fin">' + finishButtonHtml('sanitaires') + nextInstallationButtonHtml('sanitaires') + '</div>';
-  h += liveVerdictBarHtml('sanitaires', inst).replace('<div class="live-verdict ', '<div role="button" tabindex="0" title="Aller au constat" ' +
-    'onclick="var c=document.getElementById(\'fpg-partie-3\');if(c)c.scrollIntoView({block:\'start\',behavior:\'smooth\'});" class="fpg-avis live-verdict ');
+  h += fpgBarreHtml('sanitaires', liveVerdictBarHtml('sanitaires', inst).replace('<div class="live-verdict ', '<div role="button" tabindex="0" title="Aller au constat" ' +
+    'onclick="var c=document.getElementById(\'fpg-partie-3\');if(c)c.scrollIntoView({block:\'start\',behavior:\'smooth\'});" class="fpg-avis live-verdict '));
   if (typeof outilsFicheHtml === 'function') h += outilsFicheHtml('sanitaires', inst);
   h += '<div class="fpg-essai"><button type="button" class="fpg-lien" onclick="fpgBasculer(false);">Revenir à la saisie écran par écran</button></div>';
   return h;

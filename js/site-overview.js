@@ -175,8 +175,13 @@ function listAllInstallations(m, typesAffiches) {
 
 // Dans un bâtiment (ou un type), les installations sont rangées par ordre alphabétique de leur nom,
 // numéros dans l'ordre naturel (Bureau 2 avant Bureau 10) — demande de Quentin du 2026-10-05
+// Gros sites (260 installations, 2026-12-11) : le nom était recalculé à chaque comparaison (100 000 fois) et
+// localeCompare recréait un comparateur à chaque appel. Nom mémorisé sur l'élément, comparateur unique.
+var OVERVIEW_COLLATOR = typeof Intl !== 'undefined' ? new Intl.Collator('fr', { numeric: true, sensitivity: 'base' }) : null;
+function overviewTitreTri(it) { if (it._titreTri === undefined) it._titreTri = overviewRowTitle(it); return it._titreTri; }
 function overviewTriNom(a, b) {
-  return overviewRowTitle(a).localeCompare(overviewRowTitle(b), 'fr', { numeric: true, sensitivity: 'base' });
+  var x = overviewTitreTri(a), y = overviewTitreTri(b);
+  return OVERVIEW_COLLATOR ? OVERVIEW_COLLATOR.compare(x, y) : x.localeCompare(y, 'fr', { numeric: true, sensitivity: 'base' });
 }
 
 function groupByBatiment(items) {
@@ -204,9 +209,10 @@ function groupByType(items, typesAffiches) {
     map[it.type.id].items.push(it);
   });
   var bat = function (it) { return String((it.inst.data && it.inst.data.batiment) || '').trim(); };
+  var cmpBat = typeof Intl !== 'undefined' ? new Intl.Collator('fr', { numeric: true }) : null;
   return typesAffiches.filter(function (t) { return t.implemented; }).map(function (t) {
     var g = map[t.id] || { key: t.id, label: t.label, icon: t.icon, items: [] };
-    g.items.sort(function (a, b) { return bat(a).localeCompare(bat(b), 'fr', { numeric: true }) || overviewTriNom(a, b); });
+    g.items.sort(function (a, b) { return (cmpBat ? cmpBat.compare(bat(a), bat(b)) : bat(a).localeCompare(bat(b), 'fr', { numeric: true })) || overviewTriNom(a, b); });
     return g;
   });
 }

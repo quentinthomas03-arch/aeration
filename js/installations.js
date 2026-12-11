@@ -125,7 +125,7 @@ function installationNomHtml(t, inst) {
   if (!hasRealInstallationData(inst.data)) return actions;
   var nom = overviewRowTitle({ type: t, inst: inst, idx: state.currentInstIndex });
   var bat = [inst.data.batiment, inst.data.niveau].filter(Boolean).join(' · ');
-  return '<div class="subtitle" style="margin:-4px 0 8px;font-weight:600;">' + escapeHtml(nom) +
+  return '<div class="subtitle fiche-nom" style="margin:-4px 0 8px;font-weight:600;">' + escapeHtml(nom) +
     (bat && bat !== nom ? ' · ' + escapeHtml(bat) : '') + '</div>' + actions;
 }
 

@@ -1351,3 +1351,29 @@ h1, h2 { font-weight: 700; letter-spacing: 0; }
 
 /* Thème sombre : texte blanc sur les boutons pleins */
 [data-theme="dark"] .choice-btn.selected { color: #fff; }
+
+/* Barre du pouce (v2.48) : avis + « Terminé » collés en bas de la fiche */
+.fpg-barre { position: sticky; bottom: 10px; z-index: 50; display: flex; align-items: stretch; gap: 8px; margin-top: 14px; }
+.fpg-barre .live-verdict { position: static; flex: 1; min-width: 0; margin-top: 0; }
+.fpg-barre-vide { flex: 1; }
+.fpg-barre-btn { width: auto; margin: 0; flex-shrink: 0; padding: 0 16px; min-height: 48px; white-space: nowrap;
+  box-shadow: 0 8px 24px -6px rgba(12,18,32,0.25); }
+@media (max-width: 380px) { .fpg-barre-btn { padding: 0 12px; } }
+
+/* Cibles de toucher (v2.48) : 44 px au moins sur écran tactile, taille conseillée pour un doigt, gants compris.
+   Les petites icônes (supprimer, archiver, annoter une photo) gardent leur dessin : seule leur zone de toucher
+   déborde, par un ::after invisible. La souris (PC) n'est pas concernée. */
+@media (pointer: coarse) {
+  .btn, .back-btn, .today-btn, .home-filter, .gs-chip, .fpg-puce, .vb-ligne, .choice-btn, .phrases-toggle, summary { min-height: 44px; }
+  .fpg-lien { min-height: 44px; padding: 0 8px; }
+  .gs-nav { min-width: 48px; font-size: 24px; }
+  .overview-row-duplicate { width: 44px; height: 44px; }
+  .home-tab-btn { min-width: 48px; }
+  .agent-delete, .mission-icon-btn, .overview-row-plan { position: relative; }
+  .agent-delete::after, .mission-icon-btn::after, .photo-annoter::after { content: ''; position: absolute; inset: -9px; }
+  .photo-thumb .agent-delete::after { inset: -11px; }
+  .overview-row-plan::after { content: ''; position: absolute; inset: -10px -4px; }
+}
+.news-reste { margin: -4px 0 10px; font-size: 13px; }
+.news-reste summary { cursor: pointer; color: var(--primary); font-weight: 600; display: flex; align-items: center; }
+.news-reste .news-list { margin-top: 6px; }

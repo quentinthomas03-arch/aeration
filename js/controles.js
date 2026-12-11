@@ -128,7 +128,8 @@ function installationAnomalies(t, inst, mission) {
     push(avisField, 'Avis différent du critère calculé (' + (inst.data.avis_critere || '') + ') : motif à donner');
   }
   if (typeof mesuresAnomalies === 'function') out = out.concat(mesuresAnomalies(t, inst)); // points aberrants, mesures proches du seuil (js/mesures.js)
-  if (typeof equilibreAnomalies === 'function') out = out.concat(equilibreAnomalies(t, inst)); // équilibre double flux (js/rapport-plus.js)
+  if (typeof equilibreAnomalies === 'function') out = out.concat(equilibreAnomalies(t, inst));
+  if (typeof coherenceAnomalies === 'function') out = out.concat(coherenceAnomalies(t, inst, mission)); // mesures impossibles entre elles (js/coherence.js) // équilibre double flux (js/rapport-plus.js)
   if (typeof relectureAnomalies === 'function') out = out.concat(relectureAnomalies(t, inst)); // commentaires de relecture (js/qualite.js)
   return out;
 }

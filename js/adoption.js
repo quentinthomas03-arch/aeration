@@ -4,10 +4,18 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.47';
+var APP_VERSION = '2.48';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.48', date: '11/12/2026', items: [
+    'Barre du bas de la fiche : à côté de l’avis, « Terminé, suivante » valide et ouvre l’installation suivante, d’où que vous soyez dans la fiche.',
+    'Glissez le doigt sur le haut de la fiche (ligne du retour ou nom) : vers la gauche, fiche suivante ; vers la droite, fiche précédente.',
+    'Mesures impossibles signalées : air neuf d’une CTA au-dessus de son air soufflé, locaux alimentés qui reçoivent plus d’air neuf que la CTA, bouches d’un groupe qui débitent plus que leur centrale. À revérifier, sans effet sur l’avis.',
+    'Boutons plus faciles à toucher, gants compris (44 px au moins sur tablette et téléphone).',
+    'Gros sites plus fluides : la liste de la mission s’affiche 15 fois plus vite sur 260 installations.',
+    'Cette carte ne montre plus que la dernière version ; le reste est replié.'
+  ] },
   { version: '2.47', date: '11/12/2026', items: [
     'Nouvel habillage, celui de l’appli VLEP : fond gris clair, cartes blanches plates, boutons pleins sans dégradé, police du téléphone (plus rien à télécharger), en-tête de mission blanc. Rien ne change de place.'
   ] },
@@ -505,8 +513,20 @@ function renderNouveautesCard() {
   if (!news.length) { lsSet(SEEN_VERSION_KEY, APP_VERSION); return ''; }
   var h = '<div class="card news-card"><div class="news-head"><span class="news-badge">Nouveau</span>' +
     '<span class="news-title">Quoi de neuf dans l’appli</span></div><ul class="news-list">';
-  news.forEach(function (n) { n.items.forEach(function (it) { h += '<li>' + escapeHtml(it) + '</li>'; }); });
-  h += '</ul><button class="btn btn-gray btn-small" onclick="dismissNouveautes();">J’ai compris</button></div>';
+  // Carte courte (v2.48) : la dernière version seule, 3 points au plus ; le reste replié. Après plusieurs
+  // versions manquées, la carte faisait tout l'écran d'accueil.
+  var items = [];
+  news.forEach(function (n) { items = items.concat(n.items); });
+  var visibles = news[0].items.slice(0, 3), reste = items.slice(visibles.length);
+  visibles.forEach(function (it) { h += '<li>' + escapeHtml(it) + '</li>'; });
+  h += '</ul>';
+  if (reste.length) {
+    h += '<details class="news-reste"><summary>' + reste.length + ' autre' + (reste.length > 1 ? 's' : '') + ' nouveauté' + (reste.length > 1 ? 's' : '') +
+      (news.length > 1 ? ' depuis la version ' + escapeHtml(news[news.length - 1].version) : '') + '</summary><ul class="news-list">';
+    reste.forEach(function (it) { h += '<li>' + escapeHtml(it) + '</li>'; });
+    h += '</ul></details>';
+  }
+  h += '<button class="btn btn-gray btn-small" onclick="dismissNouveautes();">J’ai compris</button></div>';
   return h;
 }
 

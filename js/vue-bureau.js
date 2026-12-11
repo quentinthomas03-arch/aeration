@@ -18,6 +18,14 @@ function vbPc() {
 }
 
 function vbEtat(m) {
+  // Mémorisé le temps d'un affichage (state._rendu, js/app.js) : la carte et sa visibilité le demandaient deux fois
+  var cle = 'vb|' + (m && m.id);
+  if (state._rendu && state._rendu[cle]) return state._rendu[cle];
+  var e = vbEtatCalcul(m);
+  if (state._rendu) state._rendu[cle] = e;
+  return e;
+}
+function vbEtatCalcul(m) {
   var v = computeVerification(m);
   var e = { total: v.items.length, faites: 0, aCompleter: 0, nonCommencees: 0, aRevoir: 0, observations: 0, doublons: 0, batiments: 0, mission: v.missionIssues.length };
   v.items.forEach(function (x) {
