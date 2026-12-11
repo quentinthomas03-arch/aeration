@@ -177,6 +177,8 @@ function pdfSyntheseTable(cfg, list) {
       var val = h.key ? inst.data[h.key] : undefined;
       if (nc && h.isAvis) val = 'Non contrôlée';
       if (nc && h.isComment) val = 'Motif : ' + nc.motif + (nc.precision ? ' (' + nc.precision + ')' : '');
+      // Avis retenu différent du critère calculé (CTA) : le motif accompagne l'avis (js/subjectivite.js)
+      if (!nc && h.isComment && typeof sjMotifRapport === 'function' && sjMotifRapport(inst.data)) val = [val, sjMotifRapport(inst.data)].filter(Boolean).join('\n');
       var text = (val === undefined || val === null || val === '') ? '-' : String(val);
       if (h.isAvis) return pdfBodyCell(text, { center: true, size: 10, fill: pdfAvisColor(text) });
       return pdfBodyCell(text, { center: !h.isComment, size: 10 });

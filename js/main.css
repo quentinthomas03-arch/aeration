@@ -1306,3 +1306,12 @@ select.tb-input { min-width: 108px; max-width: 150px; font-size: 13px; padding: 
 @media (max-width: 520px) { .ml-valeurs { grid-template-columns: 1fr; } }
 .ml-pied { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .ml-alerte { color: var(--status-warn, #b26a00); margin-top: 6px; }
+
+/* Aides contre la subjectivité : définitions des choix, cas tranchés (js/subjectivite.js) */
+.aide-choix { margin: -4px 0 10px; font-size: 13px; color: var(--text-muted, #555); }
+.aide-choix > summary { cursor: pointer; color: var(--primary, #0082DE); font-size: 12.5px; padding: 4px 0; list-style-position: inside; }
+.aide-choix ul { margin: 4px 0 4px 18px; padding: 0; }
+.aide-choix li { margin: 2px 0; }
+.aide-choix li.aide-choix-actif { color: var(--text, #111); background: rgba(0,130,222,.08); border-radius: 4px; padding: 1px 4px; }
+.aide-choix p { margin: 4px 0; }
+.aide-choix-statut { font-size: 11.5px; font-style: italic; }

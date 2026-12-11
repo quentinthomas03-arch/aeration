@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.43';
+var APP_VERSION = '2.44';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.44', date: '11/12/2026', items: [
+    'Moins de subjectivité entre contrôleurs : la CTA affiche le critère calculé (débits ≥ 80 % de la référence, la règle des autres fiches) au-dessus de l’avis ; un avis différent demande un motif, cité au rapport. « Que veut dire chaque choix ? » sous les états et tests fumigènes (définitions à valider par la DT). Les cas tranchés de la FAQ s’affichent sous la question qu’ils concernent.'
+  ] },
   { version: '2.43', date: '11/12/2026', items: [
     'Code du travail : commande des ouvrants accessible aux occupants en ventilation naturelle (R4222-4, bureaux et ERP), air recyclé filtré et recyclage arrêté en cas de panne sur la CTA en air recyclé (R4222-8), consigne soumise à l’avis du médecin du travail et du CSE dans la notice (R4222-21). Cases facultatives, reprises au rapport.'
   ] },

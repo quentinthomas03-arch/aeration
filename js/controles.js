@@ -123,6 +123,10 @@ function installationAnomalies(t, inst, mission) {
     var reasons = verdictReasons(t, inst, key, 'Non Satisfaisant');
     if (reasons.length) push(avisField, 'Avis « Satisfaisant » alors que non satisfaisant : ' + reasons.join(', '));
   }
+  // Avis différent du critère calculé sans motif (js/subjectivite.js)
+  if (inst.data._avis_ecart === 'Oui' && !String(inst.data.avis_motif || '').trim() && avisField) {
+    push(avisField, 'Avis différent du critère calculé (' + (inst.data.avis_critere || '') + ') : motif à donner');
+  }
   if (typeof mesuresAnomalies === 'function') out = out.concat(mesuresAnomalies(t, inst)); // points aberrants, mesures proches du seuil (js/mesures.js)
   if (typeof equilibreAnomalies === 'function') out = out.concat(equilibreAnomalies(t, inst)); // équilibre double flux (js/rapport-plus.js)
   if (typeof relectureAnomalies === 'function') out = out.concat(relectureAnomalies(t, inst)); // commentaires de relecture (js/qualite.js)
