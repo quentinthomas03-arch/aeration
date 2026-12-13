@@ -2885,6 +2885,39 @@ test('saisie groupée v2.55 : pastilles, plusieurs fiches, locaux de CTA, recopi
   return 'ok';
 });
 
+test('premium v2.56 : historique des modifications, surface sur le plan', async ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions.push(m); ctx.state.currentMissionId = m.id;
+  ctx.state.currentTypeId = 'bureaux'; ctx.state.currentInstIndex = 0;
+  const inst = m.installations.bureaux[0];
+  inst.data.volume = '45'; delete inst.data._journal;
+  ctx.jrnVoir(inst);
+  ctx.updateInstallationField('bureaux', 'volume', '50');
+  await Promise.resolve();
+  ctx.updateInstallationField('bureaux', 'volume', '52');
+  await Promise.resolve();
+  const j = inst.data._journal;
+  eq(j.map(e => [e.k, e.a, e.n]), [['volume', '45', '50'], ['volume', '50', '52']], 'deux changements notés');
+  assert(!j.some(e => ctx.jrnCalcule(e.k, 'bureaux')), 'valeur calculée notée');
+  assert(/Remettre 45/.test(ctx.jrnCarteHtml('bureaux', inst)), 'bouton Remettre');
+  ctx.jrnRemettre('bureaux', 0);
+  await Promise.resolve();
+  eq(inst.data.volume, '45', 'ancienne valeur remise');
+  eq(inst.data._journal.length, 3, 'la remise est notée');
+  // Surface : carré de 0,1 × 0,1 largeur de plan (image carrée), 1 largeur = 50 m → 25 m²
+  const carre = [{ x: 0.1, y: 0.1 }, { x: 0.2, y: 0.1 }, { x: 0.2, y: 0.2 }, { x: 0.1, y: 0.2 }];
+  eq(Math.round(ctx.pmSurface(carre, 1, 50) * 100) / 100, 25, 'surface');
+  eq(Math.round(ctx.pmSurface(carre, 0.5, 50) * 100) / 100, 12.5, 'plan deux fois plus large que haut');
+  eq(Math.round(ctx.pmDistance({ x: 0, y: 0 }, { x: 0.3, y: 0.4 }, 1) * 100) / 100, 0.5, 'distance');
+  // Sans plan, aucun bouton de mesure
+  m.plans = [];
+  eq(ctx.pmBoutonHtml('bureaux', { key: 'volume' }, inst), '', 'bouton sans plan');
+  m.plans = [{ id: 'p1', nom: 'RDC', svg: '<svg xmlns="http://www.w3.org/2000/svg"/>' }];
+  assert(/Mesurer sur le plan/.test(ctx.pmBoutonHtml('bureaux', { key: 'volume' }, inst)), 'bouton avec plan');
+  eq(ctx.pmBoutonHtml('bureaux', { key: 'effectif' }, inst), '', 'bouton sur une autre case');
+  return 'ok';
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
