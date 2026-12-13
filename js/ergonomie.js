@@ -179,7 +179,7 @@ function finishInstallation(typeId, goNext, force) {
   if (inst) { inst.data._step = 0; persistMissions(); }
   if (goNext === 'autre' && inst && typeof duplicateInstallation === 'function') {
     if (typeof scheduleAutoBackup === 'function') scheduleAutoBackup();
-    duplicateInstallation(typeId, state.currentInstIndex);
+    duplicateInstallation(typeId, state.currentInstIndex, true);
     if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
     return;
   }
@@ -257,7 +257,9 @@ function nextInstallationButtonHtml(typeId) {
   }
   return '<button class="btn btn-gray next-inst-btn" onclick="finishInstallation(\'' + typeId + '\', true);">' +
     '<span class="next-inst-text"><span>Terminé, installation suivante</span><span class="next-inst-name">' +
-    escapeHtml(nextInstallationLabel(next)) + '</span></span>' + ICONS.arrowRight + '</button>';
+    escapeHtml(nextInstallationLabel(next)) + '</span></span>' + ICONS.arrowRight + '</button>' +
+    // v2.54 : la suivante n'est pas toujours celle qu'on a sous les yeux ; créer la pareille reste à un toucher
+    '<button type="button" class="fpg-lien autre-pareil" onclick="finishInstallation(\'' + typeId + '\', \'autre\');">' + ICONS.copy + ' Terminé, un autre comme celui-ci (sans mesure)</button>';
 }
 
 // Anneau d'avancement de l'en-tête de mission (installations terminées / total)

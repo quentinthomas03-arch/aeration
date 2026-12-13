@@ -41,8 +41,8 @@ function creationRapideHtml(m, ctx, typeIds) {
   h += '<input type="text" class="input" id="cr-nom" maxlength="60" placeholder="Nom (ex. Hotte H4, Raboteuse…)">';
   h += '<input type="text" class="input" id="cr-bat" maxlength="60" list="cr-bats" placeholder="Bâtiment" value="' + escapeHtml(state.creationBat || '') + '">';
   h += '<datalist id="cr-bats">' + creationBatiments(m).map(function (b) { return '<option value="' + escapeHtml(b) + '">'; }).join('') + '</datalist>';
-  h += '<div class="row"><button type="button" class="btn btn-gray btn-small" onclick="state.creationRapide=null;render();">Annuler</button>' +
-    '<button type="button" class="btn btn-primary btn-small" onclick="creationRapideValider(\'' + ctx + '\');">' + ICONS.check + ' Créer et placer</button></div>';
+  h += '<div class="row"><button type="button" class="btn btn-gray btn-small" onclick="state.creationRapide=null;state.planIci=null;render();">Annuler</button>' +
+    '<button type="button" class="btn btn-primary btn-small" onclick="creationRapideValider(\'' + ctx + '\');">' + ICONS.check + (ctx === 'plan-ici' ? ' Créer et ouvrir la fiche' : ' Créer et placer') + '</button></div>';
   return h + '</div>';
 }
 
@@ -60,6 +60,16 @@ function creationRapideValider(ctx) {
   state.creationBat = bat;
   if (ctx === 'schema') state.schemaInstCible = key;
   else if (ctx === 'plan' && state.planPlacement) state.planPlacement.key = key;
+  else if (ctx === 'plan-ici' && state.planIci) {
+    // Créée depuis le plan (v2.54) : déjà épinglée à l'endroit touché, niveau de l'épingle voisine, fiche ouverte
+    var pi = state.planIci, parts = key.split(':'), inst = m.installations[parts[0]][parseInt(parts[1], 10)];
+    inst.data._plan = { id: pi.planId, x: pi.x, y: pi.y };
+    if (pi.niveau && type.fields.some(function (f) { return f.key === 'niveau'; })) inst.data.niveau = pi.niveau;
+    state.planIci = null;
+    persistMissions();
+    openOverviewInstallation(parts[0], parseInt(parts[1], 10));
+    return;
+  }
   render();
 }
 

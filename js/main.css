@@ -1419,3 +1419,14 @@ h1, h2 { font-weight: 700; letter-spacing: 0; }
 .pl-ligne { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 6px 10px; border: 1px solid var(--border-subtle); border-radius: 10px; }
 .pl-ligne input { width: 22px; height: 22px; flex: 0 0 22px; }
 .pl-texte pre { white-space: pre-wrap; font-size: 12px; max-height: 220px; overflow: auto; background: #f4f6f8; padding: 8px; border-radius: 8px; margin: 6px 0 0; }
+
+/* v2.54 : nouvelle installation depuis le plan, placer dans la foulée, dimensions, un autre pareil */
+.plan-ici { position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; font-size: 22px; line-height: 34px; text-align: center; box-shadow: 0 0 0 4px rgba(0,130,222,.25); pointer-events: none; }
+.plan-ici-panneau { margin-top: 10px; }
+.plan-ici-panneau .creation-rapide { margin-top: 8px; }
+.gs-chip-propose { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+.gs-chip-propose svg { stroke: #fff; }
+.rd-bloc { margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+.rd-bloc .phrases-toggle { margin: 0; }
+.rd-autre { font-size: 13px; min-height: 40px; }
+.autre-pareil { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 8px; min-height: 44px; }

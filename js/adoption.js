@@ -4,10 +4,16 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.53';
+var APP_VERSION = '2.54';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.54', date: '13/12/2026', items: [
+    'Plan du site : touchez un endroit vide pour créer une installation à cet endroit. Elle est déjà épinglée, et sa fiche s’ouvre avec le bâtiment de l’épingle voisine.',
+    'Nouvelle installation : « Placer sur le plan maintenant » en haut de la fiche. Un toucher sur le plan, et retour seul à la fiche.',
+    '« Reprendre les dimensions de… » en tête d’une partie : gaine, côtés, surface, volume, nombre de WC, lavabos, douches, pris sur une autre installation du même type (jamais une mesure).',
+    'En bas de chaque fiche : « Terminé, un autre comme celui-ci ». Même configuration, numéro suivant (Bureau 101 → 102), sans mesure.'
+  ] },
   { version: '2.53', date: '13/12/2026', items: [
     '« Lire la plaque » sous la photo de la plaque signalétique : débit nominal, facteur K et marque sont lus sur la tablette, sans réseau, et proposés à reprendre dans la fiche.'
   ] },

@@ -310,6 +310,7 @@ function renderFichePage(m, t, inst) {
       if (typeof conditionsMesureHtml === 'function') h += conditionsMesureHtml(t.id, steps, i, inst);
       if (typeof ouMesurerHtml === 'function') h += ouMesurerHtml(t.id, steps, i, inst);
       if (typeof repriseVoisineHtml === 'function') h += repriseVoisineHtml(t.id, steps, i, inst);
+      if (typeof rdEtapeHtml === 'function') h += rdEtapeHtml(t.id, steps, i, inst); // dimensions d'une autre installation (js/reprise-dimensions.js)
       h += fpgCorpsHtml(t, i, inst) + '</div>';
     }
     h += '</section>';
@@ -330,6 +331,7 @@ function renderSanitairesPage(m, t, inst) {
   h += installationNomHtml(t, inst);
   if (typeof noteInstallationBandeauHtml === 'function') h += noteInstallationBandeauHtml(inst);
   if (typeof ncBandeauHtml === 'function') h += ncBandeauHtml('sanitaires', inst) + relectureBandeauHtml(inst);
+  if (typeof rdHtml === 'function') h += rdHtml('sanitaires', rdChamps('sanitaires'), inst); // nombre de WC, lavabos, douches d'un autre bloc
   var corps = [renderSanStep1(inst), renderSanStep2(inst),
     renderSanStep3(inst), renderSanStep4(inst)];
   SANITAIRES_STEP_LABELS.forEach(function (titre, i) {

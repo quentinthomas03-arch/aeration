@@ -133,7 +133,9 @@ function installationNomHtml(t, inst) {
 function addInstallation(typeId) {
   var m = getCurrentMission();
   if (!m.installations[typeId]) m.installations[typeId] = [];
-  m.installations[typeId].push({ id: generateId(), data: {} });
+  var nouvelle = { id: generateId(), data: {} };
+  m.installations[typeId].push(nouvelle);
+  state.placerProposer = nouvelle.id; // « Placer sur le plan maintenant » mis en avant (js/grands-sites.js), s'il y a un plan
   persistMissions();
   state.retourVue = state.view === 'type-list' ? 'type-list' : 'mission-detail';
   state.currentTypeId = typeId;
@@ -209,7 +211,7 @@ function duplicateButtonHtml(typeId, idx) {
 // champ texte "distinctif" qu'utilise déjà l'écran de vue d'ensemble (overviewRowTitle) — insérée
 // juste après la source et ouverte immédiatement pour que le technicien édite ce nom sans avoir à le
 // chercher.
-function duplicateInstallation(typeId, idx) {
+function duplicateInstallation(typeId, idx, numeroter) {
   var m = getCurrentMission();
   var t = getInstallationType(typeId);
   var list = m && m.installations[typeId];
@@ -224,10 +226,13 @@ function duplicateInstallation(typeId, idx) {
   }).filter(Boolean)[0] || t.fields.find(function (f) { return f.type === 'text' && f.key !== 'batiment' && f.key !== 'niveau'; });
   if (nameField) {
     var base = data[nameField.key] || '';
-    data[nameField.key] = (base ? base + ' ' : '') + '(copie)';
+    // « Un autre comme celui-ci » (v2.54) : numéro suivant (Bureau 101 → Bureau 102) quand le nom finit par un nombre
+    if (numeroter && /\d\s*$/.test(base) && typeof gsNomsSerie === 'function') data[nameField.key] = gsNomsSerie(base, 1)[0];
+    else data[nameField.key] = (base ? base + ' ' : '') + '(copie)';
   }
 
   var newInst = { id: generateId(), data: data };
+  if (numeroter) state.placerProposer = newInst.id;
   if (typeof applyCalculations === 'function') applyCalculations(typeId, newInst);
   list.splice(idx + 1, 0, newInst);
   persistMissions();

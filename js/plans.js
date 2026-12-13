@@ -208,7 +208,9 @@ function renderPlanView(m, items, visibles) {
     h += '<button type="button" class="plan-pin ' + p.it.status.cls + (sel ? ' selected' : '') + '" style="left:' + (p.x * 100).toFixed(2) + '%;top:' + (p.y * 100).toFixed(2) + '%;" ' +
       'title="' + escapeHtml(p.it.type.label + ' — ' + overviewRowTitle(p.it)) + '" onclick="event.stopPropagation();planPinClick(\'' + p.it.type.id + '\',' + p.it.idx + ',\'' + plan.id + '\');">' + p.n + '</button>';
   });
+  if (!placing) h += planIciMarqueHtml(plan); // « Nouvelle installation ici » (v2.54)
   h += '</div></div>' + (focusPin ? planPinBarHtml(focusPin) : '') + '</div>';
+  if (!placing) h += planIciPanneauHtml(m, plan);
 
   if (unique) return h;
   if (placing) {
@@ -531,12 +533,15 @@ function planInstFromKey(m, key) {
 function planStageClick(ev, planId) {
   var p = state.planPlacement;
   if (!p || p.planId !== planId || !p.key) {
-    if (state.planFocus) { state.planFocus = null; render(); }
+    if (state.planFocus || state.planIci) { state.planFocus = null; state.planIci = null; state.creationRapide = null; render(); return; }
+    // Hors placement, toucher un endroit vide du plan : créer une installation à cet endroit (v2.54)
+    if (!p && !(state._planPincementFin && Date.now() - state._planPincementFin < 400)) planIciDepuisToucher(ev, planId);
     return;
   }
   if (state._planPincementFin && Date.now() - state._planPincementFin < 400) return;
   var m = getCurrentMission(), inst = planInstFromKey(m, p.key);
   if (!inst) return;
+  var etaitPlacee = !!planDe(m, inst);
   var img = ev.currentTarget.querySelector('.plan-img');
   var r = (img || ev.currentTarget).getBoundingClientRect();
   var x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
@@ -549,6 +554,60 @@ function planStageClick(ev, planId) {
     p.key = suivante ? planCle(suivante) : '';
   }
   render();
+  // Placée depuis sa fiche pour la première fois (v2.54) : on y revient seul, l'épingle à peine vue ;
+  // un déplacement reste sur le plan (on peut retoucher pour corriger)
+  if (p.unique && !etaitPlacee && p.retour && p.retour.view === 'installation-form') {
+    setTimeout(function () { if (state.planPlacement === p) planFinPlacement(); }, 500);
+  }
+}
+
+// ————————————————————————————————————————————
+// Nouvelle installation ici (v2.54, idée de Quentin du 2026-12-13) : hors placement, toucher un endroit
+// vide du plan pose un repère « + » et ouvre le petit formulaire de création (type, nom, bâtiment). Le
+// bâtiment et le niveau sont pris sur l'épingle la plus proche. Créée, l'installation est déjà épinglée
+// à cet endroit et sa fiche s'ouvre. Sans plan dans la mission, rien de tout cela n'apparaît.
+// ————————————————————————————————————————————
+
+function planIciDepuisToucher(ev, planId) {
+  var img = ev.currentTarget.querySelector('.plan-img');
+  var r = (img || ev.currentTarget).getBoundingClientRect();
+  var x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+  if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return;
+  var m = getCurrentMission(), proche = planEpingleProche(m, planId, x, y);
+  state.planIci = { planId: planId, x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000,
+    bat: proche ? String(proche.it.inst.data.batiment || '') : '', niveau: proche ? String(proche.it.inst.data.niveau || '') : '' };
+  state.creationRapide = 'plan-ici';
+  if (proche) { state.creationBat = state.planIci.bat; if (!state.creationType) state.creationType = proche.it.type.id; }
+  render();
+  var el = document.getElementById('plan-ici-panneau');
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+}
+
+function planEpingleProche(m, planId, x, y) {
+  var meilleur = null, dmin = Infinity;
+  planPlacedItems(m, planId).forEach(function (p) {
+    if (!String(p.it.inst.data.batiment || '').trim()) return; // une épingle sans bâtiment ne renseigne rien
+    var d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+    if (d < dmin) { dmin = d; meilleur = p; }
+  });
+  return meilleur;
+}
+
+function planIciActif(plan) {
+  var pi = state.planIci;
+  if (!pi || state.creationRapide !== 'plan-ici') return null;
+  return pi.planId === plan.id ? pi : null;
+}
+
+function planIciMarqueHtml(plan) {
+  var pi = planIciActif(plan);
+  return pi ? '<span class="plan-ici" style="left:' + (pi.x * 100).toFixed(2) + '%;top:' + (pi.y * 100).toFixed(2) + '%;">+</span>' : '';
+}
+
+function planIciPanneauHtml(m, plan) {
+  if (!planIciActif(plan) || typeof creationRapideHtml !== 'function') return '';
+  var types = INSTALLATION_TYPES.filter(function (t) { return t.implemented !== false; }).map(function (t) { return t.id; });
+  return '<div class="card plan-ici-panneau" id="plan-ici-panneau"><b>Nouvelle installation à l’endroit touché</b>' + creationRapideHtml(m, 'plan-ici', types) + '</div>';
 }
 
 function planPinClick(typeId, idx, planId) {

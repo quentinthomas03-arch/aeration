@@ -115,7 +115,10 @@ function gsLigneFicheHtml(t, inst) {
   if (state.ficheMenu !== t.id + ':' + idx) {
     // Sur un site avec des plans : où est l'installation, ou le bouton pour la placer (2026-10-30)
     var chipPlan = plan ? '<button type="button" class="gs-chip" onclick="gsVoirSurPlan(' + cible + ');" title="Voir sur le plan">' + PLAN_ICON + ' ' + escapeHtml(plan.nom) + '</button>'
-      : plans.length ? '<button type="button" class="gs-chip" onclick="planPlacerDepuis(' + cible + ');">' + PLAN_PLACER_ICON + ' Placer sur le plan</button>' : '';
+      : plans.length ? (state.placerProposer === inst.id
+        // Installation qu'on vient de créer (v2.54) : un toucher ici, un toucher sur le plan, retour à la fiche
+        ? '<button type="button" class="gs-chip gs-chip-propose" onclick="planPlacerDepuis(' + cible + ');">' + PLAN_PLACER_ICON + ' Placer sur le plan maintenant</button>'
+        : '<button type="button" class="gs-chip" onclick="planPlacerDepuis(' + cible + ');">' + PLAN_PLACER_ICON + ' Placer sur le plan</button>') : '';
     var chipRevoir = revoir ? '<button type="button" class="gs-chip actif" onclick="gsBasculerRevoir(\'' + t.id + '\');" title="Retirer la marque">' + GS_REVOIR_ICON + ' À revoir ✕</button>' : '';
     return chipPlan || chipRevoir ? '<div class="gs-fiche-actions">' + chipRevoir + chipPlan + '</div>' : '';
   }
