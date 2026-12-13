@@ -131,7 +131,7 @@ function renderSaisieTableau() {
   var faits = lignes.filter(function (x) { return installationStatus(t, x.inst).state === 'done'; }).length;
   h += '<div class="card"><h1>' + getIcon(t.icon) + ' ' + escapeHtml(t.label) + '</h1><p class="subtitle">' + (tb.bat ? escapeHtml(tb.bat) + (tb.niveau ? ', niveau ' + escapeHtml(tb.niveau) : '') + ' · ' : '') +
     lignes.length + ' ligne(s), ' + faits + ' terminée(s). Saisissez à la suite ; touchez › pour la fiche complète (photos, bouches, double flux…).</p></div>';
-  h += '<div class="tb-scroll"><table class="tb-table"><thead><tr>' + cols.map(function (c, i) { return '<th' + (i === 0 ? ' class="tb-col1"' : '') + '>' + escapeHtml(c.l) + '</th>'; }).join('') +
+  h += '<div class="tb-scroll"><table class="tb-table"><thead><tr>' + cols.map(function (c, i) { return '<th' + (i === 0 ? ' class="tb-col1"' : '') + '>' + escapeHtml(c.l) + (i && typeof sgRecopierBtnHtml === 'function' ? sgRecopierBtnHtml(c.k, c.l) : '') + '</th>'; }).join('') +
     '<th>Avis</th><th></th></tr></thead><tbody>';
   lignes.forEach(function (x) {
     h += '<tr>' + cols.map(function (c, i) { return tbCelluleHtml(t, x, c).replace('<td', i === 0 ? '<td class="tb-col1"' : '<td'); }).join('') +

@@ -4,10 +4,16 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.54';
+var APP_VERSION = '2.55';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.55', date: '13/12/2026', items: [
+    'Sous une dimension vide (diamètre, côtés, volume, nombre de bouches…), les valeurs déjà tapées dans la mission s’affichent : un toucher suffit.',
+    '« Modifier plusieurs installations à la fois » dans la vue d’ensemble : cochez-les, choisissez une case (ventilation, niveau, type de local…), elle s’écrit dans toutes celles où elle est vide.',
+    'Fiche CTA, locaux alimentés : « Bureau 101 à 112 » crée les 12 locaux d’un coup, déjà cochés comme alimentés.',
+    'Tableau : la flèche ↓ d’une colonne recopie chaque valeur dans les cases vides en dessous (jamais un débit).'
+  ] },
   { version: '2.54', date: '13/12/2026', items: [
     'Plan du site : touchez un endroit vide pour créer une installation à cet endroit. Elle est déjà épinglée, et sa fiche s’ouvre avec le bâtiment de l’épingle voisine.',
     'Nouvelle installation : « Placer sur le plan maintenant » en haut de la fiche. Un toucher sur le plan, et retour seul à la fiche.',

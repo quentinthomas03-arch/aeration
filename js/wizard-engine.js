@@ -76,6 +76,7 @@ function gwBigNumber(typeId, f, inst) {
   var champ = '<input type="text" inputmode="decimal" class="input-big state-' + st + '" value="' + escapeHtml(val) +
     '" onchange="gwField(\'' + typeId + '\',\'' + f.key + '\',this.value);">';
   if (typeof ficheEstEntier === 'function' && ficheEstEntier(f)) champ = ficheStepper(typeId, f, champ); // − / + (js/fiche-plus.js)
+  if (typeof sgPastillesHtml === 'function') champ += sgPastillesHtml(typeId, f, inst); // valeurs déjà saisies (js/saisie-groupee.js)
   return '<div class="field-big">' + fieldLabelWithTag(f, st) + champ + gwSansReferenceHtml(typeId, f, val) + fieldHint(st) +
     plausibilityHintHtml(typeId, f, val) + gwN1Hint(typeId, f.key, inst) +
     (typeof fieldAssistHtml === 'function' ? fieldAssistHtml(typeId, f, inst) : '') +

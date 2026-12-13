@@ -373,6 +373,7 @@ function renderOverviewRow(it, mode) {
   var kicker = mode === 'sous' ? '' : mode === 'batiment' ? '<div class="overview-row-kicker">' + escapeHtml(it.type.label) + '</div>'
     : (lieu ? '<div class="overview-row-kicker">' + escapeHtml(lieu) + '</div>' : '');
   if (it.inst.data && it.inst.data._aRevoir) kicker += '<div class="overview-row-revoir">' + GS_REVOIR_ICON + ' À revoir</div>';
+  if (state.sgActif && typeof sgRowHtml === 'function') return sgRowHtml(it, kicker, title); // cocher pour modifier plusieurs (js/saisie-groupee.js)
   // Sur un site avec des plans : repère de l'installation placée, ou bouton pour la placer
   var rep = _overviewPlanIndex && _overviewPlanIndex[it.type.id + ':' + it.idx];
   return '<div class="overview-row ' + it.status.cls + '" onclick="openOverviewInstallation(\'' + it.type.id + '\',' + it.idx + ');">' +
@@ -455,6 +456,7 @@ function renderOverviewGroup(g, mode, focus) {
   h += '<span class="overview-group-icon">' + icon + '</span>';
   h += '<span class="overview-group-title">' + escapeHtml(g.label) + '</span>';
   h += '<span class="overview-group-count">' + agg.done + '/' + agg.total + '</span>';
+  if (state.sgActif && typeof sgGroupeCocherHtml === 'function') h += sgGroupeCocherHtml(g.items, g.key);
   if (mode === 'type' && agg.total > 1 && typeof tbTypePossible === 'function' && tbTypePossible(g.key)) {
     h += '<span class="overview-group-manage" onclick="event.stopPropagation();ouvrirTableau(\'' + g.key + '\');">Tableau</span>';
   }
@@ -471,7 +473,7 @@ function renderOverviewGroup(g, mode, focus) {
     if ((sous.length > 1 && g.items.length > OVERVIEW_SOUS_GROUPE_MIN) || (sous[0] && sous[0].niveau && sous.length > 1)) {
       sous.forEach(function (s) {
         var key = g.key + '|' + s.key, a = aggregateStatus(s.items);
-        var ouvert = overviewGroupOuvert(key, focus || s.items.length <= OVERVIEW_SOUS_GROUPE_OUVERT);
+        var ouvert = overviewGroupOuvert(key, focus || state.sgActif || s.items.length <= OVERVIEW_SOUS_GROUPE_OUVERT); // en cochant : tout visible
         h += '<div class="overview-sub-header" onclick="toggleOverviewGroup(\'' + escapeHtml(jsSafeStr(key)) + '\',' + ouvert + ');">' +
           '<span class="status-dot ' + a.cls + '"></span><span class="overview-group-icon">' + getIcon(s.icon) + '</span>' +
           '<span class="overview-group-title">' + escapeHtml(s.label) + '</span>' +
@@ -529,7 +531,9 @@ function renderSiteOverview(m) {
       '<p>Aucune installation' + (f ? ' « ' + escapeHtml(f.label) + ' »' : '') + (search.trim() ? ' ne correspond à « ' + escapeHtml(search) + ' »' : '') + '.</p>' +
       (f ? '<button type="button" class="btn btn-gray btn-small" onclick="setOverviewFiltre(\'' + f.k + '\');">Tout afficher</button>' : '') + '</div>';
   }
+  if (typeof sgLienHtml === 'function' && !state.sgActif) h += sgLienHtml(); // modifier plusieurs installations (js/saisie-groupee.js)
   groups.forEach(function (g) { h += renderOverviewGroup(g, mode, focus); });
+  if (state.sgActif && typeof sgPanneauHtml === 'function') h += sgPanneauHtml(m);
   return h;
 }
 

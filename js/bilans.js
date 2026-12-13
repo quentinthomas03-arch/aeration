@@ -73,9 +73,10 @@ function bilanCtaCarteHtml(typeId, inst) {
   var r = bilanCta(m, it);
   if (r) h += '<p class="bilan-cta-texte">' + escapeHtml(bilanCtaTexte(r)) + '</p>';
   else h += '<p class="subtitle">Cochez les locaux alimentés par cette CTA : l’appli compare son air neuf au besoin réglementaire cumulé de ces locaux.</p>';
-  if (!candidats.length) return h + '<p class="subtitle">Aucun bureau, ERP ou local spécifique dans la mission.</p></div>';
+  var creer = typeof sgCreerLocauxHtml === 'function' ? sgCreerLocauxHtml(inst) : ''; // « Bureau 101 à 112 » (js/saisie-groupee.js)
+  if (!candidats.length) return h + '<p class="subtitle">Aucun bureau, ERP ou local spécifique dans la mission.</p>' + creer + '</div>';
   if (!ouvert) {
-    return h + '<button type="button" class="btn btn-gray btn-small" onclick="state.bilanCtaOuvert=' + JSON.stringify(inst.id).replace(/"/g, '&quot;') + ';render();">' + ICONS.list + ' Locaux alimentés (' + ids.length + ')</button></div>';
+    return h + '<button type="button" class="btn btn-gray btn-small" onclick="state.bilanCtaOuvert=' + JSON.stringify(inst.id).replace(/"/g, '&quot;') + ';render();">' + ICONS.list + ' Locaux alimentés (' + ids.length + ')</button>' + creer + '</div>';
   }
   h += '<div class="bilan-cta-liste">';
   candidats.forEach(function (x) {
@@ -83,7 +84,7 @@ function bilanCtaCarteHtml(typeId, inst) {
     h += '<label class="doc-check"><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="bilanCtaCocher(\'' + x.type.id + '\',' + x.idx + ',this.checked);"> ' +
       escapeHtml(x.type.label.replace(/\s*\(.*\)\s*$/, '') + ' — ' + overviewRowTitle(x) + (x.inst.data.batiment ? ' (' + x.inst.data.batiment + ')' : '')) + '</label>';
   });
-  h += '</div><button type="button" class="btn btn-primary btn-small" style="margin-top:8px;" onclick="state.bilanCtaOuvert=null;render();">' + ICONS.check + ' Terminé</button>';
+  h += '</div>' + creer + '<button type="button" class="btn btn-primary btn-small" style="margin-top:8px;" onclick="state.bilanCtaOuvert=null;render();">' + ICONS.check + ' Terminé</button>';
   return h + '</div>';
 }
 
