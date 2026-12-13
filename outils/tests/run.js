@@ -3007,6 +3007,41 @@ test('sérénité v2.59 : valeur inhabituelle, corbeille, batterie, mes vérific
   ctx.mesVerifsEnregistrer('');
 });
 
+test('terrain fiable v2.60 : profil repris, mémoire des fiches, photos orphelines', ctx => {
+  // Profil repris tout seul
+  ctx.localStorage.setItem('aeration_profil_technicien_v1', JSON.stringify({ nom: 'Jean Test', tel: '0102', mail: 'a@b.fr', agence: 'Agence X', adresse: '1 rue', codePostal: '67000', ville: 'Strasbourg' }));
+  const vide = ctx.createEmptyMission();
+  assert(ctx.getProfilTechnicien() && ctx.getProfilTechnicien().nom === 'Jean Test', 'profil lu');
+  {
+    assert(ctx.profilAppliquer(vide), 'profil appliqué');
+    eq(vide.donneesInternes.auteurRapport, 'Jean Test', 'auteur');
+    eq(vide.controleur, 'Jean Test', 'contrôleur');
+    eq(vide.intervenantSite.agenceAuteur, 'Agence X', 'agence');
+    const demo = loadDemo(ctx);
+    demo.intervenantSite.agenceAuteur = 'Agence de l’an dernier';
+    const n1 = ctx.createMissionFromPreviousSite(demo);
+    eq(n1.donneesInternes.auteurRapport, 'Jean Test', 'N-1 : auteur = technicien du jour');
+    eq(n1.intervenantSite.agenceAuteur, 'Agence X', 'N-1 : agence du profil');
+  }
+  ctx.localStorage.removeItem('aeration_profil_technicien_v1');
+  assert(!ctx.profilAppliquer(ctx.createEmptyMission()), 'sans profil : rien');
+  // Mémoire des fiches : seules les missions terminées et copiées sont proposées
+  const m = loadDemo(ctx);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = null; ctx.state.view = 'home';
+  ctx.overviewOrderedItems(m).forEach(it => { it.inst.data._nonControle = { motif: 'test' }; });
+  eq(ctx.missionProgress(m).status, 'terminee', 'mission terminée');
+  m._sauvegarde = 0;
+  eq(ctx.stockFichesMissionsLiberables().length, 0, 'sans copie : pas proposée');
+  m._sauvegarde = Date.now() + 1000;
+  eq(ctx.stockFichesMissionsLiberables().length, 1, 'terminée et copiée : proposée');
+  assert(ctx.stockFichesCapacite() >= 2600000, 'capacité');
+  // Photos orphelines : seul un identifiant absent de toute la mémoire est retiré
+  const texte = JSON.stringify([{ data: { photo: [{ id: 'ph_1' }], _plaque: 'ph_2' } }]);
+  eq(ctx.photosOrphelines(['ph_1', 'ph_2', 'ph_3'], texte), ['ph_3'], 'orpheline repérée');
+  eq(ctx.photosOrphelines(['ph_1'], texte), [], 'photo utilisée gardée');
+  ctx.state.missions = [];
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
