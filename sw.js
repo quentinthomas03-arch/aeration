@@ -4,7 +4,7 @@
 // des correctifs export-pdf.js n'étaient pas pris en compte malgré un rechargement normal de la
 // page, car fetch() sans option "cache" consulte le cache HTTP heuristique du navigateur avant même
 // d'atteindre ce fetch handler "network-first" — un simple F5 ne suffisait pas).
-const CACHE_NAME = 'aeration-v2.53';
+const CACHE_NAME = 'aeration-v2.54';
 const urlsToCache = [
   './',
   './index.html',
@@ -89,6 +89,7 @@ const urlsToCache = [
   './js/photo-qualite.js',
   './js/mes-textes.js',
   './js/plaque-lecture.js',
+  './js/reprise-dimensions.js',
   './js/calculette.js',
   './js/mesures.js',
   './js/import-liste.js',
