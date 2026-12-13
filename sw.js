@@ -4,7 +4,7 @@
 // des correctifs export-pdf.js n'étaient pas pris en compte malgré un rechargement normal de la
 // page, car fetch() sans option "cache" consulte le cache HTTP heuristique du navigateur avant même
 // d'atteindre ce fetch handler "network-first" — un simple F5 ne suffisait pas).
-const CACHE_NAME = 'aeration-v2.52';
+const CACHE_NAME = 'aeration-v2.53';
 const urlsToCache = [
   './',
   './index.html',
@@ -88,6 +88,7 @@ const urlsToCache = [
   './js/apercu-page.js',
   './js/photo-qualite.js',
   './js/mes-textes.js',
+  './js/plaque-lecture.js',
   './js/calculette.js',
   './js/mesures.js',
   './js/import-liste.js',
@@ -109,6 +110,11 @@ const urlsToCache = [
   './js/constat.js',
   './js/pdf.min.js',
   './js/pdf.worker.min.js',
+  // Lecture de la plaque (js/plaque-lecture.js) : chargés au premier usage, gardés hors ligne
+  './js/ocr/tesseract.min.js',
+  './js/ocr/worker.min.js',
+  './js/ocr/tesseract-core-simd-lstm.wasm.js',
+  './js/ocr/fra.traineddata',
   './js/app.js',
   './js/main.css'
 ];
