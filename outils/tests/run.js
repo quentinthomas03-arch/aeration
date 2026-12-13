@@ -2970,6 +2970,43 @@ test('confort v2.58 : fiche terminée protégée, ce qui manque, avancement, ape
   assert(/Ouvrir la fiche/.test(ctx.apercuHtml('bureaux', 0)), 'aperçu');
 });
 
+test('sérénité v2.59 : valeur inhabituelle, corbeille, batterie, mes vérifications', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions.push(m); ctx.state.currentMissionId = m.id;
+  const b = m.installations.bureaux;
+  assert(b.length >= 5, 'assez de bureaux dans la démo');
+  b.forEach((x, i) => { x.data.volume = String(50 + i * 5); });
+  eq(ctx.valeursInhabituelles(m, 'bureaux', 0).filter(x => x.key === 'volume').length, 0, 'valeur normale non signalée');
+  b[0].data.volume = '900';
+  const r = ctx.valeursInhabituelles(m, 'bureaux', 0).filter(x => x.key === 'volume');
+  eq(r.length, 1, 'faute de frappe signalée');
+  assert(r[0].mediane > 50 && r[0].mediane < 100, 'valeur habituelle');
+  b[0].data.volume = '9';
+  eq(ctx.valeursInhabituelles(m, 'bureaux', 0).filter(x => x.key === 'volume').length, 1, 'trop petit signalé');
+  // Corbeille
+  ctx.confirm = () => true; ctx.render = () => {};
+  ctx.corbeilleSupprimerMission(m.id);
+  assert(!ctx.state.missions.some(x => x.id === m.id), 'mission retirée');
+  assert(/Supprimées récemment \(1\)/.test(ctx.corbeilleHtml()), 'dans la corbeille');
+  ctx.corbeilleRestaurer(m.id);
+  assert(ctx.state.missions.some(x => x.id === m.id), 'mission restaurée');
+  eq(ctx.corbeilleHtml(), '', 'corbeille vide');
+  // Batterie
+  m._sauvegarde = 0; b[0].data._mod = Date.now();
+  assert(ctx.batterieMissionAProteger(0.1, false, m) === m, 'batterie faible : copie proposée');
+  assert(ctx.batterieMissionAProteger(0.1, true, m) === null, 'en charge : rien');
+  assert(ctx.batterieMissionAProteger(0.5, false, m) === null, 'batterie correcte : rien');
+  m._sauvegarde = Date.now() + 1000;
+  assert(ctx.batterieMissionAProteger(0.1, false, m) === null, 'copie à jour : rien');
+  // Mes vérifications
+  ctx.mesVerifsEnregistrer('Rendre le badge\n\nRefermer les faux plafonds');
+  eq(ctx.mesVerifs(), ['Rendre le badge', 'Refermer les faux plafonds'], 'liste perso');
+  ctx.state.currentMissionId = m.id;
+  ctx.mesVerifsCocher(0, true);
+  assert(/1 \/ 2/.test(ctx.mesVerifsMissionHtml(m)), 'cochée pour la mission');
+  ctx.mesVerifsEnregistrer('');
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
