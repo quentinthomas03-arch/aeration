@@ -2846,6 +2846,45 @@ test('saisie v2.54 : dimensions reprises, un autre comme celui-ci', ctx => {
   return 'ok';
 });
 
+test('saisie groupée v2.55 : pastilles, plusieurs fiches, locaux de CTA, recopier vers le bas', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions.push(m); ctx.state.currentMissionId = m.id;
+  const b = m.installations.bureaux;
+  // 1. Valeurs déjà saisies, les plus fréquentes d'abord, jamais celle de la fiche ouverte
+  b[0].data.volume = '45'; b[1].data.volume = '60'; b[2].data.volume = '60'; b[3].data.volume = '';
+  eq(ctx.sgValeursConnues(m, 'bureaux', 'volume', b[3]).slice(0, 2), ['60', '45'], 'ordre des pastilles');
+  assert(/gs-chip/.test(ctx.sgPastillesHtml('bureaux', { key: 'volume' }, b[3])), 'pastilles absentes');
+  eq(ctx.sgPastillesHtml('bureaux', { key: 'debit_extraction' }, b[3]), '', 'pastille sur un débit');
+  // 2. Plusieurs fiches : cases de configuration seulement, cases vides seulement
+  const champs = ctx.sgChampsConfig('bureaux').map(f => f.key);
+  assert(champs.indexOf('type_ventilation') !== -1 && champs.indexOf('niveau') !== -1, 'ventilation / niveau absents');
+  assert(!champs.some(k => /debit|avis|reference_local|date/.test(k)), 'mesure ou nom proposé : ' + champs.join(','));
+  b[0].data.type_ventilation = ''; b[1].data.type_ventilation = 'Naturelle';
+  ctx.state.sgActif = true; ctx.state.sgSel = {}; ctx.state.sgSel[b[0].id] = true; ctx.state.sgSel[b[1].id] = true;
+  ctx.state.sgChamp = 'niveau'; b[0].data.niveau = ''; b[1].data.niveau = 'R+3';
+  eq(ctx.sgAppliquer('R+1'), 1, 'une seule case vide');
+  eq([b[0].data.niveau, b[1].data.niveau], ['R+1', 'R+3'], 'valeur saisie gardée');
+  // 3. Locaux de CTA
+  eq(ctx.sgNomsPlage('Bureau 101 à 103'), ['Bureau 101', 'Bureau 102', 'Bureau 103'], 'plage');
+  eq(ctx.sgNomsPlage('Salle 08-10'), ['Salle 08', 'Salle 09', 'Salle 10'], 'zéros gardés');
+  eq(ctx.sgNomsPlage('Accueil, Salle A'), ['Accueil', 'Salle A'], 'liste');
+  eq(ctx.sgNomsPlage('B 1 à 500'), null, 'plus de 100');
+  ctx.state.currentTypeId = 'cta'; ctx.state.currentInstIndex = 0;
+  const cta = m.installations.cta[0]; cta.data._alimente = [];
+  const n = b.length;
+  eq(ctx.sgCreerLocaux('bureaux', ['Bureau 301', 'Bureau 302'], 'Bât. C', 'R+3'), 2, 'locaux créés');
+  const nouv = m.installations.bureaux.slice(n);
+  eq(nouv.map(x => [x.data.batiment, x.data.niveau]), [['Bât. C', 'R+3'], ['Bât. C', 'R+3']], 'bâtiment et niveau');
+  eq(cta.data._alimente, nouv.map(x => x.id), 'cochés sur la CTA');
+  // 4. Recopier vers le bas : volume oui, débit non
+  assert(ctx.sgColonneRecopiable('volume') && !ctx.sgColonneRecopiable('debit_total_mesure') && !ctx.sgColonneRecopiable('reference_local'), 'colonnes');
+  ctx.state.tableau = { typeId: 'bureaux', bat: 'Bât. C', niveau: null };
+  nouv[0].data.volume = '30'; delete nouv[1].data.volume;
+  eq(ctx.sgRecopierBas('volume'), 1, 'case remplie');
+  eq(nouv[1].data.volume, '30', 'valeur recopiée');
+  return 'ok';
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
