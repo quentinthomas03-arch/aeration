@@ -2804,6 +2804,14 @@ test('terrain v2.52 : ordre de balayage, photo de l’accès, schémas pré-trac
   return 'ok';
 });
 
+test('plaque v2.53 : débit nominal, facteur K et marque lus dans le texte', ctx => {
+  eq(ctx.plaqueAnalyser('SYSTEMAIR\nDébit max : 4 200 m3/h\nFacteur K = 63,5'), { nominal: '4200', k: '63,5', marque: 'Systemair' }, 'plaque française');
+  eq(ctx.plaqueAnalyser('ebm-papst\nqV max 1150 US\nk-Faktor: 93'), { nominal: '4140', k: '93', marque: 'ebm-papst' }, 'l/s mal lu, converti');
+  eq(ctx.plaqueAnalyser('Q = 1.250 m³/h  K: 0,5'), { nominal: '1250', k: '0,5', marque: '' }, 'milliers et m³');
+  eq(ctx.plaqueAnalyser('230 V 50 Hz 1,2 kW IP54'), { nominal: '', k: '', marque: '' }, 'rien d’inventé');
+  return 'ok';
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
