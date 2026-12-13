@@ -259,6 +259,7 @@ function renderVerificationDepart() {
     statTile(aCompleter.length, 'À compléter', aCompleter.length ? 'status-warn' : 'status-muted') +
     statTile(avecEcart.length, 'À revérifier', avecEcart.length ? 'status-bad' : 'status-muted') +
     '</div>';
+  if (typeof mesVerifsMissionHtml === 'function') h += mesVerifsMissionHtml(m); // ma liste personnelle (js/serenite.js)
 
   if (v.missionIssues.length) {
     h += '<div class="card verif-card"><div class="section-title">Mission</div>';

@@ -4,10 +4,18 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.58';
+var APP_VERSION = '2.59';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.59', date: '13/12/2026', items: [
+    'Mode gaucher (bouton sur l’accueil) : « Terminé », les touches d’action du pavé et « Fiche suivante » de l’appareil photo passent à gauche.',
+    'Astuces des gestes : la première fois, une bulle montre le geste caché de l’écran (glisser une ligne, changer de fiche, photos), puis ne revient plus.',
+    'Valeur inhabituelle pour ce site : une mesure cinq fois plus grande ou plus petite que celle des autres fiches du même type est soulignée « à vérifier » (faute de frappe, unité).',
+    'Missions supprimées récupérables 30 jours, photos comprises : « Supprimées récemment », en bas de l’accueil.',
+    'Batterie faible (15 %) avec une mission modifiée : l’appli propose d’en faire une copie avant que la tablette s’éteigne.',
+    'Mes vérifications avant de quitter le site (Mon profil) : votre liste, à cocher dans « Vérifier avant de partir » de chaque mission, hors rapport.'
+  ] },
   { version: '2.58', date: '13/12/2026', items: [
     'Appui long sur une ligne de la liste : aperçu de la fiche (ce qui est saisi, avis, photo) sans l’ouvrir.',
     'Photos : glissez d’une photo à l’autre, pincez ou touchez deux fois pour zoomer, glissez vers le bas pour fermer, « Partager » pour l’envoyer (Teams, mail…).',

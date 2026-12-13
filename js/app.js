@@ -113,6 +113,7 @@ function render() {
   if (typeof paveApresRendu === 'function') paveApresRendu(); // pavé numérique (js/pave.js)
   if (typeof premiumApresRendu === 'function') premiumApresRendu(); // coche animée, glissement, raccourci (js/premium.js)
   if (typeof confortApresRendu === 'function') confortApresRendu(); // menus par le bas, fiche protégée, ce qui manque (js/confort.js)
+  if (typeof sereniteApresRendu === 'function') sereniteApresRendu(); // gaucher, astuces, valeur inhabituelle (js/serenite.js)
   if (typeof jrnVoir === 'function') { // historique des modifications (js/journal.js) : valeurs de départ
     var jm = typeof getCurrentMission === 'function' ? getCurrentMission() : null;
     if (jm && state.view === 'installation-form') jrnVoir(jm.installations[state.currentTypeId] && jm.installations[state.currentTypeId][state.currentInstIndex]);

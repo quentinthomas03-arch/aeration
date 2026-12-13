@@ -80,6 +80,7 @@ function renderProfilTechnicien() {
   // indépendamment du bouton "Enregistrer" ci-dessous qui ne concerne que les champs d'identité.
   h += renderAppareilsProfil();
   if (typeof visaProfilHtml === 'function') h += visaProfilHtml(); // visa du technicien (js/finitions.js)
+  if (typeof mesVerifsProfilHtml === 'function') h += mesVerifsProfilHtml(); // mes vérifications avant de quitter le site (js/serenite.js)
 
   h += '<button class="btn btn-primary" onclick="enregistrerProfil();">' + ICONS.check + ' Enregistrer</button>';
   return h;

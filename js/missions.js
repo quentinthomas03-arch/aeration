@@ -27,6 +27,7 @@ function renderHome() {
   if (state.missions.length === 0) {
     h += '<div class="empty-state"><div class="empty-state-icon">' + ICONS.empty + '</div><p>Aucune mission pour l\u2019instant</p>' +
       '<button class="btn btn-gray" style="margin-top:12px;" onclick="loadDemoMission();">' + ICONS.play + ' D\u00e9couvrir avec une mission de d\u00e9monstration</button></div>';
+    if (typeof corbeilleHtml === 'function') h += corbeilleHtml(); // missions supprimées récupérables (js/serenite.js)
   } else {
     h += renderHomeMissions();
   }
@@ -42,6 +43,7 @@ function renderHome() {
   h += '<button type="button" class="home-tab-btn" onclick="cycleTheme();">' + THEME_ICON + '<span>' + themeLabel() + '</span></button>';
   h += '<button type="button" class="home-tab-btn" onclick="cycleTexte();">' + TEXTE_ICON + '<span>' + texteLabel() + '</span></button>'; // taille du texte (js/ergonomie.js)
   if (typeof cyclePave === 'function') h += '<button type="button" class="home-tab-btn" onclick="cyclePave();">' + PAVE_ICON + '<span>' + paveLabel() + '</span></button>'; // pavé numérique (js/pave.js)
+  if (typeof basculerGaucher === 'function') h += '<button type="button" class="home-tab-btn" onclick="basculerGaucher();" title="Boutons d’action à gauche ou à droite">' + MAIN_ICON + '<span>' + gaucherLabel() + '</span></button>'; // js/serenite.js
   h += '<button type="button" class="home-tab-btn" onclick="state.view=\'a-propos\';render();">' + APROPOS_ICON + '<span>À propos</span></button>';
   if (typeof isFsaSupported === 'function' && isFsaSupported()) {
     h += '<button type="button" class="home-tab-btn" onclick="chooseAutoBackupFolder();">' + ICONS.folder + '<span>Sauvegarde</span></button>';
@@ -161,6 +163,7 @@ function renderHomeMissions() {
     h += '<button class="agent-delete" aria-label="Supprimer" onclick="event.stopPropagation();deleteMission(' + m.id + ');">' + ICONS.trash + '</button>';
     h += '</div></div>';
   });
+  if (typeof corbeilleHtml === 'function') h += corbeilleHtml(); // missions supprimées récupérables (js/serenite.js)
   return h;
 }
 
