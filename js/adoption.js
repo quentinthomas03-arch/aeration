@@ -4,10 +4,18 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.57';
+var APP_VERSION = '2.58';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.58', date: '13/12/2026', items: [
+    'Appui long sur une ligne de la liste : aperçu de la fiche (ce qui est saisi, avis, photo) sans l’ouvrir.',
+    'Photos : glissez d’une photo à l’autre, pincez ou touchez deux fois pour zoomer, glissez vers le bas pour fermer, « Partager » pour l’envoyer (Teams, mail…).',
+    'Le menu ⋯ de la fiche et le « Plus » s’ouvrent par le bas de l’écran, à portée de pouce ; on les ferme en touchant à côté ou en glissant vers le bas.',
+    'Fiche terminée protégée : après « Terminé », toucher une case demande confirmation avant de la modifier.',
+    '« Seulement ce qui manque » en haut de la fiche : il ne reste que les cases à compléter.',
+    'Avancement : anneau sur chaque mission de l’accueil, et pastille sur l’icône de l’appli installée avec le nombre de fiches restantes.'
+  ] },
   { version: '2.57', date: '13/12/2026', items: [
     'Appareil photo dans l’appli (bouton à côté du +) : il reste ouvert, chaque photo se range aussitôt dans la fiche, lampe et zoom à deux doigts, « Fiche suivante › » sans quitter la prise de vue.',
     'Liste de la mission : glissez une ligne vers la gauche pour « À revoir », « Non contrôlée » ou « Dupliquer » ; vers la droite pour la placer sur le plan (si la mission a un plan).',

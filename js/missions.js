@@ -147,11 +147,13 @@ function renderHomeMissions() {
     var dateTxt = r.date ? new Date(r.date).toLocaleDateString('fr-FR') : '';
     var chip = { setup: ['À compléter', 'status-warn'], encours: ['En cours', 'status-warn'], terminee: ['Terminée', 'status-ok'], archivee: ['Archivée', 'status-muted'] }[p.status];
     h += '<div class="nav-item mission-card" onclick="state.currentMissionId=' + m.id + ';state.view=\'' + targetView + '\';render();">';
-    h += '<div class="nav-icon">' + ICONS.building + '</div>';
+    // Anneau d'avancement (v2.58, js/confort.js) à la place de l'icône et de la barre
+    var anneau = p.status !== 'setup' && typeof anneauHtml === 'function';
+    h += anneau ? anneauHtml(pct) : '<div class="nav-icon">' + ICONS.building + '</div>';
     h += '<div style="flex:1;min-width:0;"><div class="mission-card-title">' + escapeHtml(missionNom(m, 'Sans nom')) + '</div>';
     if (m.clientSite && missionNom(m) !== m.clientSite) h += '<div class="subtitle" style="font-weight:600;">' + escapeHtml(m.clientSite) + '</div>';
     h += '<div class="subtitle">' + (p.status === 'setup' ? 'Entrées à compléter' : p.done + '/' + p.total + ' installation(s) terminée(s)') + (dateTxt ? ' · ' + dateTxt : '') + '</div>';
-    if (p.status !== 'setup') h += '<div class="mission-progress"><span style="width:' + pct + '%;"></span></div>';
+    if (p.status !== 'setup' && !anneau) h += '<div class="mission-progress"><span style="width:' + pct + '%;"></span></div>';
     h += '<span class="appareil-badge ' + chip[1] + '" style="margin-top:6px;">' + chip[0] + '</span></div>';
     h += '<div class="mission-card-actions">';
     h += '<button class="mission-icon-btn" title="' + (m.archived ? 'Désarchiver' : 'Archiver') + '" aria-label="' + (m.archived ? 'Désarchiver' : 'Archiver') +

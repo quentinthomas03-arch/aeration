@@ -288,12 +288,14 @@ function renderFichePage(m, t, inst) {
   h += installationNomHtml(t, inst);
   if (typeof noteInstallationBandeauHtml === 'function') h += noteInstallationBandeauHtml(inst);
   if (typeof ncBandeauHtml === 'function') h += ncBandeauHtml(t.id, inst) + relectureBandeauHtml(inst);
+  if (typeof protBandeauHtml === 'function') h += protBandeauHtml(t.id, inst); // fiche terminée protégée (js/confort.js)
 
   h += fpgSommaireHtml(t, inst, etats, visibles);
 
   var toutes = visibles.every(function (i) { return p.ouvertes[i]; }), aucune = visibles.every(function (i) { return !p.ouvertes[i]; });
   h += '<div class="fpg-outils">' + (toutes ? '' : '<button type="button" class="fpg-lien" onclick="fpgToutDeplier(true);">Tout déplier</button>') +
-    (aucune ? '' : '<button type="button" class="fpg-lien" onclick="fpgToutDeplier(false);">Tout replier</button>') + '</div>';
+    (aucune ? '' : '<button type="button" class="fpg-lien" onclick="fpgToutDeplier(false);">Tout replier</button>') +
+    (typeof smBoutonHtml === 'function' ? smBoutonHtml(t, inst) : '') + '</div>'; // seulement ce qui manque (js/confort.js)
 
   visibles.forEach(function (i) {
     var e = etats[i], ouverte = !!p.ouvertes[i], cls = e.manque ? (e.remplis ? 'encours' : 'vide') : 'ok';
