@@ -4,7 +4,8 @@
 // des correctifs export-pdf.js n'étaient pas pris en compte malgré un rechargement normal de la
 // page, car fetch() sans option "cache" consulte le cache HTTP heuristique du navigateur avant même
 // d'atteindre ce fetch handler "network-first" — un simple F5 ne suffisait pas).
-const CACHE_NAME = 'aeration-v2.59';
+const CACHE_NAME = 'aeration-v2.60';
+const META_CACHE = 'aeration-meta'; // repère de la version en service (voir 'install')
 const urlsToCache = [
   './',
   './index.html',
@@ -123,6 +124,7 @@ const urlsToCache = [
   './js/premium.js',
   './js/confort.js',
   './js/serenite.js',
+  './js/terrain-fiable.js',
   './js/app.js',
   './js/main.css'
 ];
@@ -144,6 +146,19 @@ self.addEventListener('install', function (event) {
         // hors-ligne. On garde donc les anciennes caches comme filet tant qu'une mise en cache
         // complète n'a pas réussi.
         return cache.put('__precache_status__', new Response(allOk ? 'ok' : 'partial'));
+      }).then(function () {
+        // Versions en attente jamais activées (« Plus tard ») : retirées, sauf celle en service
+        if (!allOk) return;
+        return caches.open(META_CACHE).then(function (meta) { return meta.match('actif'); })
+          .then(function (r) { return r ? r.text() : null; })
+          .then(function (actif) {
+            if (!actif) return; // version en service inconnue : on ne touche à rien
+            return caches.keys().then(function (names) {
+              return Promise.all(names.map(function (n) {
+                if (n !== CACHE_NAME && n !== actif && n !== META_CACHE) return caches.delete(n);
+              }));
+            });
+          }).catch(function () {});
       });
     })
     // Pas de skipWaiting() automatique ici : la nouvelle version reste "en attente" tant que
@@ -165,10 +180,11 @@ self.addEventListener('activate', function (event) {
         if (status !== 'ok') return; // mise en cache incomplète : on ne touche pas aux anciennes versions
         return caches.keys().then(function (names) {
           return Promise.all(names.map(function (n) {
-            if (n !== CACHE_NAME) return caches.delete(n);
+            if (n !== CACHE_NAME && n !== META_CACHE) return caches.delete(n);
           }));
         });
       })
+      .then(function () { return caches.open(META_CACHE).then(function (meta) { return meta.put('actif', new Response(CACHE_NAME)); }).catch(function () {}); })
       .then(function () { return self.clients.claim(); })
   );
 });
