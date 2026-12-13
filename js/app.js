@@ -226,6 +226,7 @@ function retourFermerFenetre() {
   if (document.getElementById('qr-scanner') && typeof qrScannerFermer === 'function') { qrScannerFermer(); return true; }
   if (document.querySelector('.photo-viewer') && typeof closePhotoViewer === 'function') { closePhotoViewer(); return true; }
   if (document.getElementById('apercu-page') && typeof apercuPageFermer === 'function') { apercuPageFermer(); return true; }
+  if (document.getElementById('plaque-lecture') && typeof plFermer === 'function') { plFermer(); return true; }
   if (document.querySelector('.calc-fond') && typeof calculetteFermer === 'function') { calculetteFermer(); return true; }
   if (document.querySelector('.om-overlay') && typeof omFermer === 'function') { omFermer(); return true; }
   if (state.manquesFiche) { state.manquesFiche = null; render(); return true; }

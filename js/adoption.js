@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.52';
+var APP_VERSION = '2.53';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.53', date: '13/12/2026', items: [
+    '« Lire la plaque » sous la photo de la plaque signalétique : débit nominal, facteur K et marque sont lus sur la tablette, sans réseau, et proposés à reprendre dans la fiche.'
+  ] },
   { version: '2.52', date: '13/12/2026', items: [
     'Schémas de réseau tracés par l’appli : « Tracer les réseaux connus » (Plan ou Documents) dessine chaque groupe de débit et chaque CTA avec ses locaux. Il ne reste qu’à corriger.',
     'Photo de l’accès à côté de la note de chaque installation (trappe, échelle, local) : reprise l’an prochain et montrée en tête de fiche et dans « Préparer la visite ».',

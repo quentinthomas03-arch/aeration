@@ -20,7 +20,7 @@ var GUIDE_UTILISATION_ETAPES = [
     icon: 'clipboard',
     moment: 'avant',
     titre: 'Préparer la visite',
-    texte: 'Menu ⋯ › « Préparer la visite » : notes pratiques du site (accès, clés, nacelle, horaires, contact ; hors rapport, reprises l’an prochain), notes et photos de l’accès de chaque installation (prises depuis « Plus » dans la fiche), quantités prévues au devis, matériel à emporter déduit des mesures prévues dans les fiches, étalonnage des appareils. Au bureau (pas d’imprimante sur site), « Imprimer les étiquettes QR » : une planche A4 de 3 × 7 étiquettes (type Avery L7160), une par installation, avec son nom pour savoir où la coller ; on peut commencer à n’importe quelle case d’une planche entamée, et réimprimer l’étiquette d’une seule installation depuis sa fiche.'
+    texte: 'Menu ⋯ › « Préparer la visite » : notes pratiques du site (accès, clés, nacelle, horaires, contact ; hors rapport, reprises l’an prochain), notes et photos de l’accès de chaque installation (prises depuis « Plus » dans la fiche ; sous la photo de la plaque, « Lire la plaque » reprend débit nominal, facteur K et marque), quantités prévues au devis, matériel à emporter déduit des mesures prévues dans les fiches, étalonnage des appareils. Au bureau (pas d’imprimante sur site), « Imprimer les étiquettes QR » : une planche A4 de 3 × 7 étiquettes (type Avery L7160), une par installation, avec son nom pour savoir où la coller ; on peut commencer à n’importe quelle case d’une planche entamée, et réimprimer l’étiquette d’une seule installation depuis sa fiche.'
   },
   {
     icon: 'search',
