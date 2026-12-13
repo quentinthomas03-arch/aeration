@@ -274,7 +274,10 @@ function ficheListeLateraleHtml() {
       '<span class="fp-liste-sous">' + escapeHtml(mode === 'type' ? (it.inst.data.batiment || '') : it.type.label) + '</span></span></button>';
   });
   var filtre = (state.overviewFiltre || (state.overviewSearch || '').trim()) ? '<div class="subtitle fp-liste-filtre">Filtre de la vue d’ensemble appliqué</div>' : '';
-  return '<aside class="fp-liste">' + filtre + (h || '<p class="subtitle">Aucune installation.</p>') + '</aside>';
+  // Site avec un plan : la colonne peut montrer le plan à la place de la liste (js/plan-mesure.js, v2.56)
+  var onglets = typeof fpPlanOngletsHtml === 'function' ? fpPlanOngletsHtml(m) : '';
+  if (onglets && state.fpLateral === 'plan') return '<aside class="fp-liste fp-lateral-plan">' + onglets + fpPlanHtml(m) + '</aside>';
+  return '<aside class="fp-liste">' + onglets + filtre + (h || '<p class="subtitle">Aucune installation.</p>') + '</aside>';
 }
 
 // Changement d'orientation de l'appareil : on redessine la fiche ouverte

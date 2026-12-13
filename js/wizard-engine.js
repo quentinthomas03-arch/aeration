@@ -77,6 +77,7 @@ function gwBigNumber(typeId, f, inst) {
     '" onchange="gwField(\'' + typeId + '\',\'' + f.key + '\',this.value);">';
   if (typeof ficheEstEntier === 'function' && ficheEstEntier(f)) champ = ficheStepper(typeId, f, champ); // − / + (js/fiche-plus.js)
   if (typeof sgPastillesHtml === 'function') champ += sgPastillesHtml(typeId, f, inst); // valeurs déjà saisies (js/saisie-groupee.js)
+  if (typeof pmBoutonHtml === 'function') champ += pmBoutonHtml(typeId, f, inst); // volume mesuré sur le plan (js/plan-mesure.js)
   return '<div class="field-big">' + fieldLabelWithTag(f, st) + champ + gwSansReferenceHtml(typeId, f, val) + fieldHint(st) +
     plausibilityHintHtml(typeId, f, val) + gwN1Hint(typeId, f.key, inst) +
     (typeof fieldAssistHtml === 'function' ? fieldAssistHtml(typeId, f, inst) : '') +
@@ -431,7 +432,8 @@ var OUTILS_FICHE = [
   { nom: '', fn: 'plaqueDonneesHtml' },                  // débit nominal, facteur K (js/aides-mesure.js)
   { nom: 'non contrôlée', fn: 'ncChampHtml' },           // js/qualite.js
   { nom: 'étiquette QR', fn: 'etiquetteFicheHtml' },     // js/finitions.js
-  { nom: 'note et photo de l’accès', fn: 'noteInstallationChampHtml' }       // note pour la prochaine visite (js/visite.js)
+  { nom: 'note et photo de l’accès', fn: 'noteInstallationChampHtml' },      // note pour la prochaine visite (js/visite.js)
+  { nom: 'modifications', fn: 'jrnCarteHtml' }                               // valeurs changées, à remettre (js/journal.js)
 ];
 
 function outilsFicheHtml(typeId, inst) {

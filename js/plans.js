@@ -165,6 +165,11 @@ function renderPlanView(m, items, visibles) {
       '<p><b>Aucun plan pour ce site.</b></p><p class="subtitle">Prenez en photo le plan d’évacuation affiché sur place, ou importez le plan fourni par le client, puis placez chaque installation d’un toucher. L’année suivante, le plan et les emplacements seront repris.</p>' +
       planAddButtonHtml('btn btn-primary') + '</div>' + planSchemasBlock(m);
   }
+  // Mesure d'une surface en cours (js/plan-mesure.js) : écran à part
+  if (typeof pmActif === 'function' && pmActif()) {
+    var pmPlan = plans.filter(function (p) { return p.id === state.planMesure.planId; })[0];
+    if (pmPlan) return pmRenderPlan(m, pmPlan);
+  }
   var plan = currentPlan(m);
   state.planCourant = plan.id;
   var placing = planPlacementActif(m) && state.planPlacement.planId === plan.id;
@@ -531,6 +536,7 @@ function planInstFromKey(m, key) {
 // suivante non placée (placement d'un site entier en quelques touchers). Placement d'une seule
 // installation : on reste dessus, un nouveau toucher corrige l'emplacement.
 function planStageClick(ev, planId) {
+  if (typeof pmActif === 'function' && pmActif()) { pmToucher(ev, planId); return; } // surface d'un local (js/plan-mesure.js)
   var p = state.planPlacement;
   if (!p || p.planId !== planId || !p.key) {
     if (state.planFocus || state.planIci) { state.planFocus = null; state.planIci = null; state.creationRapide = null; render(); return; }

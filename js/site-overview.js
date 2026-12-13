@@ -508,7 +508,7 @@ function renderSiteOverview(m) {
   var filteredItems = filterOverviewItems(items, search).filter(function (it) { return overviewFiltreMatch(it, filtre); });
   var mode = state.overviewMode || 'batiment';
   // Pendant un placement : le plan seul, sans les compteurs ni la recherche au-dessus
-  if (mode === 'plan' && planPlacementActif(m)) return renderPlanView(m, items, filteredItems);
+  if (mode === 'plan' && (planPlacementActif(m) || (typeof pmActif === 'function' && pmActif()))) return renderPlanView(m, items, filteredItems);
   overviewPreparerPlans(m);
   var focus = !!(search.trim() || filtre);
   var groups = (mode === 'batiment') ? groupByBatiment(filteredItems) : groupByType(filteredItems, typesAffiches);

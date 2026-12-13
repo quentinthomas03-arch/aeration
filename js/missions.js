@@ -41,6 +41,7 @@ function renderHome() {
   h += '<button type="button" class="home-tab-btn" onclick="state.view=\'faq\';render();">' + ICONS.list + '<span>FAQ</span></button>'; // questions fréquentes (js/faq.js)
   h += '<button type="button" class="home-tab-btn" onclick="cycleTheme();">' + THEME_ICON + '<span>' + themeLabel() + '</span></button>';
   h += '<button type="button" class="home-tab-btn" onclick="cycleTexte();">' + TEXTE_ICON + '<span>' + texteLabel() + '</span></button>'; // taille du texte (js/ergonomie.js)
+  if (typeof cyclePave === 'function') h += '<button type="button" class="home-tab-btn" onclick="cyclePave();">' + PAVE_ICON + '<span>' + paveLabel() + '</span></button>'; // pavé numérique (js/pave.js)
   h += '<button type="button" class="home-tab-btn" onclick="state.view=\'a-propos\';render();">' + APROPOS_ICON + '<span>À propos</span></button>';
   if (typeof isFsaSupported === 'function' && isFsaSupported()) {
     h += '<button type="button" class="home-tab-btn" onclick="chooseAutoBackupFolder();">' + ICONS.folder + '<span>Sauvegarde</span></button>';

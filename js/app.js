@@ -90,7 +90,7 @@ function render() {
   }
   if (state.view === 'installation-form') {
     if (state.manquesFiche && typeof manquesFicheHtml === 'function') h += manquesFicheHtml();
-  } else { state.fpg = null; state.manquesFiche = null; state.comMulti = null; state.ficheMenu = null; if (state.view !== 'verification-depart') state.parcoursManques = null; }
+  } else { if (state.view !== 'mission-detail') state.planMesure = null; state.fpg = null; state.manquesFiche = null; state.comMulti = null; state.ficheMenu = null; if (state.view !== 'verification-depart') state.parcoursManques = null; }
   // Écran à l'horizontale : liste à gauche, fiche à droite (js/fiche-plus.js)
   var divisee = typeof ficheVueDivisee === 'function' && ficheVueDivisee();
   if (divisee) h = '<div class="fp-split">' + ficheListeLateraleHtml() + '<div class="fp-fiche">' + h + '</div></div>';
@@ -110,6 +110,12 @@ function render() {
     Array.prototype.forEach.call(document.querySelectorAll('#app input[type="text"]:not([enterkeyhint])'), function (el) { el.setAttribute('enterkeyhint', 'next'); });
   }
   if (typeof hydratePhotoThumbnails === 'function') hydratePhotoThumbnails();
+  if (typeof paveApresRendu === 'function') paveApresRendu(); // pavé numérique (js/pave.js)
+  if (typeof jrnVoir === 'function') { // historique des modifications (js/journal.js) : valeurs de départ
+    var jm = typeof getCurrentMission === 'function' ? getCurrentMission() : null;
+    if (jm && state.view === 'installation-form') jrnVoir(jm.installations[state.currentTypeId] && jm.installations[state.currentTypeId][state.currentInstIndex]);
+    if (jm && state.view === 'saisie-tableau' && state.tableau) (jm.installations[state.tableau.typeId] || []).forEach(jrnVoir);
+  }
   if (state.view === 'profil-technicien' && typeof initVisaPad === 'function') initVisaPad(); // visa (js/finitions.js)
   if (typeof hydrateStorageIndicator === 'function') hydrateStorageIndicator();
   if (curseur && curseur.vue === state.view + '|' + state.currentTypeId + '|' + state.currentInstIndex) retrouverElement(curseur);

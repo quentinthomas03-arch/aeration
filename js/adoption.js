@@ -4,10 +4,16 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.55';
+var APP_VERSION = '2.56';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.56', date: '13/12/2026', items: [
+    'Pavé numérique de l’appli sur tablette et téléphone : grosses touches, virgule, « / », « Suivant ». Le clavier ne cache plus la fiche. Bouton sur l’accueil pour revenir au clavier de l’appareil.',
+    'Volume d’un local mesuré sur le plan : échelle réglée une fois (une porte, une cote), on touche les coins du local, on donne la hauteur, le volume s’écrit dans la fiche.',
+    'Tablette à l’horizontale : la colonne de gauche montre la liste ou le plan. Touchez une épingle pour passer à sa fiche.',
+    'Historique de chaque fiche (« Plus » > modifications) : chaque valeur changée avec son heure, et « Remettre » l’ancienne valeur.'
+  ] },
   { version: '2.55', date: '13/12/2026', items: [
     'Sous une dimension vide (diamètre, côtés, volume, nombre de bouches…), les valeurs déjà tapées dans la mission s’affichent : un toucher suffit.',
     '« Modifier plusieurs installations à la fois » dans la vue d’ensemble : cochez-les, choisissez une case (ventilation, niveau, type de local…), elle s’écrit dans toutes celles où elle est vide.',

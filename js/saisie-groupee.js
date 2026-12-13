@@ -150,6 +150,7 @@ function sgAppliquer(valeurForcee) {
   if (!v) { alert('Choisissez ou tapez la valeur à écrire.'); return; }
   var cibles = sgRepartition(sgSelection(m), key).vides;
   cibles.forEach(function (it) {
+    if (typeof jrnVoir === 'function') jrnVoir(it.inst); // noté dans l'historique de chaque fiche
     it.inst.data[key] = v;
     if (typeof applyCalculations === 'function') applyCalculations(it.type.id, it.inst);
     if (typeof touchInstallation === 'function') touchInstallation(it.inst);
