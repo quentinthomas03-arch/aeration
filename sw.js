@@ -4,7 +4,7 @@
 // des correctifs export-pdf.js n'étaient pas pris en compte malgré un rechargement normal de la
 // page, car fetch() sans option "cache" consulte le cache HTTP heuristique du navigateur avant même
 // d'atteindre ce fetch handler "network-first" — un simple F5 ne suffisait pas).
-const CACHE_NAME = 'aeration-v2.56';
+const CACHE_NAME = 'aeration-v2.57';
 const urlsToCache = [
   './',
   './index.html',
@@ -120,6 +120,7 @@ const urlsToCache = [
   './js/ocr/worker.min.js',
   './js/ocr/tesseract-core-simd-lstm.wasm.js',
   './js/ocr/fra.traineddata',
+  './js/premium.js',
   './js/app.js',
   './js/main.css'
 ];
@@ -182,6 +183,9 @@ self.addEventListener('fetch', function (event) {
         caches.open(CACHE_NAME).then(function (cache) { cache.put(event.request, copy); });
       }
       return response;
-    }).catch(function () { return caches.match(event.request); })
+    }).catch(function () {
+      // Raccourcis de l'icône (index.html?raccourci=…) : la page en cache sans le paramètre, hors ligne
+      return caches.match(event.request).then(function (r) { return r || caches.match(event.request, { ignoreSearch: true }); });
+    })
   );
 });
