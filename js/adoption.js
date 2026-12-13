@@ -4,10 +4,16 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.50';
+var APP_VERSION = '2.51';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.51', date: '13/12/2026', items: [
+    '« Relire tous les textes du rapport » (menu ⋯ de la mission, ou « Relire les textes » en fin de mission) : toutes les observations sur une page, modifiables, avec le correcteur d’orthographe ; un autre bâtiment cité ou un texte recopié est signalé.',
+    'Menu ⋯ de la fiche › « Voir sa page dans le rapport » : la page de l’installation telle qu’elle sortira, en quelques secondes.',
+    'Photo floue ou trop sombre signalée juste après la prise de vue : « Reprendre » rouvre l’appareil photo, « Garder » la laisse.',
+    'Phrases types : vos propres textes déjà écrits sur ce type d’installation sont proposés (sans les phrases contenant une mesure).'
+  ] },
   { version: '2.50', date: '11/12/2026', items: [
     'Taille du texte réglable depuis l’accueil (normal, grand, très grand) : tout l’écran est agrandi, pour le plein soleil ou les gants.',
     'Bouton « Installer » sur l’accueil quand la tablette le permet : l’appli s’ouvre alors en plein écran depuis son icône, et ses données sont mieux protégées.'

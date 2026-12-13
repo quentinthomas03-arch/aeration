@@ -82,6 +82,7 @@ function render() {
     case 'saisie-tableau': h = renderSaisieTableau(); break;
     case 'ordre-batiments': h = renderOrdreBatiments(); break;
     case 'modifs-rapport': h = renderModifsRapport(); break;
+    case 'relire-textes': h = renderRelireTextes(); break; // js/relire-textes.js
     case 'relecture': h = renderRelecture(); break;
     case 'groupes': h = renderGroupes(); break;
     case 'schema-editor': h = renderSchemaEditor(); break;
@@ -224,6 +225,7 @@ function retourFermerFenetre() {
   if (document.querySelector('.annot-ecran') && typeof annotFermer === 'function') { annotFermer(false); return true; }
   if (document.getElementById('qr-scanner') && typeof qrScannerFermer === 'function') { qrScannerFermer(); return true; }
   if (document.querySelector('.photo-viewer') && typeof closePhotoViewer === 'function') { closePhotoViewer(); return true; }
+  if (document.getElementById('apercu-page') && typeof apercuPageFermer === 'function') { apercuPageFermer(); return true; }
   if (document.querySelector('.calc-fond') && typeof calculetteFermer === 'function') { calculetteFermer(); return true; }
   if (document.querySelector('.om-overlay') && typeof omFermer === 'function') { omFermer(); return true; }
   if (state.manquesFiche) { state.manquesFiche = null; render(); return true; }
@@ -245,7 +247,7 @@ window.addEventListener('popstate', function (event) {
   else if (state.view === 'dvr') state.view = 'mission-detail';
   else if (state.view === 'a-propos') state.view = 'home';
   else if (state.view === 'preparation') state.view = 'mission-detail';
-  else if (state.view === 'import-liste' || state.view === 'valeurs-ref' || state.view === 'questionnaire' || state.view === 'saisie-tableau' || state.view === 'ordre-batiments' || state.view === 'modifs-rapport') state.view = 'mission-detail';
+  else if (state.view === 'import-liste' || state.view === 'valeurs-ref' || state.view === 'questionnaire' || state.view === 'saisie-tableau' || state.view === 'ordre-batiments' || state.view === 'modifs-rapport' || state.view === 'relire-textes') state.view = 'mission-detail';
   else if (state.view === 'relecture') state.view = 'mission-detail';
   else if (state.view === 'schema-editor') state.view = 'mission-form';
   else if (state.view === 'import-conflict') state.view = 'home';

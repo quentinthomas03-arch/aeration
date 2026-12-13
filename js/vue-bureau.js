@@ -66,6 +66,7 @@ function finMissionHtml(m, e) {
   h += l ? '<div class="vb-lignes">' + l + '</div>' : '<div class="vb-ok">' + ICONS.check + ' Tout est complet : le rapport peut sortir.</div>';
   h += '<button type="button" class="btn btn-primary" onclick="exportRapportPdf();">' + ICONS.download + ' Rapport PDF</button>';
   h += '<div class="vb-sorties">' +
+    '<button type="button" class="btn btn-gray btn-small" onclick="state.view=\'relire-textes\';render();">' + ICONS.edit + ' Relire les textes</button>' +
     '<button type="button" class="btn btn-gray btn-small" onclick="envoyerRapport();">' + ICONS.upload + ' Envoyer</button>' +
     '<button type="button" class="btn btn-gray btn-small" onclick="state.view=\'compte-rendu\';render();">' + ICONS.edit + ' Compte rendu signé</button></div>';
   return h + '</div>';

@@ -59,6 +59,7 @@ function renderMissionDetail() {
         item('state.view=\'compte-rendu\';render();', ICONS.edit, 'Compte rendu de fin de visite')
       ]) +
       groupe('Rapport et envoi', [
+        typeof renderRelireTextes === 'function' ? item('state.view=\'relire-textes\';render();', ICONS.edit, 'Relire tous les textes du rapport') : '',
         item('render();envoyerRapport();', ICONS.upload, 'Envoyer le rapport (au client, ou avec la mission)'),
         typeof exportSyntheseBatiments === 'function' ? item('render();exportSyntheseBatiments();', ICONS.download, 'Synthèse par bâtiment pour le client (PDF à part)') : '',
         item('render();exportSyntheseExcel();', ICONS.list, 'Exporter la synthèse (Excel)'),
@@ -648,6 +649,7 @@ function handleInstallationPhoto(typeId, key, input) {
     touchInstallation(inst);
     persistMissions();
     render();
+    if (typeof photoQualiteVerifier === 'function') photoQualiteVerifier(typeId, key, ids.slice(0, place)); // photo floue ou sombre (js/photo-qualite.js)
   }).catch(function (err) {
     alert('Erreur lors de l’ajout de la photo :\n\n' + err.message);
   });

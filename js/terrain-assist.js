@@ -86,6 +86,7 @@ function phrasesTypesHtml(typeId, f) {
         '<button type="button" class="phrase-chip-del" title="Supprimer cette phrase" onclick="deletePhrasePerso(\'' + typeId + '\',' + i + ');">×</button></span>';
     });
     h += '<button type="button" class="phrase-chip phrase-chip-add" onclick="addPhrasePerso(\'' + typeId + '\');">' + ICONS.plus + ' Ma phrase</button>';
+    if (typeof mesTextesChipsHtml === 'function') h += mesTextesChipsHtml(typeId, f.key); // mes textes déjà écrits (js/mes-textes.js)
     h += '</div>';
   }
   h += '</div>';
