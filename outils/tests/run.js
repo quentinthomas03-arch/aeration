@@ -2941,6 +2941,35 @@ test('premium v2.57 : raccourcis, glisser une ligne, appareil photo fiche suivan
   assert(ctx.camSuivante(dernier.type.id, dernier.idx) === null, 'pas de suivante après la dernière');
 });
 
+test('confort v2.58 : fiche terminée protégée, ce qui manque, avancement, aperçu', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions.push(m); ctx.state.currentMissionId = m.id;
+  ctx.state.view = 'installation-form'; ctx.state.currentTypeId = 'bureaux'; ctx.state.currentInstIndex = 0;
+  const inst = m.installations.bureaux[0];
+  delete inst.data._termine;
+  assert(!ctx.protActive(), 'pas protégée avant Terminé');
+  if (ctx.ficheManques('bureaux', inst).length) ctx.finishInstallation('bureaux', false, true);
+  else ctx.finishInstallation('bureaux', false);
+  assert(inst.data._termine > 0, 'marquée terminée');
+  ctx.state.view = 'installation-form'; ctx.state.currentTypeId = 'bureaux'; ctx.state.currentInstIndex = 0; ctx.state.ficheModifiable = null;
+  assert(ctx.protActive(), 'protégée');
+  assert(/Modifier/.test(ctx.protBandeauHtml('bureaux', inst)), 'bandeau Modifier');
+  ctx.state.ficheModifiable = ctx.protCle();
+  assert(!ctx.protActive(), 'déverrouillée');
+  const copie = ctx.buildInstallationDataForDuplicate('bureaux', inst.data);
+  assert(copie._termine === undefined, 'la copie n’est pas terminée');
+  // Ce qui manque
+  const b1 = m.installations.bureaux[1];
+  ctx.state.seulManque = false;
+  const n = ctx.ficheManques('bureaux', b1).length;
+  eq(ctx.smBoutonHtml({ id: 'bureaux' }, b1).indexOf('(' + n + ')') > -1 || n === 0, true, 'compte des cases manquantes');
+  // Avancement
+  const a = ctx.avancementMission(m);
+  assert(a.total > 0 && a.faits + a.reste === a.total, 'avancement cohérent');
+  assert(/75%/.test(ctx.anneauHtml(75)) && /✓/.test(ctx.anneauHtml(100)), 'anneau');
+  assert(/Ouvrir la fiche/.test(ctx.apercuHtml('bureaux', 0)), 'aperçu');
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
