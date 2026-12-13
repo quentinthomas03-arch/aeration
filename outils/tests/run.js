@@ -2711,6 +2711,42 @@ test('confort v2.50 : taille du texte et bouton Installer', ctx => {
   return 'ok';
 });
 
+test('rapport v2.51 : relire les textes, photo ratée, mes textes déjà écrits', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions.push(m); ctx.state.currentMissionId = m.id;
+  // Relecture : autre bâtiment cité et texte recopié
+  const ctas = m.installations.bureaux; // 0-2 : bâtiment A, 3-4 : bâtiment B
+  ctas[0].data.commentaire = 'Voir aussi la gaine du ' + ctas[3].data.batiment + ' : registre fermé.';
+  const recopie = 'Courroie du ventilateur détendue, retension à prévoir rapidement.';
+  ctas[1].data.commentaire = recopie; ctas[2].data.commentaire = recopie;
+  const g = ctx.relireTextesListe(m);
+  const champ = (inst, key) => { const x = g.find(y => y.it.inst === inst); return x && x.champs.find(c => c.key === key); };
+  assert(champ(ctas[0], 'commentaire').alertes.some(a => /Cite/.test(a)), 'bâtiment cité non signalé');
+  assert(champ(ctas[1], 'commentaire').alertes.some(a => /Même texte/.test(a)), 'texte recopié non signalé');
+  assert(!champ(ctas[0], 'commentaire').alertes.some(a => /Même texte/.test(a)), 'fausse alerte de recopie');
+  ctx.rtModifier('bureaux', 2, 'commentaire', 'Corrigé.');
+  eq(ctas[2].data.commentaire, 'Corrigé.', 'modification sur place');
+  // Qualité d'une photo : image unie sombre, image nette contrastée
+  const w = 40, h = 40, sombre = new Uint8ClampedArray(w * h * 4), nette = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    sombre.fill(15, i * 4, i * 4 + 3); sombre[i * 4 + 3] = 255;
+    const v = ((i % w) + Math.floor(i / w)) % 2 ? 230 : 30; nette.fill(v, i * 4, i * 4 + 3); nette[i * 4 + 3] = 255;
+  }
+  eq(ctx.photoQualiteAvis(ctx.photoQualiteMesurerPixels(sombre, w, h)), 'Photo trop sombre', 'photo sombre');
+  eq(ctx.photoQualiteAvis(ctx.photoQualiteMesurerPixels(nette, w, h)), '', 'photo nette');
+  const unie = new Uint8ClampedArray(w * h * 4).fill(150);
+  eq(ctx.photoQualiteAvis(ctx.photoQualiteMesurerPixels(unie, w, h)), 'Photo floue', 'photo sans détail');
+  // Mes textes : phrases découpées, mesures écartées, proposées sur une autre installation du type
+  eq(ctx.mesTextesPhrases('Filtres encrassés. Débit de 4200 m³/h mesuré.\nAccès difficile par la toiture'), ['Filtres encrassés.', 'Accès difficile par la toiture.'], 'découpage');
+  ctx.localStorage.removeItem(ctx.MES_TEXTES_KEY);
+  ctx.state.currentTypeId = 'bureaux'; ctx.state.currentInstIndex = 4;
+  const props = ctx.mesTextesProposes('bureaux', 'commentaire').map(x => x.t);
+  assert(props.indexOf(recopie) !== -1, 'texte écrit non proposé');
+  assert(!props.some(p => /\d/.test(p)), 'phrase avec mesure proposée');
+  ctx.localStorage.removeItem(ctx.MES_TEXTES_KEY);
+  return 'ok';
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
