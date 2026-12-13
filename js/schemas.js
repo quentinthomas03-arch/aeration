@@ -32,7 +32,8 @@ var SCHEMA_ELEMENTS = [
 var SCHEMA_GAINES = {
   aspiration: { nom: 'Aspiration', couleur: '#0082DE' },
   refoulement: { nom: 'Refoulement vers l’extérieur', couleur: '#7C3AED' },
-  recyclage: { nom: 'Retour d’air (recyclage)', couleur: '#0F9488' }
+  recyclage: { nom: 'Retour d’air (recyclage)', couleur: '#0F9488' },
+  soufflage: { nom: 'Soufflage (depuis une CTA)', couleur: '#D97706' } // v2.52 : réseau d'une CTA sans ventilateur dessiné
 };
 var SCHEMA_AVIS = [
   { cls: 'status-ok', nom: 'Satisfaisant' }, { cls: 'status-bad', nom: 'Non satisfaisant' },
@@ -163,7 +164,8 @@ function schemaOrientation(s) {
         var proche = dist[n] <= dist[v.o] ? n : v.o, loin = proche === n ? v.o : n;
         var genre = 'aspiration';
         if (cote === 'ref') genre = (drapeaux[loin] === 2) ? 'recyclage' : 'refoulement';
-        out[v.l.id] = cote === 'ref' ? { de: proche, vers: loin, genre: genre } : { de: loin, vers: proche, genre: genre };
+        if (cote === 'souf') genre = 'soufflage';
+        out[v.l.id] = (cote === 'ref' || cote === 'souf') ? { de: proche, vers: loin, genre: genre } : { de: loin, vers: proche, genre: genre };
       });
     });
   };
@@ -186,6 +188,20 @@ function schemaOrientation(s) {
       var cote = (kinds.rejet || kinds.recyclage) && !kinds.captage ? 'ref' : 'asp';
       orienterDepuis(f.id, v, cote);
     });
+  });
+  // Réseau d'une CTA sans ventilateur ni rejet dessinés (schéma pré-tracé, js/schemas-pretrace.js) :
+  // l'air part de la CTA vers les locaux qu'elle alimente
+  (s.liens || []).forEach(function (l) {
+    if (out[l.id]) return;
+    var vus = {}, file = [l.a], cta = null, autre = false;
+    vus[l.a] = true;
+    while (file.length) {
+      var n = file.shift(), e = par[n];
+      if (e && /ventilateur|filtre|rejet|recyclage/.test(e.k)) autre = true;
+      if (e && e.k === 'inst' && _schemaTypesInst[e.inst] === 'cta' && !cta) cta = n;
+      (adj[n] || []).forEach(function (w) { if (!vus[w.o]) { vus[w.o] = true; file.push(w.o); } });
+    }
+    if (cta && !autre) orienterDepuis(cta, null, 'souf');
   });
   // Réseau sans ventilateur : l'air va vers le filtre ou le rejet s'il y en a un
   (s.liens || []).forEach(function (l) {

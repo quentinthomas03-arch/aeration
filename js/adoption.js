@@ -4,10 +4,15 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.51';
+var APP_VERSION = '2.52';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.52', date: '13/12/2026', items: [
+    'Schémas de réseau tracés par l’appli : « Tracer les réseaux connus » (Plan ou Documents) dessine chaque groupe de débit et chaque CTA avec ses locaux. Il ne reste qu’à corriger.',
+    'Photo de l’accès à côté de la note de chaque installation (trappe, échelle, local) : reprise l’an prochain et montrée en tête de fiche et dans « Préparer la visite ».',
+    'Grilles de mesure : le bouton « Ordre » choisit le chemin de la sonde (ligne par ligne, en serpentin, ou colonne par colonne).'
+  ] },
   { version: '2.51', date: '13/12/2026', items: [
     '« Relire tous les textes du rapport » (menu ⋯ de la mission, ou « Relire les textes » en fin de mission) : toutes les observations sur une page, modifiables, avec le correcteur d’orthographe ; un autre bâtiment cité ou un texte recopié est signalé.',
     'Menu ⋯ de la fiche › « Voir sa page dans le rapport » : la page de l’installation telle qu’elle sortira, en quelques secondes.',

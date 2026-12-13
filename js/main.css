@@ -1400,3 +1400,15 @@ h1, h2 { font-weight: 700; letter-spacing: 0; }
 /* Mes textes déjà écrits (v2.51) */
 .mes-textes-titre { flex-basis: 100%; font-size: 12px; font-weight: 600; color: var(--text-muted); margin: 6px 0 0; }
 .phrase-chip-mien { border-style: dashed; }
+
+/* Photo de l'accès (v2.52) */
+.acces-vignette { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-subtle); flex: 0 0 64px; margin-left: auto; cursor: zoom-in; background: #eee; }
+.acces-boutons { display: flex; flex-wrap: wrap; gap: 8px; }
+.acces-ligne { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.acces-ligne .acces-vignette { margin-left: 0; }
+.acces-ligne .subtitle { flex: 1 1 140px; margin: 0; font-size: 13px; }
+.prep-note .acces-vignette { margin: 4px 0 0; }
+
+/* Ordre de balayage des grilles (v2.52) */
+.balayage-btn { display: block; margin: 2px auto 8px; border: 1px solid var(--border-subtle); background: var(--card-bg, #fff); color: var(--primary); border-radius: 16px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 36px; }
+.acces-ligne .btn { min-width: 44px; min-height: 44px; }

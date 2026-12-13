@@ -3,6 +3,10 @@
 //  - Notes pour la prochaine visite : sur la mission (m.notesSite) et sur chaque installation
 //    (inst.data._note). Infos pratiques (clé, nacelle, horaires, contact) : jamais dans le rapport,
 //    reprises à la visite suivante et affichées en tête de mission et de fiche.
+//  - Photo de l'accès (v2.52, idée retenue le 2026-12-13) : trappe, échelle, local technique, chemin
+//    vers l'installation (inst.data._acces, identifiant de l'image en IndexedDB). Hors rapport, reprise
+//    l'année suivante avec la note, montrée en tête de fiche et dans « Préparer la visite » : un
+//    technicien qui ne connaît pas le site trouve l'installation comme l'habitué.
 //  - Matériel à emporter : déduit des mesures prévues dans les fiches des installations de la mission
 //    (champs de vitesse, de pression, de concentration…), avec l'étalonnage des appareils du profil.
 //    Case à cocher au départ du bureau (m._materiel, propre à la visite).
@@ -27,18 +31,66 @@ function majNotesSite(v) {
 
 // Fiche d'installation : rappel en tête, champ en bas
 function noteInstallationBandeauHtml(inst) {
-  if (!inst || !inst.data._note) return '';
-  return '<div class="note-bandeau">' + ICONS.clipboard + '<span><b>Note pour la visite :</b> ' + escapeHtml(inst.data._note) + '</span></div>';
+  if (!inst || (!inst.data._note && !inst.data._acces)) return '';
+  var texte = inst.data._note ? '<b>Note pour la visite :</b> ' + escapeHtml(inst.data._note) : '<b>Accès :</b> voir la photo';
+  return '<div class="note-bandeau">' + ICONS.clipboard + '<span>' + texte + '</span>' + accesVignetteHtml(inst) + '</div>';
+}
+
+function accesVignetteHtml(inst) {
+  var id = inst && inst.data._acces;
+  if (!id) return '';
+  return '<img class="acces-vignette" alt="Photo de l’accès" data-photo-src="' + escapeHtml(id) + '" onclick="openPhotoViewer(\'' + escapeHtml(id) + '\');">';
+}
+
+function accesPhotoChampHtml(typeId, inst) {
+  var input = '<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="accesPhotoAjouter(\'' + typeId + '\',this);">';
+  if (!inst.data._acces) return '<label class="btn btn-gray btn-small note-ajout">' + ICONS.plus + ' Photo de l’accès' + input + '</label>';
+  return '<div class="acces-ligne">' + accesVignetteHtml(inst) + '<span class="subtitle">Photo de l’accès, reprise l’an prochain (hors rapport)</span>' +
+    '<label class="btn btn-gray btn-small">Reprendre' + input + '</label>' +
+    '<button type="button" class="btn btn-gray btn-small" aria-label="Supprimer la photo de l’accès" onclick="accesPhotoSupprimer(\'' + typeId + '\');">' + ICONS.trash + '</button></div>';
+}
+
+function accesInstCourante(typeId) {
+  var m = getCurrentMission();
+  return m && m.installations[typeId] ? m.installations[typeId][state.currentInstIndex] : null;
+}
+
+function accesPhotoAjouter(typeId, input) {
+  var file = input.files && input.files[0];
+  input.value = '';
+  var inst = accesInstCourante(typeId);
+  if (!file || !inst) return;
+  compressImageFile(file).then(function (blob) {
+    var id = generatePhotoId(), ancien = inst.data._acces;
+    return savePhotoBlob(id, blob).then(function () {
+      inst.data._acces = id;
+      persistMissions();
+      if (ancien && typeof referencedPhotoIds === 'function' && !referencedPhotoIds()[ancien]) deletePhotoBlob(ancien).catch(function () {});
+      render();
+    });
+  }).catch(function (err) { alert('Impossible d’enregistrer la photo :\n\n' + err.message); });
+}
+
+function accesPhotoSupprimer(typeId) {
+  var inst = accesInstCourante(typeId);
+  if (!inst || !inst.data._acces || !confirm('Supprimer la photo de l’accès ?')) return;
+  var ancien = inst.data._acces;
+  delete inst.data._acces;
+  persistMissions();
+  if (typeof referencedPhotoIds === 'function' && !referencedPhotoIds()[ancien]) deletePhotoBlob(ancien).catch(function () {});
+  render();
 }
 
 function noteInstallationChampHtml(typeId, inst) {
   if (!inst) return '';
   var ouvert = inst.data._note || state.noteOuverte === typeId + ':' + state.currentInstIndex;
   if (!ouvert) {
-    return '<button type="button" class="btn btn-gray btn-small note-ajout" onclick="state.noteOuverte=\'' + typeId + ':\'+state.currentInstIndex;render();">' + ICONS.plus + ' Note pour la prochaine visite</button>';
+    return '<div class="acces-boutons"><button type="button" class="btn btn-gray btn-small note-ajout" onclick="state.noteOuverte=\'' + typeId + ':\'+state.currentInstIndex;render();">' + ICONS.plus + ' Note pour la prochaine visite</button>' +
+      accesPhotoChampHtml(typeId, inst) + '</div>';
   }
   return '<div class="card note-champ"><label class="label" for="note-inst">Note pour la prochaine visite (hors rapport)</label>' +
-    '<textarea class="input" id="note-inst" rows="2" maxlength="500" placeholder="Accès, clé, nacelle, horaire, contact…" onchange="majNoteInstallation(\'' + typeId + '\',this.value);">' + escapeHtml(inst.data._note || '') + '</textarea></div>';
+    '<textarea class="input" id="note-inst" rows="2" maxlength="500" placeholder="Chemin, accès, clé, nacelle, horaire, contact…" onchange="majNoteInstallation(\'' + typeId + '\',this.value);">' + escapeHtml(inst.data._note || '') + '</textarea>' +
+    '<div class="mt-8">' + accesPhotoChampHtml(typeId, inst) + '</div></div>';
 }
 
 function majNoteInstallation(typeId, v) {
@@ -112,11 +164,12 @@ function renderPreparation() {
     '<p class="subtitle">Accès, clés, nacelle, horaires, interlocuteur… Hors rapport, reprises l’année suivante.</p>' +
     '<textarea class="input" id="notes-site" rows="4" maxlength="2000" placeholder="Ex. : badge à l’accueil, toiture par l’échelle du bâtiment B, cabine de peinture à mesurer avant 10 h" onchange="majNotesSite(this.value);">' + escapeHtml(m.notesSite || '') + '</textarea></div>';
 
-  var notes = overviewOrderedItems(m).filter(function (it) { return it.inst.data._note; });
+  var notes = overviewOrderedItems(m).filter(function (it) { return it.inst.data._note || it.inst.data._acces; });
   if (notes.length) {
     h += '<div class="card"><div class="section-title">Notes sur les installations</div><div class="prep-notes">';
     notes.forEach(function (it) {
-      h += '<button type="button" class="prep-note" onclick="openOverviewInstallation(\'' + it.type.id + '\',' + it.idx + ');"><b>' + escapeHtml(overviewRowTitle(it)) + '</b><span class="subtitle">' + escapeHtml(it.inst.data._note) + '</span></button>';
+      h += '<button type="button" class="prep-note" onclick="openOverviewInstallation(\'' + it.type.id + '\',' + it.idx + ');"><b>' + escapeHtml(overviewRowTitle(it)) + '</b><span class="subtitle">' + escapeHtml(it.inst.data._note || 'Photo de l’accès') + '</span>' +
+        (it.inst.data._acces ? '<img class="acces-vignette" alt="" data-photo-src="' + escapeHtml(it.inst.data._acces) + '">' : '') + '</button>';
     });
     h += '</div></div>';
   }

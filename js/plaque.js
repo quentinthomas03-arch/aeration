@@ -57,7 +57,7 @@ function plaqueSupprimer(typeId) {
 
 // Identifiants des photos de plaque d'une mission (export, suppression : js/documents-joints.js)
 // (aussi la photo de la visite précédente, _photoN1)
-var PHOTOS_META = ['_plaque', '_photoN1'];
+var PHOTOS_META = ['_plaque', '_photoN1', '_acces']; // _acces : photo de l'accès (js/visite.js)
 function plaquePhotoIds(m) {
   var ids = [];
   Object.keys(m.installations || {}).forEach(function (t) {

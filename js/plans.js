@@ -501,7 +501,8 @@ function planSchemasBlock(m) {
   return '<div class="card plan-schemas"><div class="section-title">' + SCHEMA_ICON + ' Schémas de réseau</div>' +
     '<p class="subtitle">Pas de plan du réseau d’aspiration ou d’extraction ? Dessinez-le sur place : postes, gaines, filtre, ventilateur, rejet… et reliez chaque poste à son installation.</p>' +
     renderSchemasList(m) +
-    '<button type="button" class="btn btn-primary btn-small" onclick="schemaNouveau();">' + ICONS.plus + ' Dessiner un schéma de réseau</button></div>';
+    '<div class="row">' + (typeof schemaPretraceBoutonHtml === 'function' ? schemaPretraceBoutonHtml(m, 'btn-primary') : '') +
+    '<button type="button" class="btn btn-' + (typeof schemaPretraceBoutonHtml === 'function' && schemaPretraceBoutonHtml(m) ? 'gray' : 'primary') + ' btn-small" onclick="schemaNouveau();">' + ICONS.plus + ' Dessiner un schéma de réseau</button></div></div>';
 }
 
 function planAddButtonHtml(cls) {

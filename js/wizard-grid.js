@@ -22,6 +22,39 @@ function gwGridValue(inst, key, r, c) {
 
 function gwGridPointKey(key) { return '_' + key + '_point'; }
 
+// Ordre de balayage (v2.52, idée retenue le 2026-12-13) : la saisie point par point suit le chemin de la
+// sonde du technicien. Choix gardé sur l'appareil (c'est sa façon de faire), pour toutes les grilles.
+//  - ligne : ligne par ligne, chaque ligne de gauche à droite (ordre historique) ;
+//  - serpentin : aller sur une ligne, retour sur la suivante, sans revenir au début ;
+//  - colonne : colonne par colonne, de haut en bas.
+// Le stockage de la grille ne change pas (inst.data[key][ligne][colonne]) : seul l'ordre de passage change.
+var BALAYAGE_KEY = 'aeration_balayage_v1';
+var BALAYAGE_MODES = ['ligne', 'serpentin', 'colonne'];
+var BALAYAGE_LIBELLES = { ligne: 'Ligne par ligne', serpentin: 'En serpentin', colonne: 'Colonne par colonne' };
+
+function balayageMode() {
+  try { var v = localStorage.getItem(BALAYAGE_KEY); return BALAYAGE_MODES.indexOf(v) !== -1 ? v : 'ligne'; } catch (e) { return 'ligne'; }
+}
+function balayageChanger() {
+  var next = BALAYAGE_MODES[(BALAYAGE_MODES.indexOf(balayageMode()) + 1) % BALAYAGE_MODES.length];
+  try { localStorage.setItem(BALAYAGE_KEY, next); } catch (e) {}
+  render();
+}
+// Position n° p du chemin -> case { r, c }
+function gwGridCase(p, meta, mode) {
+  mode = mode || balayageMode();
+  if (mode === 'colonne') return { r: p % meta.rows, c: Math.floor(p / meta.rows) };
+  var r = Math.floor(p / meta.cols), c = p % meta.cols;
+  if (mode === 'serpentin' && r % 2 === 1) c = meta.cols - 1 - c;
+  return { r: r, c: c };
+}
+// Case { r, c } -> position dans le chemin
+function gwGridPosition(r, c, meta, mode) {
+  mode = mode || balayageMode();
+  if (mode === 'colonne') return c * meta.rows + r;
+  return r * meta.cols + (mode === 'serpentin' && r % 2 === 1 ? meta.cols - 1 - c : c);
+}
+
 function gwGridCurrentIndex(inst, key, total) {
   var idx = inst.data[gwGridPointKey(key)];
   if (typeof idx !== 'number' || idx < 0 || idx >= total) idx = 0;
@@ -137,7 +170,7 @@ function gwGridPointEntry(typeId, f, inst) {
   if (state.gridRecap === recapKey) return gwGridRecap(typeId, f, inst, meta, total, recapKey);
 
   var idx = gwGridCurrentIndex(inst, f.key, total);
-  var r = Math.floor(idx / meta.cols), c = idx % meta.cols;
+  var pos = gwGridCase(idx, meta), r = pos.r, c = pos.c;
   var val = gwGridValue(inst, f.key, r, c);
   var isEmpty = fieldEmptyValue(val); // '' vide ; '/' compte comme rempli (point exclu volontairement)
   var st = isEmpty ? 'required-empty' : 'required-filled';
@@ -145,7 +178,7 @@ function gwGridPointEntry(typeId, f, inst) {
   var h = '<div class="field-big"><label class="label">' + escapeHtml(f.label) + '</label>';
   h += '<div class="grid-point-dots">';
   for (var i = 0; i < total; i++) {
-    var vv = gwGridValue(inst, f.key, Math.floor(i / meta.cols), i % meta.cols);
+    var ci = gwGridCase(i, meta), vv = gwGridValue(inst, f.key, ci.r, ci.c);
     var cls = 'grid-point-dot';
     if (i === idx) cls += ' current';
     else if (!fieldEmptyValue(vv)) cls += ' filled';
@@ -153,7 +186,8 @@ function gwGridPointEntry(typeId, f, inst) {
   }
   h += '</div>';
   h += '<div class="grid-point-caption">' + escapeHtml(meta.rowLabel) + ' ' + (r + 1) + ' · ' +
-    escapeHtml(meta.colLabel) + ' ' + (c + 1) + ' sur ' + meta.cols + '</div>';
+    escapeHtml(meta.colLabel) + ' ' + (c + 1) + ' sur ' + meta.cols + '</div>' +
+    '<button type="button" class="balayage-btn" onclick="balayageChanger();" title="Changer l’ordre de passage des points">Ordre : ' + BALAYAGE_LIBELLES[balayageMode()] + ' ⇄</button>';
   if (keypadEnabled()) {
     h += gwKeypadHtml(typeId, f, r, c, idx, total, val);
   } else {
@@ -186,7 +220,7 @@ function gwGridRecap(typeId, f, inst, meta, total, recapKey) {
   for (var r = 0; r < meta.rows; r++) {
     h += '<tr><th>' + escapeHtml(meta.rowLabel) + ' ' + (r + 1) + '</th>';
     for (c = 0; c < meta.cols; c++) {
-      var i = r * meta.cols + c;
+      var i = gwGridPosition(r, c, meta);
       var v = gwGridValue(inst, f.key, r, c);
       var filled = !fieldEmptyValue(v);
       var cls = 'grid-recap-cell' + (filled ? ' filled' : '') + (i === idx ? ' current' : '');

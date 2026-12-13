@@ -71,6 +71,7 @@ function renderDocumentsJointsSection(m) {
   h += '<label class="btn btn-primary btn-small plan-add-label">' + DOC_ICON + ' Joindre une photo, une image ou un PDF' +
     '<input type="file" accept="image/*,application/pdf,.pdf" multiple style="display:none;" onchange="docJoindre(this);"></label>';
   if (typeof schemaNouveau === 'function') h += '<button type="button" class="btn btn-gray btn-small" onclick="schemaNouveau();">' + SCHEMA_ICON + ' Dessiner un schéma de réseau</button>';
+  if (typeof schemaPretraceBoutonHtml === 'function') h += schemaPretraceBoutonHtml(m); // réseaux connus (js/schemas-pretrace.js)
   h += '</div>';
   if (typeof renderSchemasList === 'function') h += renderSchemasList(m);
   h += '</div>';
@@ -218,7 +219,7 @@ function docsNormaliser(m) {
   Object.keys(m.installations || {}).forEach(function (t) {
     (m.installations[t] || []).forEach(function (inst) {
       if (!inst || !inst.data) return;
-      ['_plaque', '_photoN1'].forEach(function (k) { if (inst.data[k] !== undefined && !ok(inst.data[k])) delete inst.data[k]; });
+      ['_plaque', '_photoN1', '_acces'].forEach(function (k) { if (inst.data[k] !== undefined && !ok(inst.data[k])) delete inst.data[k]; });
       if (inst.data._note !== undefined) inst.data._note = String(inst.data._note).slice(0, 500);
       if (inst.data._nonControle !== undefined) {
         var nc = inst.data._nonControle;
@@ -256,6 +257,7 @@ function docsNormaliser(m) {
     m.schemas = (Array.isArray(m.schemas) ? m.schemas : []).filter(function (s) { return s && ok(s.id); });
     m.schemas.forEach(function (s) {
       s.nom = String(s.nom || 'Schéma').slice(0, 80);
+      if (s.source !== undefined) s.source = String(s.source).slice(0, 80);
       s.ratio = Math.min(2, Math.max(0.3, Number(s.ratio) || 0.7));
       if (s.fondPhotoId && !ok(s.fondPhotoId)) s.fondPhotoId = null;
       // Types d'installations regroupés : null = à choisir, absent ou [] = tous
@@ -312,7 +314,7 @@ function docsImagesFromImport(mission) {
     if (Array.isArray(mission.schemas)) mission.schemas.forEach(function (s) { if (s.fondPhotoId && map[s.fondPhotoId]) s.fondPhotoId = map[s.fondPhotoId]; });
     Object.keys(mission.installations || {}).forEach(function (t) {
       (mission.installations[t] || []).forEach(function (inst) {
-        ['_plaque', '_photoN1'].forEach(function (k) { if (inst && inst.data && inst.data[k] && map[inst.data[k]]) inst.data[k] = map[inst.data[k]]; });
+        ['_plaque', '_photoN1', '_acces'].forEach(function (k) { if (inst && inst.data && inst.data[k] && map[inst.data[k]]) inst.data[k] = map[inst.data[k]]; });
       });
     });
   });
@@ -333,6 +335,11 @@ function docsReprendrePourVisiteSuivante(m, source, idMap) {
   });
   m.schemas = JSON.parse(JSON.stringify(source.schemas || [])).map(function (s) {
     (s.elements || []).forEach(function (e) { if (e.inst) e.inst = remap(e.inst) || null; });
+    // Schéma pré-tracé d'après une CTA (js/schemas-pretrace.js) : origine suivie avec le nouvel identifiant
+    if (typeof s.source === 'string' && s.source.indexOf('cta:') === 0) {
+      var parts = s.source.slice(4).split('#'), nid = remap(parts[0]);
+      if (nid) s.source = 'cta:' + nid + (parts[1] ? '#' + parts[1] : ''); else delete s.source;
+    }
     return s;
   });
 }

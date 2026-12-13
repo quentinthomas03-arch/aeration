@@ -670,6 +670,7 @@ function createMissionFromPreviousSite(source) {
       // Photo de la plaque signalétique (js/plaque.js) : l'équipement est le même
       if (inst.data && inst.data._plaque) data._plaque = inst.data._plaque;
       if (inst.data && inst.data._note) data._note = inst.data._note; // note pratique (js/visite.js)
+      if (inst.data && inst.data._acces) data._acces = inst.data._acces; // photo de l'accès (js/visite.js)
       if (inst.data && inst.data._photoN1) data._photoN1 = inst.data._photoN1; // photo de la visite précédente
       if (inst.data && inst.data._ld) data._ld = inst.data._ld; // distance du point de mesure à la singularité (js/conditions-mesure.js)
       ['_nominal', '_k'].forEach(function (k) { if (inst.data && inst.data[k]) data[k] = inst.data[k]; }); // données de la plaque (js/aides-mesure.js)

@@ -429,7 +429,7 @@ var OUTILS_FICHE = [
   { nom: '', fn: 'plaqueDonneesHtml' },                  // débit nominal, facteur K (js/aides-mesure.js)
   { nom: 'non contrôlée', fn: 'ncChampHtml' },           // js/qualite.js
   { nom: 'étiquette QR', fn: 'etiquetteFicheHtml' },     // js/finitions.js
-  { nom: 'note', fn: 'noteInstallationChampHtml' }       // note pour la prochaine visite (js/visite.js)
+  { nom: 'note et photo de l’accès', fn: 'noteInstallationChampHtml' }       // note pour la prochaine visite (js/visite.js)
 ];
 
 function outilsFicheHtml(typeId, inst) {
