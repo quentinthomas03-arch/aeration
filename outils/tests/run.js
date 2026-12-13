@@ -2747,6 +2747,63 @@ test('rapport v2.51 : relire les textes, photo ratée, mes textes déjà écrits
   return 'ok';
 });
 
+test('terrain v2.52 : ordre de balayage, photo de l’accès, schémas pré-tracés', ctx => {
+  // Ordre de balayage : chemin complet, sans doublon, et aller-retour position <-> case
+  const meta = { rows: 3, cols: 4 };
+  ['ligne', 'serpentin', 'colonne'].forEach(mode => {
+    const vus = {};
+    for (let i = 0; i < 12; i++) {
+      const c = ctx.gwGridCase(i, meta, mode);
+      vus[c.r + ':' + c.c] = true;
+      eq(ctx.gwGridPosition(c.r, c.c, meta, mode), i, mode + ' aller-retour ' + i);
+    }
+    eq(Object.keys(vus).length, 12, mode + ' : tous les points');
+  });
+  eq(ctx.gwGridCase(4, meta, 'serpentin'), { r: 1, c: 3 }, 'serpentin : retour par la fin de la ligne 2');
+  eq(ctx.gwGridCase(1, meta, 'colonne'), { r: 1, c: 0 }, 'colonne : descend d’abord');
+  ctx.localStorage.removeItem(ctx.BALAYAGE_KEY);
+  eq(ctx.balayageMode(), 'ligne', 'ligne par défaut');
+  // Photo de l'accès : reprise à la visite suivante, comptée parmi les photos de la mission
+  const m = loadDemo(ctx);
+  ctx.state.missions.push(m); ctx.state.currentMissionId = m.id;
+  const b0 = m.installations.bureaux[0];
+  b0.data._acces = 'ph_acces_test';
+  assert(ctx.plaquePhotoIds(m).indexOf('ph_acces_test') !== -1, 'photo de l’accès hors liste des photos');
+  assert(/acces-vignette/.test(ctx.noteInstallationBandeauHtml(b0)), 'bandeau sans la photo');
+  // Schémas pré-tracés : un groupe de 3 bureaux avec la CTA, et une CTA avec ses locaux
+  const items = ctx.overviewOrderedItems(m);
+  const cta = items.filter(it => it.type.id === 'cta');
+  const bur = items.filter(it => it.type.id === 'bureaux');
+  m.groupes = [{ id: 'gx', nom: 'Réseau bureaux A', membres: [bur[0].inst.id, bur[1].inst.id, bur[2].inst.id], ref: '', grandeur: 'extrait' }];
+  cta.forEach(it => { delete it.inst.data._alimente; });
+  cta[1].inst.data._alimente = [bur[3].inst.id, bur[4].inst.id];
+  const reseaux = ctx.schemaPretraceReseaux(m);
+  eq(reseaux.map(r => r.sens), ['extraction', 'soufflage'], 'deux réseaux');
+  m.schemas = [];
+  ctx.schemaPretracer();
+  eq(m.schemas.length, 2, 'deux schémas tracés');
+  ctx.schemaItemsParId(m);
+  const ext = m.schemas[0], souf = m.schemas[1];
+  eq(ext.elements.filter(e => e.k === 'inst').length, 3, 'trois installations');
+  assert(ext.elements.some(e => e.k === 'ventilateur') && ext.elements.some(e => e.k === 'rejet'), 'ventilateur et rejet');
+  const o1 = ctx.schemaOrientation(ext);
+  assert(Object.keys(o1).length === ext.liens.length && Object.values(o1).every(o => o.de), 'gaines toutes orientées');
+  assert(Object.values(o1).some(o => o.genre === 'refoulement'), 'refoulement vers le rejet');
+  const o2 = ctx.schemaOrientation(souf);
+  assert(Object.values(o2).every(o => o.genre === 'soufflage'), 'soufflage depuis la CTA');
+  const ctaEl = souf.elements.find(e => e.inst === cta[1].inst.id);
+  assert(Object.values(o2).some(o => o.de === ctaEl.id), 'l’air part de la CTA');
+  // Pas refait une seconde fois ; un grand réseau est coupé
+  ctx.schemaPretracer();
+  eq(m.schemas.length, 2, 'pas de doublon');
+  const faux = { source: 'g:x', nom: 'Grand', sens: 'extraction', centrale: null, membres: [] };
+  for (let i = 0; i < 20; i++) faux.membres.push(bur[i % 5]);
+  const sch = ctx.schemaPretraceConstruire(faux);
+  assert(sch.ratio > 2, 'ratio calculé');
+  m.groupes = [{ id: 'gy', nom: 'Grand', membres: [], ref: '' }];
+  return 'ok';
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
