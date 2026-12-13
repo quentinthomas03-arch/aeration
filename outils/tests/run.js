@@ -2918,6 +2918,29 @@ test('premium v2.56 : historique des modifications, surface sur le plan', async 
   return 'ok';
 });
 
+test('premium v2.57 : raccourcis, glisser une ligne, appareil photo fiche suivante', ctx => {
+  const fs = require('fs'), path = require('path');
+  const man = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'manifest.json'), 'utf8'));
+  eq(man.shortcuts.map(s => s.url), ['./index.html?raccourci=reprendre', './index.html?raccourci=nouvelle'], 'raccourcis de l’icône');
+  const m = loadDemo(ctx);
+  ctx.state.missions.push(m); ctx.state.currentMissionId = m.id;
+  const inst = m.installations.bureaux[1];
+  eq(JSON.stringify(ctx.raccourciCible({ mission: m.id, type: 'bureaux', id: inst.id }, ctx.state.missions)), JSON.stringify({ mission: m.id, typeId: 'bureaux', idx: 1 }), 'dernière fiche retrouvée');
+  eq(JSON.stringify(ctx.raccourciCible({ mission: m.id, type: 'bureaux', id: 'disparue' }, ctx.state.missions)), JSON.stringify({ mission: m.id }), 'fiche supprimée : la mission');
+  eq(ctx.raccourciCible({ mission: 'autre' }, ctx.state.missions), null, 'mission supprimée');
+  delete inst.data._aRevoir;
+  ctx.glRevoir('bureaux', 1);
+  assert(inst.data._aRevoir === true, 'à revoir posé');
+  assert(/Plus à revoir/.test(ctx.glActionsHtml('bureaux', 1)), 'action inverse proposée');
+  ctx.glRevoir('bureaux', 1);
+  assert(!inst.data._aRevoir, 'à revoir retiré');
+  const items = ctx.overviewOrderedItems(m), premier = items[0];
+  const s = ctx.camSuivante(premier.type.id, premier.idx);
+  assert(s && ctx.premiumChampPhoto(s.type.id), 'fiche suivante avec photo');
+  const dernier = items[items.length - 1];
+  assert(ctx.camSuivante(dernier.type.id, dernier.idx) === null, 'pas de suivante après la dernière');
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
