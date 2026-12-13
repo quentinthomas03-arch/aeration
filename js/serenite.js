@@ -58,6 +58,7 @@ function astuceMontrer(id) {
   el = document.createElement('div');
   el.id = 'astuce';
   el.className = 'astuce astuce-' + id;
+  el.setAttribute('data-ecran', astuceEcran());
   el.setAttribute('role', 'status');
   el.innerHTML = '<span>' + escapeHtml(ASTUCES[id]) + '</span><button type="button" class="astuce-ok">OK</button>';
   document.body.appendChild(el);
@@ -68,7 +69,12 @@ function astuceMontrer(id) {
   }, 700);
 }
 
+// Écran sur lequel la bulle a été montrée : changée d'écran sans toucher (bouton retour), elle s'en va
+function astuceEcran() { return state.view + '|' + state.currentTypeId + '|' + state.currentInstIndex; }
+
 function astucesApresRendu() {
+  var ouverte = document.getElementById('astuce');
+  if (ouverte && !ouverte.classList.contains('astuce-photo') && ouverte.getAttribute('data-ecran') !== astuceEcran()) ouverte.remove();
   setTimeout(function () {
     if (document.getElementById('astuce')) return;
     var id = astuceAMontrer();

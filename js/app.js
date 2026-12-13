@@ -49,6 +49,8 @@ function retrouverElement(r) {
   if (Math.abs(window.scrollY - r.scroll) > 2) window.scrollTo(0, r.scroll);
 }
 
+var _vueRendue = null; // écran affiché au dernier rendu (retour en haut de page)
+
 function render() {
   // Appelé par la case quittée pendant qu'un doigt touche l'écran : reporté (voir _toucher).
   if (_toucher.bas && typeof window !== 'undefined' && window.event && window.event.type === 'change') { _toucher.differe = true; return; }
@@ -99,6 +101,10 @@ function render() {
   if (document.body && document.body.classList) document.body.classList.toggle('vue-large', state.view === 'saisie-tableau' || divisee);
   if (document.body && document.body.classList) document.body.classList.toggle('vue-bureau', (state.view === 'mission-detail' || divisee) && typeof vbPc === 'function' && vbPc()); // js/vue-bureau.js
   if (divisee) { var lat = document.querySelector('.fp-liste'), act = lat && lat.querySelector('.actif'); if (act) lat.scrollTop = act.offsetTop - lat.clientHeight / 2; }
+  // Nouvel écran : en haut de page (un retour vers la liste garde sa position, juste en dessous)
+  var vueCle = state.view + '|' + state.currentMissionId + ((state.view === 'installation-form' || state.view === 'type-list') ? '|' + state.currentTypeId + '|' + state.currentInstIndex : '');
+  if (_vueRendue !== null && vueCle !== _vueRendue && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+  _vueRendue = vueCle;
   // Retour d'une fiche ouverte depuis la vue d'ensemble : même position dans la liste (js/site-overview.js)
   if (state.view === 'mission-detail' && typeof state._overviewScroll === 'number') {
     var y = state._overviewScroll;

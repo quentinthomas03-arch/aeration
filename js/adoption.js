@@ -4,10 +4,17 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.59';
+var APP_VERSION = '2.60';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.60', date: '13/12/2026', items: [
+    'Votre nom, votre téléphone et votre agence (Mon profil) sont repris tout seuls dans chaque nouvelle mission, aussi en repartant de l’an dernier ou d’un fichier Rapso.',
+    'Chaque écran s’ouvre en haut de page (la liste « Ajouter une installation » s’ouvrait à mi-hauteur).',
+    'Mémoire des fiches : l’accueil prévient bien avant qu’elle soit pleine et propose de libérer les missions terminées dont une copie existe (récupérables 30 jours).',
+    'Les anciennes versions de l’appli ne s’accumulent plus sur l’appareil quand on répond « Plus tard » à une mise à jour (jusqu’à 250 Mo libérés), et les photos que plus aucune mission n’utilise sont retirées.',
+    'Sur téléphone, les bâtiments proposés tiennent sur une ligne à faire glisser : la référence du local remonte dans l’écran.'
+  ] },
   { version: '2.59', date: '13/12/2026', items: [
     'Mode gaucher (bouton sur l’accueil) : « Terminé », les touches d’action du pavé et « Fiche suivante » de l’appareil photo passent à gauche.',
     'Astuces des gestes : la première fois, une bulle montre le geste caché de l’écran (glisser une ligne, changer de fiche, photos), puis ne revient plus.',
