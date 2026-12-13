@@ -2592,7 +2592,7 @@ test('mission jouée en entier : bras à la suite, suivante non terminée, grill
   ctx.finishInstallation('bras_aspiration', 'autre', true);
   const l = m.installations.bras_aspiration;
   eq(l.length, 2, 'bras ajouté'); eq(ctx.state.currentInstIndex, 1, 'nouveau bras ouvert');
-  eq(l[1].data.reference_equipement, 'Bras P1 (copie)', '« (copie) » sur la référence'); eq(l[1].data.activite, 'Laboratoire', 'activité intacte');
+  eq(l[1].data.reference_equipement, 'Bras P2', 'numéro suivant sur la référence (v2.54)'); eq(l[1].data.activite, 'Laboratoire', 'activité intacte');
   assert(!l[1].data.vitesse_moyenne && !l[1].data.etat_visuel, 'mesure ou constat recopié');
   // Le bras neuf n'est pas terminé : depuis le premier, la suivante est lui
   ctx.state.currentInstIndex = 0;
@@ -2809,6 +2809,40 @@ test('plaque v2.53 : débit nominal, facteur K et marque lus dans le texte', ctx
   eq(ctx.plaqueAnalyser('ebm-papst\nqV max 1150 US\nk-Faktor: 93'), { nominal: '4140', k: '93', marque: 'ebm-papst' }, 'l/s mal lu, converti');
   eq(ctx.plaqueAnalyser('Q = 1.250 m³/h  K: 0,5'), { nominal: '1250', k: '0,5', marque: '' }, 'milliers et m³');
   eq(ctx.plaqueAnalyser('230 V 50 Hz 1,2 kW IP54'), { nominal: '', k: '', marque: '' }, 'rien d’inventé');
+  return 'ok';
+});
+
+test('saisie v2.54 : dimensions reprises, un autre comme celui-ci', ctx => {
+  // Champs de dimensions : gaines de la CTA, WC et lavabos ; jamais un débit ni une référence
+  const cta = ctx.rdChamps('cta'), san = ctx.rdChamps('sanitaires'), sorb = ctx.rdChamps('sorbonnes');
+  assert(cta.indexOf('neuf_diametre_cote1') !== -1 && cta.indexOf('souf_forme') !== -1, 'gaines de la CTA');
+  assert(!cta.some(k => /debit|reference/.test(k)), 'débit ou référence repris');
+  assert(['wc_urinoirs', 'lavabos', 'douches'].every(k => san.indexOf(k) !== -1), 'équipements sanitaires');
+  assert(sorb.indexOf('largeur_mm') !== -1 && sorb.indexOf('vitesse_min_reference') === -1, 'sorbonne');
+  const m = loadDemo(ctx);
+  ctx.state.missions.push(m); ctx.state.currentMissionId = m.id;
+  const b = m.installations.bureaux;
+  b[0].data.volume = '120'; b[0].data.nombre_bouches = '2';
+  b[1].data.volume = ''; b[1].data.nombre_bouches = '4'; b[1].data.debit_extraction = '';
+  ctx.state.currentTypeId = 'bureaux'; ctx.state.currentInstIndex = 1;
+  const keys = ctx.getInstallationType('bureaux').fields.map(f => f.key);
+  eq(ctx.rdAReprendre('bureaux', keys, b[1]), ['volume'], 'seules les cases vides');
+  assert(/Reprendre les dimensions de/.test(ctx.rdHtml('bureaux', keys, b[1])), 'bouton affiché');
+  ctx.rdAppliquer('bureaux', String(b[0].id), 'volume,nombre_bouches'); // l'id arrive en texte depuis le bouton
+  eq([b[1].data.volume, b[1].data.nombre_bouches], ['120', '4'], 'volume repris, nombre saisi gardé');
+  eq(ctx.rdHtml('bureaux', keys, b[1]), '', 'plus rien à reprendre');
+  // Un autre comme celui-ci : numéro suivant, sans mesure, mis en avant pour le plan
+  const nomCle = ctx.creationChampNom(ctx.getInstallationType('bureaux'));
+  b[1].data[nomCle] = 'Bureau 207'; b[1].data.debit_extraction = '350';
+  const n = b.length;
+  ctx.duplicateInstallation('bureaux', 1, true);
+  const copie = m.installations.bureaux[2];
+  eq(m.installations.bureaux.length, n + 1, 'une de plus');
+  eq(copie.data[nomCle], 'Bureau 208', 'numéro suivant');
+  assert(!copie.data.debit_extraction, 'mesure recopiée');
+  eq(ctx.state.placerProposer, copie.id, 'placement proposé');
+  // Plan : épingle la plus proche d'un toucher
+  m.plans = m.plans || [];
   return 'ok';
 });
 
