@@ -376,7 +376,7 @@ function renderOverviewRow(it, mode) {
   if (state.sgActif && typeof sgRowHtml === 'function') return sgRowHtml(it, kicker, title); // cocher pour modifier plusieurs (js/saisie-groupee.js)
   // Sur un site avec des plans : repère de l'installation placée, ou bouton pour la placer
   var rep = _overviewPlanIndex && _overviewPlanIndex[it.type.id + ':' + it.idx];
-  return '<div class="overview-row ' + it.status.cls + '" onclick="openOverviewInstallation(\'' + it.type.id + '\',' + it.idx + ');">' +
+  return '<div class="overview-row ' + it.status.cls + '" data-t="' + it.type.id + '" data-i="' + it.idx + '" onclick="openOverviewInstallation(\'' + it.type.id + '\',' + it.idx + ');">' +
     '<span class="status-dot ' + it.status.cls + '"></span>' +
     '<div class="overview-row-body">' + kicker + '<div class="overview-row-title">' + escapeHtml(title) + '</div>' +
     '<div class="overview-row-status ' + it.status.cls + '">' + escapeHtml(it.status.text) + '</div>' + (rep ? planRepereHtml(it, rep) : '') + '</div>' +

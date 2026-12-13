@@ -4,10 +4,17 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.56';
+var APP_VERSION = '2.57';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.57', date: '13/12/2026', items: [
+    'Appareil photo dans l’appli (bouton à côté du +) : il reste ouvert, chaque photo se range aussitôt dans la fiche, lampe et zoom à deux doigts, « Fiche suivante › » sans quitter la prise de vue.',
+    'Liste de la mission : glissez une ligne vers la gauche pour « À revoir », « Non contrôlée » ou « Dupliquer » ; vers la droite pour la placer sur le plan (si la mission a un plan).',
+    'Appui long sur l’icône de l’appli installée : « Reprendre la dernière fiche » ou « Nouvelle mission ».',
+    'Lampe de poche d’un toucher dans l’en-tête de la fiche, quand la tablette le permet.',
+    'Retours plus nets : coche qui s’anime quand une partie est complète, passage en douceur d’une fiche à l’autre, « Enregistré » discret après chaque saisie.'
+  ] },
   { version: '2.56', date: '13/12/2026', items: [
     'Pavé numérique de l’appli sur tablette et téléphone : grosses touches, virgule, « / », « Suivant ». Le clavier ne cache plus la fiche. Bouton sur l’accueil pour revenir au clavier de l’appareil.',
     'Volume d’un local mesuré sur le plan : échelle réglée une fois (une porte, une cote), on touche les coins du local, on donne la hauteur, le volume s’écrit dans la fiche.',

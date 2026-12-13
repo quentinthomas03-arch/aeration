@@ -1482,3 +1482,54 @@ body.pave-ouvert .fpg-barre { bottom: 260px; }
 .jrn-heure { color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 56px; }
 .jrn-texte { flex: 1 1 200px; min-width: 0; }
 .jrn-ligne .btn { min-height: 36px; }
+
+/* v2.57 — appareil photo intégré, lampe, glisser une ligne, retours visuels (js/premium.js) */
+.photo-cam-btn { width: 84px; height: 84px; border-radius: 10px; border: 1.5px solid var(--primary, #0082DE); background: rgba(0,130,222,0.08); color: var(--primary, #0082DE); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.photo-cam-btn svg { width: 26px; height: 26px; }
+.cam { position: fixed; inset: 0; z-index: 4000; background: #000; display: flex; flex-direction: column; color: #fff; animation: fadeSlideIn .15s ease-out; }
+body.cam-ouverte { overflow: hidden; }
+.cam-haut { display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px; background: rgba(0,0,0,0.6); }
+.cam-titre { flex: 1; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cam-fermer { width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,0.16); color: #fff; font-size: 20px; cursor: pointer; }
+.cam-vue { position: relative; flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.cam-vue video { width: 100%; height: 100%; object-fit: contain; transform-origin: center; }
+.cam-eclair { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.cam-eclair.flash { animation: camFlash .25s ease-out; }
+@keyframes camFlash { from { opacity: .75; } to { opacity: 0; } }
+.cam-msg { position: absolute; left: 24px; right: 24px; text-align: center; font-size: 15px; line-height: 1.5; }
+.cam-msg:empty { display: none; }
+.cam-bas { padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 14px); background: rgba(0,0,0,0.6); }
+.cam-vignettes { display: flex; align-items: center; gap: 8px; min-height: 52px; margin-bottom: 10px; }
+.cam-vignette { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; border: 2px solid rgba(255,255,255,0.7); animation: fadeSlideIn .2s ease-out; }
+.cam-compte { font-size: 13px; opacity: .85; margin-left: 4px; }
+.cam-compte.plein { color: #7fd17f; opacity: 1; font-weight: 600; }
+.cam-commandes { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.cam-lampe { justify-self: start; width: 52px; height: 52px; border-radius: 50%; border: none; background: rgba(255,255,255,0.16); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.cam-lampe svg { width: 24px; height: 24px; }
+.cam-lampe.actif { background: #ffd54a; color: #222; }
+.cam-declencheur { grid-column: 2; width: 74px; height: 74px; border-radius: 50%; border: 5px solid #fff; background: rgba(255,255,255,0.25); cursor: pointer; transition: transform .1s; }
+.cam-declencheur:active { transform: scale(.92); }
+.cam-declencheur:disabled { opacity: .35; }
+.cam-suivante { grid-column: 3; justify-self: end; min-height: 48px; padding: 0 16px; border-radius: 24px; border: none; background: rgba(255,255,255,0.16); color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; }
+.cam-suivante.appel { background: var(--primary, #0082DE); }
+.cam-suivante[hidden] { display: none; }
+.lampe-btn svg { width: 18px; height: 18px; }
+.lampe-btn.active { background: #ffd54a !important; color: #222 !important; border-color: #e6b800 !important; }
+.overview-row[data-t] { position: relative; touch-action: pan-y; transition: transform .2s ease-out, background .15s; }
+.gl-actions { position: absolute; top: 0; bottom: 0; left: 100%; width: 228px; display: flex; }
+.gl-action { flex: 1; border: none; color: #fff; font-weight: 600; font-size: 13px; line-height: 1.2; padding: 0 6px; cursor: pointer; }
+.gl-revoir { background: #e09a1a; }
+.gl-nc { background: #6b7684; }
+.gl-dup { background: var(--primary, #0082DE); }
+.gl-plan { position: absolute; top: 0; bottom: 0; right: 100%; width: 200px; display: flex; align-items: center; justify-content: flex-end; padding-right: 16px; background: #2e8b57; color: #fff; font-weight: 600; font-size: 13px; opacity: .55; transition: opacity .15s; }
+.overview-row.gl-pret-plan .gl-plan { opacity: 1; }
+.premium-toast { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 50%; transform: translate(-50%, -8px); z-index: 4100; padding: 7px 14px; border-radius: 18px; background: rgba(20,28,40,0.88); color: #fff; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 90vw; text-align: center; }
+.premium-toast.enregistre { background: rgba(46,139,87,0.92); }
+.premium-toast.visible { opacity: 1; transform: translate(-50%, 0); }
+.fpg-juste-ok { animation: fpgOk .6s cubic-bezier(.2,1.6,.4,1); }
+@keyframes fpgOk { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+#app.fiche-arrivee-suiv { animation: ficheSuiv .26s ease-out; }
+#app.fiche-arrivee-prec { animation: fichePrec .26s ease-out; }
+@keyframes ficheSuiv { from { opacity: .3; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+@keyframes fichePrec { from { opacity: .3; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fpg-juste-ok, #app.fiche-arrivee-suiv, #app.fiche-arrivee-prec, .cam-eclair.flash { animation: none; } .premium-toast { transition: none; } }

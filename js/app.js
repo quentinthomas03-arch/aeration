@@ -111,6 +111,7 @@ function render() {
   }
   if (typeof hydratePhotoThumbnails === 'function') hydratePhotoThumbnails();
   if (typeof paveApresRendu === 'function') paveApresRendu(); // pavé numérique (js/pave.js)
+  if (typeof premiumApresRendu === 'function') premiumApresRendu(); // coche animée, glissement, raccourci (js/premium.js)
   if (typeof jrnVoir === 'function') { // historique des modifications (js/journal.js) : valeurs de départ
     var jm = typeof getCurrentMission === 'function' ? getCurrentMission() : null;
     if (jm && state.view === 'installation-form') jrnVoir(jm.installations[state.currentTypeId] && jm.installations[state.currentTypeId][state.currentInstIndex]);
@@ -273,6 +274,7 @@ retourArmer();
 
 loadData();
 if (typeof positionReprendre === 'function') positionReprendre(); // rouvrir la fiche en cours (js/reprise-position.js)
+if (typeof raccourciTraiter === 'function') raccourciTraiter(); // raccourcis de l'icône de l'appli (js/premium.js)
 render();
 if (typeof shouldShowTour === 'function' && shouldShowTour()) startTour();
 

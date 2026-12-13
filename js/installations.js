@@ -199,7 +199,7 @@ function renderUndoToastRoot() {
 // les actions (calculette, dupliquer, en série, à revoir, plan) — js/grands-sites.js gsMenuFicheHtml
 function duplicateButtonHtml(typeId, idx) {
   var t = getInstallationType(typeId), ouvert = state.ficheMenu === typeId + ':' + idx;
-  return '<span class="wizard-actions">' + (typeof gsVoisinesHtml === 'function' && t ? gsVoisinesHtml(t) : '') +
+  return '<span class="wizard-actions">' + (typeof lampeBoutonHtml === 'function' ? lampeBoutonHtml() : '') + (typeof gsVoisinesHtml === 'function' && t ? gsVoisinesHtml(t) : '') +
     '<button type="button" class="btn btn-gray btn-small fiche-plus-btn' + (ouvert ? ' active' : '') + '" aria-label="Actions de la fiche" aria-expanded="' + ouvert + '" ' +
     'onclick="state.ficheMenu=state.ficheMenu===\'' + typeId + ':' + idx + '\'?null:\'' + typeId + ':' + idx + '\';render();">' + (typeof MORE_ICON !== 'undefined' ? MORE_ICON : '⋯') + '</button></span>';
 }
@@ -542,6 +542,7 @@ function renderFieldInput(typeId, f, inst) {
           ICONS.trash + '</button></div>';
     });
     if (photos.length < PHOTO_MAX_PER_INSTALLATION) {
+      if (typeof camBoutonHtml === 'function') h += camBoutonHtml(typeId, f.key); // appareil photo dans l'appli (js/premium.js)
       // Pas de capture="environment" : il imposait l'appareil photo et fermait l'accès à la galerie
       // (retour terrain du 28/10). Sans lui, le téléphone propose « Appareil photo » ou « Galerie ».
       h += '<label class="photo-add-btn">' + ICONS.plus +
