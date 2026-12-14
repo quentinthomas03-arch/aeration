@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.65';
+var APP_VERSION = '2.66';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.66', date: '14/12/2026', items: [
+    'Base aération › « Valeurs chiffrées » : toutes les valeurs des textes sur une page (débits, vitesses, dépressions, renouvellements, périodicités), chacune avec sa source, à chercher par mot.'
+  ] },
   { version: '2.65', date: '14/12/2026', items: [
     'Base aération (bouton de l’accueil, à la place de l’Aide-mémoire) : une fiche par type d’installation avec ses références, ce que disent les textes, les critères chiffrés, les schémas de mesure et les cas tranchés. Uniquement ce qui est sourcé, chaque règle avec son guide et son paragraphe.',
     'Depuis une fiche, menu ⋯ › « Où mesurer et critères (Base aération) » : la fiche du type, avec les schémas réglés sur l’installation, et retour à la fiche.',

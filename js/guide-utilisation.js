@@ -38,7 +38,7 @@ var GUIDE_UTILISATION_ETAPES = [
     icon: 'clipboard',
     moment: 'site',
     titre: 'Base aération',
-    texte: 'Bouton « Base aération » de l’accueil, ou menu ⋯ de la fiche › « Où mesurer et critères (Base aération) » : une fiche par type d’installation avec ses références, ce que disent les textes (guides INRS, Code du travail, Code de la santé publique), les critères chiffrés, les schémas de mesure et les cas tranchés. Seulement ce qui est sourcé, chaque règle avec son paragraphe. Lecture seule, jamais dans le rapport.'
+    texte: 'Bouton « Base aération » de l’accueil, ou menu ⋯ de la fiche › « Où mesurer et critères (Base aération) » : une fiche par type d’installation avec ses références, ce que disent les textes (guides INRS, Code du travail, Code de la santé publique), les critères chiffrés, les schémas de mesure et les cas tranchés ; l’onglet « Valeurs chiffrées » rassemble toutes les valeurs sur une page. Seulement ce qui est sourcé, chaque règle avec son paragraphe. Lecture seule, jamais dans le rapport.'
   },
   {
     icon: 'check',

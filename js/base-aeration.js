@@ -127,7 +127,7 @@ var BASE_AERATION = {
     ],
     faq: ['alarme-captage']
   },
-  recyclage: { faq: ['recyclage-cinquieme', 'recyclage-defaillance', 'recyclage-information', 'recyclage-toxiques', 'recyclage-local-non-specifique', 'air-recycle-pas-air-neuf'] },
+  recyclage: { faq: ['recyclage-cinquieme', 'recyclage-defaillance', 'recyclage-information', 'recyclage-toxiques', 'recyclage-local-non-specifique', 'air-recycle-pas-air-neuf', 'periodicite'] },
   decapage: {
     regles: [
       { t: 'Débit extrait de la cabine : au moins 400 m³/h par m² de section (déplacement vertical, section = longueur × largeur) ou 1 000 m³/h par m² (déplacement horizontal, section = largeur × hauteur).', s: 'INRS ED 768, § 4.3' },
@@ -152,6 +152,71 @@ var BASE_AERATION = {
     ]
   }
 };
+
+// Tableau des valeurs chiffrées (décidé le 2026-12-14) : chaque valeur reprend une règle de la fiche ou un cas
+// tranché sourcé, avec la même source. Rien d'autre.
+var BA_VALEURS = [
+  { type: 'bureaux', g: 'Air neuf par occupant (ventilation mécanique)', v: '25 m³/h bureaux et locaux sans travail physique ; 30 restauration, vente, réunion ; 45 travail physique léger ; 60 autres ateliers', s: 'Code du travail R4222-6' },
+  { type: 'bureaux', g: 'Volume par occupant (ventilation naturelle)', v: '15 m³ bureaux et travail physique léger ; 24 m³ autres locaux', s: 'Code du travail R4222-4 et R4222-5' },
+  { type: 'erp', g: 'Air neuf par occupant (ventilation mécanique)', v: '25 / 30 / 45 / 60 m³/h selon l’activité (comme les bureaux)', s: 'Code du travail R4222-6' },
+  { type: 'erp', g: 'Volume par occupant (ventilation naturelle)', v: '15 m³ ou 24 m³ selon l’activité', s: 'Code du travail R4222-4 et R4222-5' },
+  { type: 'sanitaires', g: 'Extraction des sanitaires collectifs', v: 'cabinet d’aisances isolé 30 m³/h ; salle de bains ou douches isolée 45 ; commune avec cabinet 60 ; groupés 30 + 15 N ; lavabos groupés 10 + 5 N', s: 'Code du travail R4212-6' },
+  { type: 'sanitaires', g: 'Sanitaire à usage non collectif', v: '15 m³/h', s: 'Code du travail R4212-6, renvoi (**)' },
+  { type: 'locaux_fumeurs', g: 'Extraction', v: 'au moins 10 volumes par heure, indépendante de la ventilation du bâtiment', s: 'Code de la santé publique, art. R3512-4' },
+  { type: 'locaux_fumeurs', g: 'Dépression', v: 'au moins 5 Pa par rapport aux pièces communicantes', s: 'Code de la santé publique, art. R3512-4' },
+  { type: 'local_specifique', g: 'Air neuf minimal', v: 'pas moins que les minimums par occupant de R4222-6', s: 'Code du travail R4222-11' },
+  { type: 'cta', g: 'Périodicité du contrôle', v: 'au moins une fois par an', s: 'Arrêté du 8 octobre 1987, art. 2 b, 3.2, 4.2 a et 4.2 b ; Code du travail R4222-20' },
+  { type: 'recyclage', g: 'Concentration dans la gaine de recyclage', v: 'au plus 1/5 de la VLEP de chaque polluant ; poussières sans effet spécifique : 0,8 mg/m³ (inhalable), 0,18 mg/m³ (alvéolaire)', s: 'INRS ED 6008, chap. 1, § 2 ; Code du travail R4222-10 ; arrêté du 8 octobre 1987, art. 4.2 b' },
+  { type: 'recyclage', g: 'Périodicité du contrôle', v: 'au moins tous les six mois (concentration et systèmes de surveillance)', s: 'Arrêté du 8 octobre 1987, art. 2 b, 3.2, 4.2 a et 4.2 b ; Code du travail R4222-20' },
+  { type: 'sorbonnes', g: 'Vitesse frontale (réception)', v: '≥ 0,4 m/s en chaque point', s: 'INRS ED 795, § 6' },
+  { type: 'sorbonnes', g: 'Dépression du local', v: 'de l’ordre de 10 à 20 Pa', s: 'INRS ED 795, § 5.1' },
+  { type: 'installations_diverses', g: 'Vitesse de captage au point d’émission', v: '0,25 à 0,5 m/s air calme ; 0,5 à 1 soudage, décapage, TTS ; 1 à 2,5 génération active ; 2,5 à 10 meulage, abrasif', s: 'INRS ED 695, tableau III' },
+  { type: 'installations_diverses', g: 'Vitesse de transport', v: 'fumées 7 à 10 m/s ; poussières fines 13 à 18 ; moyennes 18 à 20 ; lourdes 20 à 23 ; humides plus de 23', s: 'INRS ED 695, tableau VI' },
+  { type: 'bras_aspiration', g: 'Vitesse induite au point de soudage', v: '≥ 0,5 m/s, bras à moins de 0,20 m', s: 'INRS ED 668, § 4.7' },
+  { type: 'bras_aspiration', g: 'Vitesse de transport', v: '> 12 m/s soudage ; ≥ 18 m/s réseau mixte soudage et meulage', s: 'INRS ED 668, § 8.1' },
+  { type: 'torches_aspirantes', g: 'Débit de la torche', v: 'de l’ordre de 100 m³/h', s: 'INRS ED 668, § 4.1 (critères de ventilation)' },
+  { type: 'torches_aspirantes', g: 'Vitesse de transport', v: '> 12 m/s', s: 'INRS ED 668, § 8.1' },
+  { type: 'cabines_peinture', g: 'Cabine fermée, ventilation verticale', v: '> 0,3 m/s cabine vide ; ≥ 0,4 m/s en moyenne avec un objet en place', s: 'INRS ED 839, § 4.2.1.2' },
+  { type: 'cabines_peinture', g: 'Entrée d’air du plénum', v: '≤ 5 m/s', s: 'INRS ED 839, § 4.2.1.2' },
+  { type: 'cabines_peinture', g: 'Fosse de peinture', v: 'de l’ordre de 0,7 m/s ; largeur ≥ 0,80 m', s: 'INRS ED 839, § 4.2.1.2 (cas des fosses)' },
+  { type: 'cabines_peinture', g: 'Cabine ouverte, ventilation horizontale', v: '≥ 0,5 m/s en moyenne, aucun point sous 0,4 m/s', s: 'INRS ED 839, § 4.3.1.3' },
+  { type: 'box_peinture', g: 'Renouvellement', v: '≥ 50 volumes par heure (1 000 m³/h pour 20 m³)', s: 'INRS ED 839, ch. 4 (box de préparation)' },
+  { type: 'box_peinture', g: 'Vitesse dans le plan d’ouverture', v: '> 0,5 m/s ; 0,3 m/s pour les pesées', s: 'INRS ED 839, ch. 4 (box de préparation)' },
+  { type: 'gaz_echappement', g: 'Débit, capteur sur l’échappement', v: 'Q = 1,2 × V × 0,0363 × n ; VL ≥ 400 m³/h ; PL ≥ 1 000 m³/h', s: 'INRS ED 6246, § 4.2.1' },
+  { type: 'gaz_echappement', g: 'Capteur non raccordé (VL)', v: 'à moins de 30 cm, ≥ 1 000 m³/h', s: 'INRS ED 6246, § 4.2.1' },
+  { type: 'menuiserie', g: 'Vitesse de transport', v: '20 m/s, sans dépasser 28 m/s', s: 'INRS ED 750, § 4.2.1 (réseaux de transport)' },
+  { type: 'menuiserie', g: 'Recyclage (indicatif)', v: 'moins de 1/5 de la VLEP dans le conduit', s: 'INRS ED 750, § 4.5' },
+  { type: 'menuiserie_bis', g: 'Vitesse de transport', v: '20 m/s, sans dépasser 28 m/s', s: 'INRS ED 750, § 4.2.1' },
+  { type: 'tts', g: 'Couvercle (ouverture ≤ 0,1 / > 0,1 m)', v: 'NGR I 1 / 1,3 m/s ; NGR II 0,7 / 0,9 ; NGR III et IV 0,5 / 0,65', s: 'INRS ED 651, tableau V' },
+  { type: 'tts', g: 'Enveloppant (cabine ouverte / tunnel)', v: 'NGR I 0,5 / 0,7 m/s ; NGR II 0,4 / 0,6 ; NGR III et IV 0,3 / 0,5', s: 'INRS ED 651, tableau VI' },
+  { type: 'tts', g: 'Jet d’air de compensation', v: 'enveloppe à 0,25 m/s, sans perturber captages ni postes', s: 'INRS ED 651, partie « Compensation d’air »' },
+  { type: 'decapage', g: 'Débit par m² de section', v: '≥ 400 m³/h vertical ; ≥ 1 000 m³/h horizontal ; + 40 % dessablage, toxiques ou cabine > 15 m', s: 'INRS ED 768, § 4.3' },
+  { type: 'decapage', g: 'Grande cabine (h ≥ 7 m ou L ≥ 15 m)', v: '> 80 vol/h ; 120 pour les opérations très polluantes', s: 'INRS ED 768, annexe I' },
+  { type: 'decapage', g: 'Ouvertures du caisson de grenaillage', v: '≥ 3 m/s', s: 'INRS ED 768, § 4.6' },
+  { type: 'decapage', g: 'Vitesse dans les conduits', v: '≥ 20 m/s', s: 'INRS ED 768, § 6.1' },
+  { type: 'fluide_coupe', g: 'Dépression du capot', v: 'de l’ordre de 20 à 50 Pa', s: 'INRS ED 972, § 7.1.1' },
+  { type: 'fluide_coupe', g: 'Brouillards d’huile dans l’air', v: '0,5 mg/m³ (inhalable, NIOSH) ; recyclage ≤ 0,1 mg/m³', s: 'INRS ED 972, § 4.2.1 ; § 7.5 et 7.5.1' },
+  { type: 'poste_solvant', g: 'Couvercle ou enceinte', v: '≥ 0,5 m/s (ouvertures ≤ 10 cm) ; ≥ 0,65 m/s au-delà', s: 'INRS ED 6049, § 5.1' },
+  { type: 'poste_solvant', g: 'Cabine ouverte ventilée', v: '0,5 m/s en moyenne, aucun point sous 0,4 m/s', s: 'INRS ED 6049, § 5.2' }
+];
+
+function baValeursHtml() {
+  var q = baNorm(state.baRecherche).trim();
+  var types = typeof INSTALLATION_TYPES !== 'undefined' ? INSTALLATION_TYPES : [];
+  var h = '', n = 0;
+  types.forEach(function (t) {
+    var lignes = BA_VALEURS.filter(function (x) { return x.type === t.id && (!q || baNorm(t.label + ' ' + x.g + ' ' + x.v + ' ' + x.s).indexOf(q) >= 0); });
+    if (!lignes.length) return;
+    n += lignes.length;
+    h += '<div class="card ba-partie"><button type="button" class="ba-titre ba-titre-lien" onclick="baOuvrir(\'' + t.id + '\');">' + escapeHtml(t.label) + ' ›</button>' + lignes.map(function (x) {
+      return '<div class="ba-regle"><div><b>' + escapeHtml(x.g) + '</b> : ' + escapeHtml(x.v) + '</div><div class="ba-source">' + escapeHtml(x.s) + '</div></div>';
+    }).join('') + '</div>';
+  });
+  if (!n) return '<p class="subtitle">Rien trouvé pour « ' + escapeHtml(state.baRecherche) + ' ».</p>';
+  return h + '<p class="subtitle" style="margin:4px 4px 16px;">Valeurs reprises des fiches, avec la même source. Le tableau par type de cabine est dans la fiche des cabines.</p>';
+}
+
+function baVue(v) { state.baVue = v; render(); }
 
 var BA_CDP_NOMS = { 'CDP Voiture': 'Cabine voiture', 'CDP Camion': 'Cabine camion', 'CDP Ouverte': 'Cabine ouverte', 'CDP Fermee': 'Cabine fermée', 'CDP Encombrant': 'Cabine d’encombrant', 'CDP Fosse': 'Fosse' };
 
@@ -216,7 +281,7 @@ function baRetour() {
 function baRechercher(v) {
   state.baRecherche = v;
   var el = document.getElementById('ba-liste');
-  if (el) el.innerHTML = baListeHtml(); else render();
+  if (el) el.innerHTML = state.baVue === 'valeurs' ? baValeursHtml() : baListeHtml(); else render();
 }
 
 function baNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -285,8 +350,10 @@ function renderBaseAeration() {
   if (state.baType) return h + baFicheHtml(state.baType);
   h += '<div class="card"><h1>' + ICONS.clipboard + ' Base aération</h1>' +
     '<p class="subtitle">Ce que disent les textes, par type d’installation : références, critères, où mesurer, cas tranchés. Uniquement ce qui est sourcé ; lecture seule ; jamais dans le rapport.</p>' +
+    '<div class="guide-onglets"><button type="button" class="guide-onglet' + (state.baVue !== 'valeurs' ? ' actif' : '') + '" onclick="baVue(\'types\');">Par type</button>' +
+    '<button type="button" class="guide-onglet' + (state.baVue === 'valeurs' ? ' actif' : '') + '" onclick="baVue(\'valeurs\');">Valeurs chiffrées</button></div>' +
     '<input type="search" class="input guide-recherche" placeholder="Chercher (peinture, ED 839, recyclage…)" value="' + escapeHtml(state.baRecherche || '') + '" oninput="baRechercher(this.value);"></div>';
-  return h + '<div id="ba-liste">' + baListeHtml() + '</div>';
+  return h + '<div id="ba-liste">' + (state.baVue === 'valeurs' ? baValeursHtml() : baListeHtml()) + '</div>';
 }
 
 console.log('✓ Base aération chargée');
