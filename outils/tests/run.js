@@ -3081,6 +3081,39 @@ test('page compacte v2.61 : notes repliées, fin de mission réduite, réglages 
   ctx.state.missions = []; ctx.state.reglagesOuverts = false; ctx.state.missionMenuOpen = false;
 });
 
+test('documents du site v2.63 : jamais dans le rapport, suivent la mission', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
+  const it = ctx.overviewOrderedItems(m)[0];
+  m.docsTechnicien = [{ id: 'ds_essai', nom: 'Plan de prévention ZORGLUB', source: 'pdf', pages: ['ph_ds1', 'ph_ds2'], instIds: [it.inst.id] }];
+  // Rapport : ni la liste des documents joints, ni l'annexe, ni le texte du rapport ne le citent
+  eq(ctx.docsPourRapport(m).filter(d => d.id === 'ds_essai').length, 0, 'hors des documents du rapport');
+  const dd = JSON.stringify(ctx.pdfBuildRapportDocDefinition(m));
+  assert(dd.indexOf('ZORGLUB') < 0 && dd.indexOf('ph_ds1') < 0, 'absent du rapport');
+  eq(ctx.photosDeLaMission(m).filter(p => p.id === 'ph_ds1').length, 0, 'absent du zip des photos');
+  // Pages protégées et exportées avec la mission
+  const ids = ctx.docsPhotoIds(m);
+  assert(ids.indexOf('ph_ds1') >= 0 && ids.indexOf('ph_ds2') >= 0, 'pages suivies (export, nettoyage)');
+  // Lié à l'installation : visible depuis sa fiche
+  eq(ctx.docsSiteDe(m, it.inst).length, 1, 'document lié à la fiche');
+  // Visite suivante : repris, rattaché à la nouvelle installation, marqué « visite précédente »
+  const n1 = ctx.createMissionFromPreviousSite(m);
+  eq(n1.docsTechnicien.length, 1, 'repris');
+  assert(n1.docsTechnicien[0].precedente === true, 'marqué visite précédente');
+  const nouvelle = ctx.overviewOrderedItems(n1).filter(x => n1.docsTechnicien[0].instIds.indexOf(x.inst.id) >= 0);
+  eq(nouvelle.length, 1, 'rattachement remis sur la nouvelle installation');
+  // Fichier reçu d'un tiers : identifiants douteux retirés
+  const sale = { docsTechnicien: [{ id: 'x"onclick', pages: [] }, { id: 'ds_ok', nom: 'A', pages: ['ph_1', 'bad id"'], instIds: [] }] };
+  ctx.docsNormaliser(sale);
+  eq(sale.docsTechnicien.length, 1, 'id douteux retiré');
+  eq(sale.docsTechnicien[0].pages, ['ph_1'], 'page douteuse retirée');
+  // Fusion avec le fichier d'un collègue
+  const cible = { docsTechnicien: [] };
+  ctx.docsFusionner(cible, m);
+  eq(cible.docsTechnicien.length, 1, 'fusion');
+  ctx.state.missions = [];
+});
+
 test('sur site v2.62 : installation la plus proche, temps restant, légende des photos', ctx => {
   const m = loadDemo(ctx);
   ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
