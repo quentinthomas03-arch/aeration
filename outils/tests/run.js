@@ -3299,6 +3299,32 @@ test('v2.72 : types cochés sans installation, fiche qui ne saute plus, pavé, c
   eq(ctx.SM_AIDES.avis.join(','), 'avis_critere', 'critère CTA montré avec l’avis');
 });
 
+test('v2.73 : « un autre à la suite » ne reprend jamais une valeur de référence, « Dupliquer » garde tout', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
+  const t = ctx.getInstallationType('cta');
+  const refs = t.fields.filter(f => ctx.gwChampReference(f)).map(f => f.key);
+  assert(refs.indexOf('neuf_reference') !== -1 && refs.indexOf('souf_reference') !== -1, 'références de la CTA : ' + refs.join(','));
+  const l = m.installations.cta;
+  l[0].data.neuf_reference = '3500'; l[0].data.souf_reference = '4000'; l[0].data.neuf_diametre_cote1 = '60';
+  ctx.duplicateInstallation('cta', 0, true); // « Terminé, un autre à la suite »
+  const suite = l[1].data;
+  assert(!suite.neuf_reference && !suite.souf_reference, 'référence reprise à la suite : ' + suite.neuf_reference + ' / ' + suite.souf_reference);
+  eq(suite.neuf_diametre_cote1, '60', 'dimensions toujours reprises');
+  ctx.duplicateInstallation('cta', 0); // « Dupliquer », geste volontaire
+  eq([l[1].data.neuf_reference, l[1].data.souf_reference].join('/'), '3500/4000', 'Dupliquer garde les références');
+  // Tous les types : aucune valeur de référence reprise à la suite
+  ctx.INSTALLATION_TYPES.filter(x => x.implemented && (m.installations[x.id] || []).length).forEach(x => {
+    const ty = ctx.getInstallationType(x.id), src = m.installations[x.id][0];
+    ty.fields.filter(f => ctx.gwChampReference(f)).forEach(f => { src.data[f.key] = '123'; });
+    if (x.id === 'recyclage') src.data.efficacite_constructeur = '99 %';
+    ctx.duplicateInstallation(x.id, 0, true);
+    const c = m.installations[x.id][1].data;
+    if (x.id === 'recyclage') assert(!c.efficacite_constructeur, 'efficacité constructeur reprise');
+    ty.fields.filter(f => ctx.gwChampReference(f)).forEach(f => assert(!c[f.key], x.id + ' : ' + f.key + ' repris'));
+  });
+});
+
 test('documents du site v2.63 : jamais dans le rapport, suivent la mission', ctx => {
   const m = loadDemo(ctx);
   ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
