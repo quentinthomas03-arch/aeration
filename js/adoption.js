@@ -4,10 +4,15 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.70';
+var APP_VERSION = '2.71';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.71', date: '14/12/2026', items: [
+    'Les sources de la FAQ, des cas tranchés de la fiche et d’« Où mesurer » ouvrent aussi le guide INRS (sur l’appareil à la page citée, sinon sur inrs.fr).',
+    'Dans le guide ouvert, 🔍 cherche un mot (dépression, 0,4 m/s…) : « Suivant » passe à la page suivante qui le contient.',
+    'Base aération : « Dossier entier » ajoute tous les guides du dossier en une fois (ordinateur, Android) ; l’édition la plus récente de chaque guide est gardée.'
+  ] },
   { version: '2.70', date: '14/12/2026', items: [
     'Base aération : les nouvelles éditions des guides ED 6049 (postes aux solvants, 2025) et ED 928 (cabines poudre, 2019) ont été relues. Les valeurs sont inchangées ; les paragraphes de l’ED 6049 sont renumérotés (§ 4.1, 4.2, 4.4).'
   ] },

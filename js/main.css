@@ -1669,10 +1669,15 @@ body.pave-ouvert .astuce { bottom: 270px; }
 .gl-ligne span { flex: 1 1 180px; }
 .gl-boutons { display: flex; gap: 6px; }
 .gl-ligne .btn { width: auto; margin: 0; }
-.gl-ecran { position: fixed; inset: 0; z-index: 3000; background: #222; display: flex; flex-direction: column; }
+.gl-ecran { position: fixed; inset: 0; z-index: 3550; background: #222; display: flex; flex-direction: column; }
 .gl-barre { display: flex; align-items: center; gap: 4px; padding: 6px; background: #111; color: #fff; padding-top: max(6px, env(safe-area-inset-top)); }
 .gl-titre { flex: 1; text-align: center; font-size: 14px; }
 .gl-btn { min-width: 44px; min-height: 44px; border: 0; border-radius: 10px; background: rgba(255,255,255,.12); color: #fff; font-size: 22px; }
+.gl-cherche { display: flex; align-items: center; gap: 6px; padding: 6px; background: #111; }
+.gl-cherche[hidden] { display: none; }
+.gl-cherche .input { flex: 1; min-width: 0; margin: 0; }
+.gl-cherche .btn { width: auto; margin: 0; }
+#gl-trouve { color: #fff; font-size: 13px; min-width: 44px; text-align: center; }
 .gl-page { flex: 1; overflow: auto; padding: 4px; -webkit-overflow-scrolling: touch; }
 .gl-page canvas { display: block; margin: 0 auto; background: #fff; }
 .rech-groupe { margin-bottom: 12px; }

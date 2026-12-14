@@ -354,7 +354,7 @@ function faqListeHtml(liste) {
       '<p class="faq-reponse">' + escapeHtml(c.r) + '</p>' +
       '<p class="subtitle">' + escapeHtml(c.pourquoi) + '</p>' +
       (c.appli ? '<p class="subtitle"><b>Dans l’appli :</b> ' + escapeHtml(c.appli) + '</p>' : '') +
-      '<p class="faq-source"><span class="faq-pastille faq-' + c.nature + '">' + escapeHtml(FAQ_NATURES[c.nature] || '') + '</span> ' + escapeHtml(c.source) + '</p>' +
+      '<p class="faq-source"><span class="faq-pastille faq-' + c.nature + '">' + escapeHtml(FAQ_NATURES[c.nature] || '') + '</span> ' + (typeof baSourceHtml === 'function' ? baSourceHtml(c.source) : escapeHtml(c.source)) + '</p>' +
       '<p class="faq-statut' + (c.valide ? ' faq-valide' : '') + '">' + escapeHtml(faqStatut(c)) + '</p></details>';
   }).join('');
 }

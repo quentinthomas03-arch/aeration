@@ -38,16 +38,43 @@ function gilTx(mode, fn) {
   });
 }
 
-// Ajout des PDF choisis (plusieurs à la fois) ; un fichier sans numéro d'ED est ignoré et signalé
+// Édition d'un fichier pour départager deux PDF du même guide : l'année écrite dans son nom ou son dossier
+// (« ED 6049 (2025) … ») ; un fichier rangé dans un dossier « Ancienne édition » passe toujours après.
+function gilEdition(f) {
+  var chemin = String((f && (f.webkitRelativePath || f.chemin || f.nom || f.name)) || '');
+  var ans = chemin.match(/(?:^|\D)((?:19|20)\d\d)(?!\d)/g);
+  var an = ans ? Math.max.apply(null, ans.map(function (x) { return Number(x.replace(/\D/g, '')); })) : 0;
+  return (/ancienne?s?\s+[ée]ditions?/i.test(chemin) ? -10000 : 0) + an;
+}
+
+// Parmi les fichiers choisis (plusieurs fichiers ou un dossier entier, sous-dossiers compris) : un seul PDF par
+// guide, l'édition la plus récente, et jamais une édition plus ancienne que celle déjà sur l'appareil.
+function gilChoisir(liste, index) {
+  var choisis = {}, ecartes = [], ignores = [];
+  liste.forEach(function (f) {
+    if (!/\.pdf$/i.test(f.name)) return; // autres fichiers d'un dossier : sans objet
+    var num = gilNumDuNom(f.name);
+    if (!num) { ignores.push(f.name); return; }
+    if (!choisis[num]) { choisis[num] = f; return; }
+    if (gilEdition(f) > gilEdition(choisis[num])) { ecartes.push(choisis[num].name); choisis[num] = f; } else ecartes.push(f.name);
+  });
+  Object.keys(choisis).forEach(function (num) {
+    var deja = (index || []).filter(function (g) { return g.num === num; })[0];
+    if (deja && gilEdition(deja) > gilEdition(choisis[num])) { ecartes.push(choisis[num].name); delete choisis[num]; }
+  });
+  return { choisis: choisis, ecartes: ecartes, ignores: ignores };
+}
+
+// Ajout des PDF choisis ; un PDF sans numéro d'ED est ignoré et signalé
 function gilAjouter(fichiers) {
-  var liste = Array.prototype.slice.call(fichiers || []), index = gilIndex(), ajoutes = [], ignores = [];
-  return liste.reduce(function (p, f) {
+  var index = gilIndex(), ajoutes = [], tri = gilChoisir(Array.prototype.slice.call(fichiers || []), index);
+  var ignores = tri.ignores, nums = Object.keys(tri.choisis);
+  return nums.reduce(function (p, num) {
     return p.then(function () {
-      var num = gilNumDuNom(f.name);
-      if (!num || !/pdf$/i.test(f.name)) { ignores.push(f.name); return; }
+      var f = tri.choisis[num], chemin = f.webkitRelativePath || f.name;
       return gilTx('readwrite', function (st) { return st.put({ num: num, nom: f.name, fichier: f }); }).then(function () {
         index = index.filter(function (g) { return g.num !== num; });
-        index.push({ num: num, nom: f.name, taille: f.size, ajoute: new Date().toISOString().slice(0, 10) });
+        index.push({ num: num, nom: f.name, chemin: chemin, taille: f.size, ajoute: new Date().toISOString().slice(0, 10) });
         ajoutes.push('ED ' + num);
       });
     });
@@ -56,9 +83,20 @@ function gilAjouter(fichiers) {
     gilIndexEcrire(index);
     if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist) navigator.storage.persist();
     alert((ajoutes.length ? ajoutes.length + ' guide(s) sur l’appareil : ' + ajoutes.join(', ') + '.' : 'Aucun guide ajouté.') +
-      (ignores.length ? '\n\nIgnoré(s), sans numéro « ED » dans le nom : ' + ignores.join(', ') : ''));
+      (tri.ecartes.length ? '\n\nÉdition la plus récente gardée ; écarté(s) : ' + gilListeCourte(tri.ecartes) : '') +
+      (ignores.length ? '\n\nIgnoré(s), sans numéro « ED » dans le nom : ' + gilListeCourte(ignores) : ''));
     render();
   }).catch(function (e) { alert('Les guides n’ont pas pu être enregistrés sur l’appareil (' + (e && e.message || e) + ').'); });
+}
+
+function gilListeCourte(l) { return l.slice(0, 5).join(', ') + (l.length > 5 ? ' et ' + (l.length - 5) + ' autre(s)' : ''); }
+
+// Choisir un dossier : pas sur iPhone / iPad (le sélecteur n'y propose que des fichiers)
+function gilDossierPossible() {
+  try {
+    if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return false;
+    return 'webkitdirectory' in document.createElement('input');
+  } catch (e) { return false; }
 }
 
 function gilRetirer() {
@@ -73,6 +111,7 @@ function gilCarteHtml() {
   var n = gilIndex().length;
   return '<div class="gl-ligne"><span>' + (n ? n + ' guide(s) sur cet appareil : ils s’ouvrent sans réseau, à la page citée.' : 'Guides INRS sans réseau : ajoutez leurs PDF une fois.') + '</span><div class="gl-boutons">' +
     '<label class="btn btn-gray btn-small gl-ajouter">Ajouter des PDF<input type="file" accept=".pdf,application/pdf" multiple hidden onchange="gilAjouter(this.files);this.value=\'\';"></label>' +
+    (gilDossierPossible() ? '<label class="btn btn-gray btn-small gl-ajouter" title="Le dossier GUIDES PAR INSTALLATIONS, sous-dossiers compris">Dossier entier<input type="file" webkitdirectory multiple hidden onchange="gilAjouter(this.files);this.value=\'\';"></label>' : '') +
     (n ? '<button type="button" class="btn btn-gray btn-small" onclick="gilRetirer();">Retirer</button>' : '') + '</div></div>';
 }
 
@@ -120,7 +159,7 @@ function gilPageDuTexte(textes, cible) {
 }
 
 // ——— Visionneuse ———
-var gilVue = null; // { pdf, num, page, zoom }
+var gilVue = null; // { pdf, num, page, zoom, textesP, motCherche }
 
 function gilLien(ev, num, ref) {
   if (!gilPresent(num)) return true; // pas sur l'appareil : inrs.fr
@@ -136,8 +175,12 @@ function gilOuvrir(num, ref) {
   el.innerHTML = '<div class="gl-barre"><button type="button" class="gl-btn" onclick="gilAller(-1);" aria-label="Page précédente">‹</button>' +
     '<span class="gl-titre" id="gl-titre">ED ' + escapeHtml(num) + ' · ouverture…</span>' +
     '<button type="button" class="gl-btn" onclick="gilAller(1);" aria-label="Page suivante">›</button>' +
+    '<button type="button" class="gl-btn" onclick="gilChercherOuvrir();" aria-label="Chercher dans le guide">🔍</button>' +
     '<button type="button" class="gl-btn" onclick="gilZoom();" aria-label="Agrandir">⤢</button>' +
-    '<button type="button" class="gl-btn" onclick="gilFermer();" aria-label="Fermer">×</button></div><div class="gl-page" id="gl-page"></div>';
+    '<button type="button" class="gl-btn" onclick="gilFermer();" aria-label="Fermer">×</button></div>' +
+    '<div class="gl-cherche" id="gl-cherche" hidden><input type="search" id="gl-mot" class="input" placeholder="Mot à chercher (dépression, 0,4 m/s…)" onkeydown="if(event.key===\'Enter\')gilChercherSuivant();">' +
+    '<button type="button" class="btn btn-gray btn-small" onclick="gilChercherSuivant();">Suivant</button><span id="gl-trouve"></span></div>' +
+    '<div class="gl-page" id="gl-page"></div>';
   document.body.appendChild(el);
   gilTx('readonly', function (st) { return st.get(String(num)); }).then(function (rec) {
     if (!rec || !rec.fichier) throw new Error('guide absent de l’appareil');
@@ -152,13 +195,7 @@ function gilOuvrir(num, ref) {
     gilVue = { pdf: pdf, num: String(num), page: 1, zoom: 1 };
     var cible = gilCible(ref);
     if (!cible) return 1;
-    var textes = [], suite = Promise.resolve();
-    for (var i = 1; i <= pdf.numPages; i++) (function (p) {
-      suite = suite.then(function () { return pdf.getPage(p); }).then(function (pg) { return pg.getTextContent(); }).then(function (tc) {
-        textes.push(tc.items.map(function (it) { return it.str + (it.hasEOL ? '\n' : ' '); }).join(''));
-      });
-    })(i);
-    return suite.then(function () { return gilPageDuTexte(textes, cible); });
+    return gilTextes().then(function (textes) { return gilPageDuTexte(textes, cible); });
   }).then(function (page) {
     if (!gilVue) return;
     gilVue.page = page;
@@ -166,6 +203,55 @@ function gilOuvrir(num, ref) {
   }).catch(function (e) {
     var t = document.getElementById('gl-titre');
     if (t) t.textContent = 'ED ' + num + ' : ' + (e && e.message || e);
+  });
+}
+
+// Texte de chaque page, lu une seule fois par ouverture (paragraphe cité, recherche d'un mot)
+function gilTextes() {
+  var v = gilVue;
+  if (!v) return Promise.resolve([]);
+  if (v.textesP) return v.textesP;
+  var textes = [], suite = Promise.resolve(), pdf = v.pdf;
+  for (var i = 1; i <= pdf.numPages; i++) (function (p) {
+    suite = suite.then(function () { return pdf.getPage(p); }).then(function (pg) { return pg.getTextContent(); }).then(function (tc) {
+      textes.push(tc.items.map(function (it) { return it.str + (it.hasEOL ? '\n' : ' '); }).join(''));
+    });
+  })(i);
+  v.textesP = suite.then(function () { return textes; });
+  return v.textesP;
+}
+
+// Pages (numéros) dont le texte contient le mot, sans tenir compte des accents, majuscules ni coupures de ligne
+function gilPagesAvec(textes, mot) {
+  var m = gilNorm(mot).replace(/\s+/g, ' ').trim(), pages = [];
+  if (m.length < 2) return pages;
+  textes.forEach(function (t, k) { if (gilNorm(t).replace(/-\s*\n\s*/g, '').replace(/\s+/g, ' ').indexOf(m) >= 0) pages.push(k + 1); });
+  return pages;
+}
+
+function gilChercherOuvrir() {
+  var r = document.getElementById('gl-cherche');
+  if (!r) return;
+  r.hidden = !r.hidden;
+  if (!r.hidden) { var i = document.getElementById('gl-mot'); if (i) { i.focus(); i.select(); } }
+}
+
+// Va à la page suivante qui contient le mot (en boucle) ; « 2 / 5 » = deuxième des cinq pages trouvées
+function gilChercherSuivant() {
+  var v = gilVue, champ = document.getElementById('gl-mot'), out = document.getElementById('gl-trouve');
+  if (!v || !champ || !out) return;
+  var mot = champ.value;
+  out.textContent = '…';
+  gilTextes().then(function (textes) {
+    if (gilVue !== v) return;
+    var pages = gilPagesAvec(textes, mot);
+    if (!pages.length) { out.textContent = String(mot).trim().length < 2 ? '' : 'Rien trouvé'; return; }
+    var meme = gilNorm(mot).trim() === v.motCherche;
+    var p = pages.filter(function (x) { return meme ? x > v.page : x >= v.page; })[0] || pages[0];
+    v.motCherche = gilNorm(mot).trim();
+    v.page = p;
+    out.textContent = (pages.indexOf(p) + 1) + ' / ' + pages.length;
+    gilAfficher();
   });
 }
 
@@ -180,7 +266,7 @@ function gilAfficher() {
     return pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () {
       zone.innerHTML = ''; zone.appendChild(c); zone.scrollTop = 0;
       var t = document.getElementById('gl-titre');
-      if (t) t.textContent = 'ED ' + v.num + ' · page ' + v.page + ' / ' + v.pdf.numPages;
+      if (t) t.textContent = 'ED ' + v.num + ' · p. ' + v.page + '/' + v.pdf.numPages;
     });
   });
 }

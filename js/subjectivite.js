@@ -224,7 +224,7 @@ function sjFaqHtml(typeId, f) {
   return cas.map(function (c) {
     return '<details class="aide-choix aide-faq"><summary>Cas tranché : ' + escapeHtml(c.q) + '</summary>' +
       '<p><b>' + escapeHtml(c.r) + '</b></p>' + (c.pourquoi ? '<p>' + escapeHtml(c.pourquoi) + '</p>' : '') +
-      '<p class="aide-choix-statut">' + escapeHtml(c.source || '') + (typeof faqStatut === 'function' ? ' — ' + escapeHtml(faqStatut(c)) : '') + '</p></details>';
+      '<p class="aide-choix-statut">' + (typeof baSourceHtml === 'function' ? baSourceHtml(c.source || '') : escapeHtml(c.source || '')) + (typeof faqStatut === 'function' ? ' — ' + escapeHtml(faqStatut(c)) : '') + '</p></details>';
   }).join('');
 }
 

@@ -240,6 +240,7 @@ window.addEventListener('pagehide', flushPendingInput);
 // sinon on remonte d'un écran ; l'entrée est reposée à chaque fois. À l'accueil, l'appui suivant quitte.
 function retourFermerFenetre() {
   if (typeof document === 'undefined') return false;
+  if (document.getElementById('gl-ecran') && typeof gilFermer === 'function') { gilFermer(); return true; } // en premier : le guide s’ouvre par-dessus les autres fenêtres ; guide INRS (js/guides-locaux.js)
   if (document.querySelector('.annot-ecran') && typeof annotFermer === 'function') { annotFermer(false); return true; }
   if (document.getElementById('qr-scanner') && typeof qrScannerFermer === 'function') { qrScannerFermer(); return true; }
   if (document.querySelector('.photo-viewer') && typeof closePhotoViewer === 'function') { closePhotoViewer(); return true; }
@@ -247,7 +248,6 @@ function retourFermerFenetre() {
   if (document.getElementById('plaque-lecture') && typeof plFermer === 'function') { plFermer(); return true; }
   if (document.querySelector('.calc-fond') && typeof calculetteFermer === 'function') { calculetteFermer(); return true; }
   if (document.querySelector('.om-overlay') && typeof omFermer === 'function') { omFermer(); return true; }
-  if (document.getElementById('gl-ecran') && typeof gilFermer === 'function') { gilFermer(); return true; } // guide INRS (js/guides-locaux.js)
   if (state.manquesFiche) { state.manquesFiche = null; render(); return true; }
   return false;
 }

@@ -1063,7 +1063,7 @@ function omAfficher(typeId, k, pre, d) {
     '<div class="om-tete"><h2>' + escapeHtml(fiche.titre) + '</h2><button type="button" class="om-x" aria-label="Fermer" onclick="omFermer();">×</button></div>' +
     sch.svg + '<p class="om-legende">' + escapeHtml(sch.legende) + '</p>' +
     '<ul class="om-liste">' + fiche.consignes.map(function (c) { return '<li>' + escapeHtml(c) + '</li>'; }).join('') + '</ul>' +
-    '<div class="cm-src">Source : ' + escapeHtml(fiche.source) + '</div>' +
+    '<div class="cm-src">Source : ' + (typeof baSourceHtml === 'function' ? baSourceHtml(fiche.source) : escapeHtml(fiche.source)) + '</div>' +
     '<button type="button" class="btn btn-primary" style="margin-top:10px;" onclick="omFermer();">Compris</button></div></div>';
 }
 
