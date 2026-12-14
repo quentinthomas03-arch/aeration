@@ -3081,6 +3081,44 @@ test('page compacte v2.61 : notes repliées, fin de mission réduite, réglages 
   ctx.state.missions = []; ctx.state.reglagesOuverts = false; ctx.state.missionMenuOpen = false;
 });
 
+test('guide v2.64 : libellés « » présents dans l’appli, aide de l’écran, liens Ouvrir', ctx => {
+  // Chaque libellé cité entre « » dans le guide doit exister dans le code de l'appli (sinon le guide est périmé)
+  const dir = path.join(APP, 'js');
+  const norm = s => s.replace(/&rsquo;|\\u2019|’/g, "'").replace(/\s+/g, ' ');
+  const code = norm(fs.readdirSync(dir).filter(f => /\.(js|css)$/.test(f) && !/\.min\.js$|guide-utilisation|adoption|faq/.test(f))
+    .map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') + fs.readFileSync(path.join(APP, 'index.html'), 'utf8'));
+  // libellés construits à la volée dans le code (nombre, date) : vérifiés à la main le 2026-12-14
+  const dynamiques = ['atteint / non atteint', 'Tracer les réseaux connus', 'annule et remplace la version du …'];
+  const manquants = [];
+  ctx.GUIDE_UTILISATION_ETAPES.forEach(e => [...e.texte.matchAll(/«\s*([^»]+?)\s*»/g)].forEach(m => {
+    if (dynamiques.indexOf(m[1]) < 0 && code.indexOf(norm(m[1])) < 0) manquants.push(e.titre + ' : « ' + m[1] + ' »');
+  }));
+  eq(manquants.join(' | '), '', 'libellés du guide introuvables dans l’appli');
+  // Les liens du guide visent des entrées qui existent
+  const titres = ctx.GUIDE_UTILISATION_ETAPES.map(e => e.titre);
+  eq(Object.keys(ctx.GUIDE_LIENS).filter(k => titres.indexOf(k) < 0).join(','), '', 'GUIDE_LIENS sur des titres existants');
+  // Aide de cette fiche : entrées de la fiche, retour à la fiche
+  const m = loadDemo(ctx);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id; ctx.scrollTo = () => {}; ctx.render = () => {};
+  ctx.state.view = 'installation-form'; ctx.state.currentTypeId = 'bureaux'; ctx.state.currentInstIndex = 2;
+  ctx.guideAideEcran('fiche');
+  eq(ctx.state.view, 'guide-utilisation', 'guide ouvert');
+  const html = ctx.renderGuideUtilisation();
+  assert(/Cette fiche/.test(html) && /Remplir une fiche/.test(html), 'onglet « Cette fiche » avec ses entrées');
+  assert(!/Créer ou reprendre une mission/.test(ctx.guideListeHtml()), 'seulement les entrées de la fiche');
+  assert(/Ouvrir : Documents du site/.test(ctx.guideListeHtml()), 'lien Ouvrir depuis une mission');
+  ctx.state.currentTypeId = 'cta'; ctx.state.currentInstIndex = 0;
+  ctx.guideQuitter();
+  eq(ctx.state.view + ' ' + ctx.state.currentTypeId + ':' + ctx.state.currentInstIndex, 'installation-form bureaux:2', 'retour à la fiche d’origine');
+  // Depuis l'accueil : pas de lien vers un écran de mission
+  ctx.state.view = 'guide-utilisation'; ctx.state.guideMoment = 'bureau';
+  assert(!/Ouvrir : Bilan/.test(ctx.guideListeHtml()), 'pas de lien de mission depuis l’accueil');
+  ctx.state.guideMoment = 'plus';
+  assert(/Ouvrir : Réglages/.test(ctx.guideListeHtml()), 'lien Réglages toujours possible');
+  ctx.guideOuvrir('Vérifier avant de quitter le site');
+  eq(ctx.state.view, 'guide-utilisation', 'lien de mission ignoré hors mission');
+});
+
 test('documents du site v2.63 : jamais dans le rapport, suivent la mission', ctx => {
   const m = loadDemo(ctx);
   ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
