@@ -2605,6 +2605,7 @@ test('mission jouée en entier : bras à la suite, suivante non terminée, grill
   eq(ctx.nextInstallationTarget('bras_aspiration'), null, 'suivante terminée proposée');
   assert(/un autre à la suite/.test(ctx.nextInstallationButtonHtml('bras_aspiration')), 'bouton « un autre » absent');
   ctx.finishInstallation('bras_aspiration', 'autre', true);
+  if (ctx.state.rch) ctx.rchCreer(); // feuille « Reprendre de… » (v2.74) : cases par défaut
   const l = m.installations.bras_aspiration;
   eq(l.length, 2, 'bras ajouté'); eq(ctx.state.currentInstIndex, 1, 'nouveau bras ouvert');
   eq(l[1].data.reference_equipement, 'Bras P2', 'numéro suivant sur la référence (v2.54)'); eq(l[1].data.activite, 'Laboratoire', 'activité intacte');
@@ -3323,6 +3324,60 @@ test('v2.73 : « un autre à la suite » ne reprend jamais une valeur de référ
     if (x.id === 'recyclage') assert(!c.efficacite_constructeur, 'efficacité constructeur reprise');
     ty.fields.filter(f => ctx.gwChampReference(f)).forEach(f => assert(!c[f.key], x.id + ' : ' + f.key + ' repris'));
   });
+});
+
+test('v2.74 : dupliquer, au choix de ce qu’on reprend (groupes, mémoire, jamais une mesure)', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
+  // Bureau : emplacement, dimensions (volume), configuration ; les débits mesurés jamais proposés
+  const b = m.installations.bureaux[0];
+  Object.assign(b.data, { batiment: 'Bât A', niveau: 'R+1', volume: '75', effectif: '3', type_ventilation: 'Soufflage', debit_soufflage: '120' });
+  const cl = ctx.rchClasser('bureaux', b.data);
+  assert(cl.emplacement.indexOf('batiment') !== -1 && cl.emplacement.indexOf('niveau') !== -1, 'emplacement');
+  assert(cl.dimensions.indexOf('volume') !== -1, 'volume dans les dimensions');
+  assert(cl.configuration.indexOf('type_ventilation') !== -1, 'type de ventilation dans la configuration');
+  const tous = [].concat(...Object.values(cl));
+  assert(tous.indexOf('debit_soufflage') === -1 && tous.indexOf('reference_local') === -1, 'mesure ou nom proposés');
+  // Sanitaires : lavabos et WC dans les dimensions
+  const san = ctx.rchClasser('sanitaires', {});
+  assert(['lavabos', 'wc_urinoirs', 'douches'].every(k => san.dimensions.indexOf(k) !== -1), 'équipements des sanitaires : ' + san.dimensions.join(','));
+  // CTA : références à part, constats à part, jamais une vitesse ni un avis
+  const cta = ctx.rchClasser('cta', {});
+  assert(cta.references.indexOf('neuf_reference') !== -1 && cta.references.indexOf('souf_reference') !== -1, 'références CTA');
+  assert(cta.constats.indexOf('batterie_froide') !== -1, 'constat CTA');
+  const toutCta = [].concat(...Object.values(cta));
+  assert(!toutCta.some(k => k !== 'mesure_debit' && /vitesse|^avis|critere|temperature|pression_statique|_debit$|^neuf_debit|^souf_debit/.test(k)), 'mesure ou avis proposés : ' + toutCta.filter(k => /vitesse|avis|debit/.test(k)).join(','));
+  // Aucun type : un champ apparié N-1 (mesure de l’année) proposé
+  ctx.INSTALLATION_TYPES.filter(t => t.implemented).forEach(t => {
+    const n1 = ctx.n1PairedFieldKeys(t.id), c = ctx.rchClasser(t.id, {});
+    [].concat(...Object.values(c)).forEach(k => assert(!n1[k], t.id + ' : mesure ' + k + ' proposée'));
+  });
+  // Cases par défaut : références et constats décochés ; mémoire des seuls groupes sans risque
+  ctx.localStorage.removeItem(ctx.RCH_MEMO_CLE);
+  const c0 = ctx.rchCochesInitiales('cta');
+  assert(c0.emplacement && c0.configuration && c0.dimensions && !c0.references && !c0.constats, 'cases par défaut');
+  const l = m.installations.cta;
+  Object.assign(l[0].data, { batiment: 'Bât A', neuf_diametre_cote1: '60', neuf_reference: '3500', batterie_froide: 'Satisfaisant', reference_equipement: 'CTA 7' });
+  ctx.state.currentTypeId = 'cta'; ctx.state.currentInstIndex = 0;
+  ctx.state.rch = { typeId: 'cta', idx: 0, mode: 'suite', coches: { emplacement: true, configuration: true, dimensions: false, references: true, constats: true }, n: 5 };
+  const h = ctx.rchHtml();
+  assert(h.includes('Reprendre de CTA 7') && h.includes('Valeurs de référence') && h.includes('Les mesures ne sont jamais reprises'), 'feuille');
+  const avant = l.length;
+  ctx.rchCreer();
+  eq(l.length, avant + 1, 'une CTA de plus');
+  const n = l[1].data;
+  eq([n.batiment, n.neuf_reference, n.batterie_froide, n.reference_equipement].join('|'), 'Bât A|3500|Satisfaisant|CTA 8', 'cases cochées reprises, numéro suivant');
+  assert(!n.neuf_diametre_cote1, 'dimensions décochées : non reprises');
+  const c1 = ctx.rchCochesInitiales('cta');
+  assert(!c1.dimensions && c1.emplacement && !c1.references && !c1.constats, 'mémoire : dimensions décochées retenues, références et constats jamais retenus');
+  // Série : nombre choisi, mêmes cases
+  const bl = m.installations.bureaux, nb = bl.length;
+  b.data.reference_local = 'Bureau 101';
+  ctx.gsDupliquerSerie('bureaux', 0, 3, ctx.rchCles('bureaux', b.data, { emplacement: true, configuration: false, dimensions: true, references: false, constats: false }));
+  eq(bl.length, nb + 3, 'trois copies');
+  eq([bl[1].data.reference_local, bl[1].data.volume, bl[1].data.batiment, bl[1].data.type_ventilation || ''].join('|'), 'Bureau 102|75|Bât A|', 'série : dimensions et emplacement, pas la configuration');
+  // Les boutons ouvrent la feuille
+  assert(/rchDemander\(/.test(fs.readFileSync(path.join(APP, 'js/site-overview.js'), 'utf8')) && /rchDemander\(typeId, idx, 'copie'\)/.test(fs.readFileSync(path.join(APP, 'js/premium.js'), 'utf8')), 'Dupliquer ouvre la feuille');
 });
 
 test('documents du site v2.63 : jamais dans le rapport, suivent la mission', ctx => {
