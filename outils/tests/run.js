@@ -3119,6 +3119,42 @@ test('guide v2.64 : libellés « » présents dans l’appli, aide de l’écran
   eq(ctx.state.view, 'guide-utilisation', 'lien de mission ignoré hors mission');
 });
 
+test('base aération v2.65 : une fiche par type, tout est sourcé, retour à la fiche', ctx => {
+  const ids = ctx.INSTALLATION_TYPES.map(t => t.id);
+  eq(ids.filter(id => !ctx.BASE_AERATION[id]).join(','), '', 'chaque type a sa fiche');
+  const faq = {}; ctx.FAQ_CAS.forEach(c => { faq[c.id] = c; });
+  Object.keys(ctx.BASE_AERATION).forEach(id => {
+    const d = ctx.BASE_AERATION[id];
+    assert(ids.indexOf(id) >= 0, id + ' : type inconnu');
+    (d.regles || []).forEach(r => assert(r.t && /(INRS ED \d+|Code d)/.test(r.s), id + ' : règle sans source ' + r.t.slice(0, 40)));
+    (d.faq || []).forEach(f => assert(faq[f] && faq[f].nature === 'texte' && faq[f].source, id + ' : cas ' + f + ' absent ou non sourcé'));
+    const html = ctx.baFicheHtml(id);
+    assert(/Références/.test(html) || /Ce que disent/.test(html), id + ' : fiche vide');
+    assert(!/undefined/.test(html), id + ' : « undefined » dans la fiche');
+    // Rien d'autre que du sourcé : pas de règle « pratique interne »
+    assert(!/Pratique interne|sans source/i.test(html), id + ' : contenu non sourcé');
+  });
+  const avecRegles = ids.filter(id => (ctx.BASE_AERATION[id].regles || []).length || (ctx.BASE_AERATION[id].faq || []).length).length;
+  assert(avecRegles >= 22, 'types avec des règles : ' + avecRegles);
+  // Recherche
+  ctx.state.baRecherche = 'ED 668';
+  const l = ctx.baListeHtml();
+  assert(/Bras d/.test(l) && /Torches/.test(l) && !/Sanitaires/.test(l), 'recherche ED 668');
+  ctx.state.baRecherche = '';
+  // Depuis une fiche : retour à la fiche
+  const m = loadDemo(ctx);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id; ctx.scrollTo = () => {}; ctx.render = () => {};
+  ctx.state.view = 'installation-form'; ctx.state.currentTypeId = 'bureaux'; ctx.state.currentInstIndex = 1;
+  ctx.baOuvrirDepuisFiche('bureaux');
+  eq(ctx.state.view + ' ' + ctx.state.baType, 'base-aeration bureaux', 'fiche du type ouverte');
+  assert(/Fiche<\/button>|Fiche$/.test(ctx.renderBaseAeration().split('</button>')[0] + '</button>') || /> Fiche</.test(ctx.renderBaseAeration()), 'bouton retour « Fiche »');
+  ctx.baRetour();
+  eq(ctx.state.view + ' ' + ctx.state.currentTypeId + ':' + ctx.state.currentInstIndex, 'installation-form bureaux:1', 'retour à la fiche');
+  // Jamais dans le rapport
+  const dd = JSON.stringify(ctx.pdfBuildRapportDocDefinition(m));
+  assert(dd.indexOf('Base aération') < 0, 'pas dans le rapport');
+});
+
 test('documents du site v2.63 : jamais dans le rapport, suivent la mission', ctx => {
   const m = loadDemo(ctx);
   ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
