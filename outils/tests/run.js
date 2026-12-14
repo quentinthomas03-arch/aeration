@@ -133,6 +133,7 @@ test('fin de mission : reste à faire, tout complet, carte seulement quand tout 
   // Mission réduite aux installations complètes, sans observation manquante ni point à revoir
   const propres = new Set(v.items.filter(x => !x.notStarted && !x.missing.length && !x.ecarts.length && !x.anomalies.length && !x.aRevoir && x.it.status.cls !== 'status-bad').map(x => x.it.inst.id));
   Object.keys(m.installations).forEach(k => { m.installations[k] = (m.installations[k] || []).filter(i => propres.has(i.id)); });
+  m.typesSelectionnes = m.typesSelectionnes.filter(k => (m.installations[k] || []).length); // types vidés décochés (v2.72)
   m.appareilsMesure = m.appareilsMesure && m.appareilsMesure.length ? m.appareilsMesure : [{ type: 'Anémomètre', marque: 'X', modele: 'Y', numero: '1', dateEtalonnage: '01/01/2026' }];
   const e2 = ctx.vbEtat(m), h2 = ctx.finMissionHtml(m, e2);
   assert(e2.total > 0 && !e2.aCompleter && !e2.observations && !e2.aRevoir, 'mission propre : ' + JSON.stringify(e2));
@@ -3261,6 +3262,41 @@ test('v2.71 : sources liées partout, recherche dans le guide, dossier entier av
   const t2 = ctx.gilChoisir([{ name: 'ED 6049 (2009) Poste.pdf', size: 1 }], deja);
   assert(!t2.choisis['6049'] && t2.ecartes.length === 1, 'jamais une édition plus ancienne que celle de l’appareil');
   assert(ctx.gilChoisir([{ name: 'ED 795 nouveau.pdf', size: 1 }], [{ num: '795', nom: 'ED 795.pdf' }]).choisis['795'], 'même édition : le nouveau fichier remplace');
+});
+
+test('v2.72 : types cochés sans installation, fiche qui ne saute plus, pavé, critère CTA en « ce qui manque »', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
+  // Types cochés sans installation : comptés dans le reste à faire, une ligne en Fin de mission et au Bilan
+  eq(ctx.vbTypesVides(m).length, 0, 'démo : tous les types ont une installation');
+  m.typesSelectionnes = m.typesSelectionnes.concat(['sanitaires', 'cta']).filter((t, i, a) => a.indexOf(t) === i);
+  m.installations.sanitaires = []; m.installations.cta = [];
+  ctx.state._rendu = null;
+  const e = ctx.vbEtatCalcul(m);
+  eq(e.typesVides.map(t => t.id).sort().join(','), 'cta,sanitaires', 'types vides');
+  const h = ctx.finMissionHtml(m, e);
+  assert(h.includes('Sanitaires, CTA : cochés, aucune installation') || h.includes('CTA, Sanitaires : cochés, aucune installation'), 'ligne en Fin de mission');
+  assert(h.includes("add-installation-picker") && !h.includes('Terrain terminé'), 'mène à « Ajouter une installation »');
+  ctx.state.view = 'bilan';
+  assert(ctx.renderBilan().includes('aucune installation'), 'Bilan');
+  const p = ctx.renderAddInstallationPicker();
+  assert(p.includes('Aucune installation pour l’instant') && p.includes('Changer les types contrôlés'), 'écran Ajouter : type vide signalé, décocher possible');
+  // Suggestions gardées à leur place une fois touchées
+  const bat = ctx.getInstallationType('bureaux').fields.find(f => f.key === 'batiment');
+  const inst = m.installations.bureaux[0], b = inst.data.batiment;
+  const hb = ctx.gwBigText('bureaux', bat, inst);
+  assert(hb.includes('gs-chip choisi') && hb.includes(ctx.escapeHtml(b)), 'bâtiment choisi gardé dans la rangée');
+  const date = ctx.getInstallationType('bureaux').fields.find(f => ctx.isVisitDateField(f));
+  if (date) {
+    const d = { data: Object.assign({}, inst.data, { [date.key]: ctx.todayFr() }) };
+    assert(ctx.gwBigText('bureaux', date, d).includes('today-fait'), '« Aujourd’hui » gardé, grisé');
+  }
+  assert(ctx.fieldHint('required-filled').includes('field-hint-place'), 'case remplie : même hauteur');
+  // Pavé : barre d’avis effacée pendant la frappe
+  const css = fs.readFileSync(path.join(APP, 'js/main.css'), 'utf8');
+  assert(/body\.pave-ouvert \.fpg-barre \{ display: none; \}/.test(css), 'barre d’avis masquée pendant la frappe');
+  // « Seulement ce qui manque » : l’avis de la CTA garde son critère calculé
+  eq(ctx.SM_AIDES.avis.join(','), 'avis_critere', 'critère CTA montré avec l’avis');
 });
 
 test('documents du site v2.63 : jamais dans le rapport, suivent la mission', ctx => {
