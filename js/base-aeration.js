@@ -164,9 +164,9 @@ var BASE_AERATION = {
   },
   poste_solvant: {
     regles: [
-      { t: 'Couvercle ou enceinte : vitesse moyenne aux ouvertures d’au moins 0,5 m/s si elles font 10 cm ou moins, 0,65 m/s au-delà.', s: 'INRS ED 6049, § 5.1' },
-      { t: 'Cabine ouverte ventilée : 0,5 m/s en moyenne au droit de l’ouverture, flux homogène sans point sous 0,4 m/s.', s: 'INRS ED 6049, § 5.2' },
-      { t: 'Aspiration latérale (bac, cuve de trempage) : orifices le long des bords, de préférence sur le plus grand côté.', s: 'INRS ED 6049, § 5.4' }
+      { t: 'Couvercle ou enceinte : vitesse moyenne aux ouvertures d’au moins 0,5 m/s si elles font 10 cm ou moins, 0,65 m/s au-delà.', s: 'INRS ED 6049, § 4.1' },
+      { t: 'Cabine ouverte ventilée : 0,5 m/s en moyenne au droit de l’ouverture, flux homogène sans point sous 0,4 m/s.', s: 'INRS ED 6049, § 4.2' },
+      { t: 'Aspiration latérale (bac, cuve de trempage) : orifices le long des bords, de préférence sur le plus grand côté.', s: 'INRS ED 6049, § 4.4' }
     ]
   }
 };
@@ -221,8 +221,8 @@ var BA_VALEURS = [
   { type: 'decapage', g: 'Vitesse dans les conduits', v: '≥ 20 m/s', s: 'INRS ED 768, § 6.1' },
   { type: 'fluide_coupe', g: 'Dépression du capot', v: 'de l’ordre de 20 à 50 Pa', s: 'INRS ED 972, § 7.1.1' },
   { type: 'fluide_coupe', g: 'Brouillards d’huile dans l’air', v: '0,5 mg/m³ (inhalable, NIOSH) ; recyclage ≤ 0,1 mg/m³', s: 'INRS ED 972, § 4.2.1 ; § 7.5 et 7.5.1' },
-  { type: 'poste_solvant', g: 'Couvercle ou enceinte', v: '≥ 0,5 m/s (ouvertures ≤ 10 cm) ; ≥ 0,65 m/s au-delà', s: 'INRS ED 6049, § 5.1' },
-  { type: 'poste_solvant', g: 'Cabine ouverte ventilée', v: '0,5 m/s en moyenne, aucun point sous 0,4 m/s', s: 'INRS ED 6049, § 5.2' }
+  { type: 'poste_solvant', g: 'Couvercle ou enceinte', v: '≥ 0,5 m/s (ouvertures ≤ 10 cm) ; ≥ 0,65 m/s au-delà', s: 'INRS ED 6049, § 4.1' },
+  { type: 'poste_solvant', g: 'Cabine ouverte ventilée', v: '0,5 m/s en moyenne, aucun point sous 0,4 m/s', s: 'INRS ED 6049, § 4.2' }
 ];
 
 function baValeursTrouvees(recherche) {
@@ -252,8 +252,8 @@ var BA_EDITIONS = {
   '651': { inrs: null, lue: '11/2014' }, '657': { inrs: '09/2022', lue: '07/2022' }, '668': { inrs: '07/2014', lue: '07/2014' },
   '695': { inrs: '09/2022', lue: '07/2022' }, '750': { inrs: '03/2012', lue: '03/2012' }, '768': { inrs: '10/2009', lue: '2009' },
   '795': { inrs: '03/2009', lue: '03/2009' }, '839': { inrs: '12/2010', lue: '12/2010' }, '906': { inrs: '04/2015', lue: '04/2015' },
-  '928': { inrs: '10/2019', lue: '2004' }, '972': { inrs: '09/2006', lue: '2006' }, '6008': { inrs: '03/2023', lue: '03/2023' },
-  '6049': { inrs: '12/2025', lue: '03/2009' }, '6120': { inrs: '04/2018', lue: '04/2018' }, '6246': { inrs: '02/2021', lue: '02/2021' },
+  '928': { inrs: '10/2019', lue: '10/2019' }, '972': { inrs: '09/2006', lue: '2006' }, '6008': { inrs: '03/2023', lue: '03/2023' },
+  '6049': { inrs: '12/2025', lue: '12/2025' }, '6120': { inrs: '04/2018', lue: '04/2018' }, '6246': { inrs: '02/2021', lue: '02/2021' },
   '6406': { inrs: '06/2021', lue: '2021' }
 };
 function baAnnee(d) { var m = /(\d{4})$/.exec(d || ''); return m ? Number(m[1]) : 0; }

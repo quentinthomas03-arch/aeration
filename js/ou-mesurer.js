@@ -19,7 +19,7 @@
 //  - bouche ou grille (bureaux, ERP, sanitaires, locaux fumeurs, local spécifique, locaux de charge,
 //    CTA et menuiserie mesurées sur la grille) : ED 695, définitions et § 10.3.2.
 //  - décapage : ED 768, § 4.3, 4.7.1, 5.1 et 6.1 ; fluide de coupe : ED 972, § 7.1.1 et 8.4 ; poste
-//    aux solvants : ED 6049, § 5.1, 5.2 et 5.4.
+//    aux solvants : ED 6049 (édition 2025), § 4.1, 4.2 et 4.4.
 //  - ajoutés le 2026-12-10 : recyclage (ED 6008 ch. 2 contrôles périodiques, ED 695 tableaux XII-XIII,
 //    ED 657 § 2.5.2-2.5.3) ; conduit des TTS (renvoi de l'ED 651 au guide n° 0) ; local fumeurs (CSP
 //    R3512-4, ED 695 tableau XV — prise de part et d'autre de la porte : dite « sans source extérieure ») ;
@@ -212,20 +212,20 @@ var OM_FICHES = {
       consignes: ['Vitesse moyenne au droit de l’ouverture : relever plusieurs points répartis sur toute l’ouverture.',
         'Le flux doit être homogène, sans point sous 0,4 m/s : noter la vitesse la plus faible.',
         'Protocole de mesure : celui des cabines d’application de peinture liquide (ED 839, § 10.3).'],
-      source: 'INRS ED 6049, § 5.2'
+      source: 'INRS ED 6049, § 4.2'
     };
     if (t === PS_DISPOSITIFS[3]) return {
       titre: 'Bac à fentes d’aspiration : où et comment mesurer',
       consignes: ['Vitesse au point de la surface émissive le plus éloigné des fentes : par exemple au milieu du bac s’il est rectangulaire.',
         'Vérifier aussi la répartition le long de chaque fente (plusieurs points sur sa longueur).'],
-      source: 'INRS ED 6049, § 5.4'
+      source: 'INRS ED 6049, § 4.4'
     };
     return {
       titre: 'Enceinte ventilée : où et comment mesurer',
       consignes: ['Les ouvertures sont les espaces libres entre la cuve et le couvercle : y mesurer la vitesse moyenne.',
         'Largeur moyenne des ouvertures e : 10 cm au plus, au moins 0,5 m/s ; plus de 10 cm, au moins 0,65 m/s.',
         'Débit = surface totale des ouvertures × vitesse moyenne.'],
-      source: 'INRS ED 6049, § 5.1'
+      source: 'INRS ED 6049, § 4.1'
     };
   },
   recyclage: {

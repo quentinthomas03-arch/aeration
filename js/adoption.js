@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.69';
+var APP_VERSION = '2.70';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.70', date: '14/12/2026', items: [
+    'Base aération : les nouvelles éditions des guides ED 6049 (postes aux solvants, 2025) et ED 928 (cabines poudre, 2019) ont été relues. Les valeurs sont inchangées ; les paragraphes de l’ED 6049 sont renumérotés (§ 4.1, 4.2, 4.4).'
+  ] },
   { version: '2.69', date: '14/12/2026', items: [
     'Une seule recherche, à l’accueil, pour le guide, la Base aération et la FAQ : les résultats sont rangés en trois groupes.',
     'Guides INRS sans réseau : Base aération › « Ajouter des PDF » une fois, puis « ED 795 📖 » ouvre le guide de l’appareil à la page du paragraphe cité.',
