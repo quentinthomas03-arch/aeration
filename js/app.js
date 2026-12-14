@@ -70,6 +70,7 @@ function render() {
     case 'site-overview-group': h = renderSiteOverviewGroupFull(); break;
     case 'import-conflict': h = renderImportConflict(); break;
     case 'ed-reference': h = renderEdReference(); break;
+    case 'base-aeration': h = renderBaseAeration(); break; // js/base-aeration.js
     case 'guide-utilisation': h = renderGuideUtilisation(); break;
     case 'verification-depart': h = renderVerificationDepart(); break;
     case 'bilan': h = renderBilan(); break;
@@ -270,6 +271,7 @@ window.addEventListener('popstate', function (event) {
   else if (state.view === 'schema-editor') state.view = 'mission-form';
   else if (state.view === 'import-conflict') state.view = 'home';
   else if (state.view === 'ed-reference') state.view = 'home';
+  else if (state.view === 'base-aeration') { baRetour(); retourArmer(); return; }
   else if (state.view === 'guide-utilisation') { guideQuitter(); retourArmer(); return; } // retour à l'écran d'où l'aide a été ouverte (v2.64)
   else if (state.view === 'select-installations') state.view = 'mission-detail';
   else if (state.view === 'mission-form') state.view = 'home';

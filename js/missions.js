@@ -38,7 +38,7 @@ function renderHome() {
   if (typeof installBoutonHtml === 'function') h += installBoutonHtml(); // installer l'appli (js/installer-appli.js)
   h += '<button type="button" class="home-tab-btn" onclick="state.view=\'profil-technicien\';render();">' + ICONS.user + '<span>Profil</span></button>';
   h += '<button type="button" class="home-tab-btn" onclick="state.view=\'guide-utilisation\';render();">' + ICONS.play + '<span>Guide</span></button>';
-  h += '<button type="button" class="home-tab-btn" onclick="state.view=\'ed-reference\';render();">' + ICONS.clipboard + '<span>Aide-mémoire</span></button>';
+  h += '<button type="button" class="home-tab-btn" onclick="state.baType=null;state.view=\'base-aeration\';render();">' + ICONS.clipboard + '<span>Base aération</span></button>'; // remplace l'aide-mémoire ED (js/base-aeration.js)
   h += '<button type="button" class="home-tab-btn" onclick="state.view=\'faq\';render();">' + ICONS.list + '<span>FAQ</span></button>'; // questions fréquentes (js/faq.js)
   h += '<button type="button" class="home-tab-btn" onclick="cycleTheme();">' + THEME_ICON + '<span>' + themeLabel() + '</span></button>';
   h += '<button type="button" class="home-tab-btn" onclick="cycleTexte();">' + TEXTE_ICON + '<span>' + texteLabel() + '</span></button>'; // taille du texte (js/ergonomie.js)

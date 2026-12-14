@@ -4,10 +4,15 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.64';
+var APP_VERSION = '2.65';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.65', date: '14/12/2026', items: [
+    'Base aération (bouton de l’accueil, à la place de l’Aide-mémoire) : une fiche par type d’installation avec ses références, ce que disent les textes, les critères chiffrés, les schémas de mesure et les cas tranchés. Uniquement ce qui est sourcé, chaque règle avec son guide et son paragraphe.',
+    'Depuis une fiche, menu ⋯ › « Où mesurer et critères (Base aération) » : la fiche du type, avec les schémas réglés sur l’installation, et retour à la fiche.',
+    'Lecture seule, jamais dans le rapport.'
+  ] },
   { version: '2.64', date: '14/12/2026', items: [
     'Aide de l’écran : menu ⋯ de la mission (« Aide de cet écran ») ou de la fiche (« Aide de cette fiche ») ouvre le guide sur ce qui sert là, et le retour ramène où vous étiez.',
     'Dans le guide, « Ouvrir » sous une explication mène directement à l’écran concerné (Préparer la visite, Vérifier avant de partir, Documents du site…).',
