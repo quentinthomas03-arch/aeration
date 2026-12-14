@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.67';
+var APP_VERSION = '2.68';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.68', date: '14/12/2026', items: [
+    'Base aération complétée avec trois guides INRS récupérés sur inrs.fr : locaux de charge (ED 6120 : formule du débit, interverrouillage, détection d’hydrogène), box de préparation (ED 6406 de 2021 : vitesses du laboratoire et façon de mesurer), gaz d’échappement (ED 6246 relu : ventilation générale).'
+  ] },
   { version: '2.67', date: '14/12/2026', items: [
     'Base aération : chaque guide INRS cité (ED 795 ↗…) ouvre sa page sur inrs.fr, pour lire ou montrer le texte d’origine (réseau nécessaire).'
   ] },

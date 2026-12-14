@@ -62,7 +62,7 @@ var ED_REFERENCE = {
   },
   box_peinture: {
     badge: 'ED 6406', status: 'ok',
-    note: 'Guide pratique de ventilation n°24 (ED 6406, Carrosserie) — enceintes de préparation de surface (ponçage, égrenage) et taux de renouvellement.'
+    note: 'Guide pratique de ventilation n°24 (ED 6406, Carrosserie, 2021) — laboratoire de préparation des peintures (§ 3.3) ; box de préparation aussi décrit dans l’ED 839 (taux de renouvellement).'
   },
   torches_aspirantes: {
     badge: 'ED 668', status: 'ok',

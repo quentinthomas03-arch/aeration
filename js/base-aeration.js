@@ -88,9 +88,11 @@ var BASE_AERATION = {
   gaz_echappement: {
     regles: [
       { t: 'Moteur à poste fixe : capter directement à la sortie de l’échappement.', s: 'INRS ED 6246, § 4.2' },
-      { t: 'Débit d’aspiration, capteur tout près de l’échappement, moteur sans charge : Q = 1,2 × V × 0,0363 × n (V cylindrée en litres, n régime en tr/min).', s: 'INRS ED 6246, § 4.2.1' },
+      { t: 'Débit d’aspiration, capteur tout près de l’échappement : Q = 1,2 × V × 0,0363 × n (V cylindrée en litres, n régime en tr/min, 1,2 pour 20 % d’air frais). La formule ne vaut que moteur tournant sans charge.', s: 'INRS ED 6246, § 4.2.1' },
       { t: 'Ordres de grandeur : au moins 400 m³/h pour un véhicule léger (3 L à 3 000 tr/min), au moins 1 000 m³/h pour un poids lourd (12 L à 1 900 tr/min).', s: 'INRS ED 6246, § 4.2.1' },
-      { t: 'Capteur non raccordé à l’échappement (contrôle technique, réglage) : pour un véhicule léger, à moins de 30 cm de la sortie et au moins 1 000 m³/h.', s: 'INRS ED 6246, § 4.2.1' }
+      { t: 'Capteur non raccordé à l’échappement (contrôle technique, réglage) : pour un véhicule léger, à moins de 30 cm de la sortie et au moins 1 000 m³/h.', s: 'INRS ED 6246, § 4.2.1' },
+      { t: 'Véhicules en mouvement : le captage à la source n’est généralement pas possible, une ventilation générale doit maintenir les concentrations sous les VLEP ; sorties d’air compensées par des entrées équivalentes, balayage du volume sans placer les travailleurs entre les sources et l’extraction.', s: 'INRS ED 6246, § 4.2 et § 4.2.2' },
+      { t: 'Ventilation générale : Q = K × D / (C − C0), D débit d’émission du polluant, C concentration tolérée, C0 concentration dans l’air neuf, K facteur de sécurité de 1 à 10.', s: 'INRS ED 6246, § 4.2.2' }
     ]
   },
   menuiserie: {
@@ -113,10 +115,26 @@ var BASE_AERATION = {
       { t: 'Box de préparation des peintures : ventilation naturelle permanente par des ouvertures hautes et basses opposées, sans filtre.', s: 'INRS ED 839, ch. 4 (box de préparation) ; norme NF T 35-014' },
       { t: 'Extraction mécanique par captage localisé, asservie à la présence de l’opérateur, d’au moins 50 renouvellements du volume par heure (1 000 m³/h pour 20 m³).', s: 'INRS ED 839, ch. 4 (box de préparation)' },
       { t: 'Vitesse moyenne horizontale dans le plan d’ouverture supérieure à 0,5 m/s ; 0,3 m/s possible pour les pesées.', s: 'INRS ED 839, ch. 4 (box de préparation)' },
-      { t: 'Compensation de l’air extrait favorisant un balayage horizontal ; contrôle annuel de la ventilation.', s: 'INRS ED 839, ch. 4 (box de préparation)' }
+      { t: 'Compensation de l’air extrait favorisant un balayage horizontal ; contrôle annuel de la ventilation.', s: 'INRS ED 839, ch. 4 (box de préparation)' },
+      // Relu dans l'ED 6406 (2021, téléchargé sur inrs.fr le 2026-12-14), plus récent que l'ED 839
+      { t: 'Laboratoire à ventilation verticale descendante (plafond soufflant, sol aspirant) : vitesse moyenne d’au moins 0,3 m/s dans la section ventilée, aucun point sous 0,25 m/s, laboratoire vide ; le contrôle périodique peut se faire laboratoire aménagé, avec les mêmes critères.', s: 'INRS ED 6406, § 3.3' },
+      { t: 'Laboratoire à ventilation horizontale : poste de pesée et de mélange à au moins 0,3 m/s en tout point du plan d’ouverture, au point d’émission le plus éloigné du dosseret ; poste d’essai de teinte à au moins 0,5 m/s en moyenne, aucun point sous 0,4 m/s ; les deux postes dans le même laboratoire : 0,5 et 0,4 m/s pour les deux.', s: 'INRS ED 6406, § 3.3' },
+      { t: 'Mesure : d’abord un fumigène (une inversion ou un captage déficient rend la mesure inutile, l’enceinte n’est pas conforme). Ventilation verticale : plan horizontal à 1 m du sol, découpé en rectangles de 1 à 1,5 m de côté, un point au centre de chacun. Ventilation horizontale : plan vertical au point d’émission le plus éloigné, deux points sur la hauteur, deux ou plus sur la largeur.', s: 'INRS ED 6406, encadré 7' },
+      { t: 'Ventilation permanente : aucun polluant ne doit s’échapper vers l’atelier ; pots de teinte ouverts dans une armoire ventilée, en dépression de l’ordre de 20 à 30 Pa.', s: 'INRS ED 6406, § 3.3' }
     ]
   },
-  locaux_charge: { note: 'Le guide ED 6120 n’est pas dans le dossier des guides : seule la référence est reprise.' },
+  locaux_charge: {
+    // Relu dans l'ED 6120 (téléchargé sur inrs.fr le 2026-12-14)
+    regles: [
+      { t: 'L’aspiration au plus près de la zone d’émission est souhaitable ; à défaut, une ventilation générale doit fonctionner en permanence pendant les charges, de préférence mécanique (la ventilation naturelle n’est pas toujours efficace ni pérenne).', s: 'INRS ED 6120, § 4.2.1' },
+      { t: 'Débit minimal : Qmin = 0,055 × N × Igaz (N nombre total d’éléments en charge, Igaz en A), à additionner s’il y a plusieurs batteries, puis multiplié par 4 pour rester sous 25 % de la LIE : Qréel = 4 × Qmin.', s: 'INRS ED 6120, § 4.2.1 (formule de la norme NF EN 62485-3)' },
+      { t: 'Igaz : chargeur régulé, courant de fin de charge donné par le fabricant ; chargeur non régulé, 40 % du courant de sortie ; chargeur spécial (rapide, à impulsions), valeur donnée par le fabricant.', s: 'INRS ED 6120, § 4.2.1' },
+      { t: 'Autant de surface d’entrée d’air en partie basse que de sortie en partie haute ; ouvertures inobturables donnant directement sur l’extérieur ; air extrait entièrement rejeté dehors ; air de compensation jamais pris dans un local à pollution spécifique.', s: 'INRS ED 6120, § 4.2.1' },
+      { t: 'Interverrouillage chargeur et ventilation : la mise sous tension d’un chargeur démarre la ventilation, l’arrêt de la ventilation coupe la charge (alarmes sonore et visuelle le cas échéant) ; temporisation de deux heures en fin de charge.', s: 'INRS ED 6120, § 4.2.1' },
+      { t: 'En cas d’arrêt de la ventilation, le volume libre du local doit être au moins égal à 2,5 fois le Qréel.', s: 'INRS ED 6120, § 4.2.1' },
+      { t: 'Détection d’hydrogène, facultative : alerte à 10 % de la LIE (0,4 % vol.), mise en sécurité et évacuation à 25 % de la LIE (1 % vol.) ; détecteurs en hauteur, à la verticale des batteries.', s: 'INRS ED 6120, § 4.2.2' }
+    ]
+  },
   tts: {
     regles: [
       { t: 'Le niveau global de risque (NGR) de chaque cuve décide du captage : NGR I à IV, captage localisé obligatoire ; V, souhaitable ; VI, pas d’exigence.', s: 'INRS ED 651, choix du dispositif selon le niveau global de risque' },
@@ -184,6 +202,13 @@ var BA_VALEURS = [
   { type: 'box_peinture', g: 'Vitesse dans le plan d’ouverture', v: '> 0,5 m/s ; 0,3 m/s pour les pesées', s: 'INRS ED 839, ch. 4 (box de préparation)' },
   { type: 'gaz_echappement', g: 'Débit, capteur sur l’échappement', v: 'Q = 1,2 × V × 0,0363 × n ; VL ≥ 400 m³/h ; PL ≥ 1 000 m³/h', s: 'INRS ED 6246, § 4.2.1' },
   { type: 'gaz_echappement', g: 'Capteur non raccordé (VL)', v: 'à moins de 30 cm, ≥ 1 000 m³/h', s: 'INRS ED 6246, § 4.2.1' },
+  { type: 'gaz_echappement', g: 'Ventilation générale', v: 'Q = K × D / (C − C0), K de 1 à 10', s: 'INRS ED 6246, § 4.2.2' },
+  { type: 'locaux_charge', g: 'Débit de ventilation', v: 'Qréel = 4 × 0,055 × N × Igaz (Igaz = 40 % du courant de sortie si chargeur non régulé)', s: 'INRS ED 6120, § 4.2.1 (formule de la norme NF EN 62485-3)' },
+  { type: 'locaux_charge', g: 'Après la charge', v: 'ventilation maintenue 2 heures ; volume libre ≥ 2,5 × Qréel', s: 'INRS ED 6120, § 4.2.1' },
+  { type: 'locaux_charge', g: 'Détection d’hydrogène (facultative)', v: 'alerte à 0,4 % vol. (10 % LIE) ; mise en sécurité à 1 % vol. (25 % LIE)', s: 'INRS ED 6120, § 4.2.2' },
+  { type: 'box_peinture', g: 'Laboratoire à ventilation verticale', v: '≥ 0,3 m/s en moyenne, aucun point sous 0,25 m/s', s: 'INRS ED 6406, § 3.3' },
+  { type: 'box_peinture', g: 'Laboratoire à ventilation horizontale', v: 'pesée et mélange ≥ 0,3 m/s en tout point ; essai de teinte ≥ 0,5 m/s en moyenne, aucun point sous 0,4', s: 'INRS ED 6406, § 3.3' },
+  { type: 'box_peinture', g: 'Armoire des pots de teinte ouverts', v: 'dépression de l’ordre de 20 à 30 Pa', s: 'INRS ED 6406, § 3.3' },
   { type: 'menuiserie', g: 'Vitesse de transport', v: '20 m/s, sans dépasser 28 m/s', s: 'INRS ED 750, § 4.2.1 (réseaux de transport)' },
   { type: 'menuiserie', g: 'Recyclage (indicatif)', v: 'moins de 1/5 de la VLEP dans le conduit', s: 'INRS ED 750, § 4.5' },
   { type: 'menuiserie_bis', g: 'Vitesse de transport', v: '20 m/s, sans dépasser 28 m/s', s: 'INRS ED 750, § 4.2.1' },
