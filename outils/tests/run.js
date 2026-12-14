@@ -3206,7 +3206,12 @@ test('v2.69 : recherche commune, éditions des guides, guides sur l’appareil o
   ctx.state.rechTexte = '';
   // Éditions : chaque guide cité a sa date ; les éditions plus récentes en ligne sont signalées
   Object.keys(ctx.BASE_AERATION).forEach(id => ctx.baGuidesCites(id).forEach(n => assert(ctx.BA_EDITIONS[n], id + ' : ED ' + n + ' sans date')));
-  assert(ctx.baFicheHtml('poste_solvant').includes('édition plus récente en ligne (12/2025)'), 'ED 6049 signalé');
+  // ED 6049 (2025) et ED 928 (2019) relus le 14/12 : valeurs identiques, seuls les § de l'ED 6049 ont changé (5.x → 4.x)
+  Object.keys(ctx.BASE_AERATION).forEach(id => assert(!ctx.baFicheHtml(id).includes('édition plus récente'), id + ' : édition à relire'));
+  assert(ctx.baFicheHtml('poste_solvant').includes('ED 6049 : édition de 12/2025') && ctx.baFicheHtml('poste_solvant').includes('§ 4.1'), 'ED 6049 2025');
+  const ancien = Object.assign({}, ctx.BA_EDITIONS['6049']); ctx.BA_EDITIONS['6049'].lue = '03/2009';
+  assert(ctx.baFicheHtml('poste_solvant').includes('édition plus récente en ligne (12/2025)'), 'édition ancienne signalée');
+  ctx.BA_EDITIONS['6049'] = ancien;
   assert(!ctx.baFicheHtml('sorbonnes').includes('édition plus récente') && ctx.baFicheHtml('sorbonnes').includes('ED 795 : édition de 03/2009'), 'ED 795 à jour');
   // Guides sur l’appareil : numéro tiré du nom du fichier, renvoi, page
   eq(['ED 795 Guide pratique de ventilation n°18.pdf', 'ED750 Guide.pdf', 'TI-ED-6120.pdf', 'Guide sans numéro.pdf', 'PRED 12.pdf'].map(ctx.gilNumDuNom).join(','), '795,750,6120,,', 'numéros');
