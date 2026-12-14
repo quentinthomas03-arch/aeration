@@ -3147,6 +3147,11 @@ test('base aération v2.65 : une fiche par type, tout est sourcé, retour à la 
   const tv = ctx.baValeursHtml();
   assert(/5 Pa/.test(tv) && /10 à 20 Pa/.test(tv) && !/25 m³\/h/.test(tv), 'recherche dépression : ' + tv.length);
   ctx.state.baRecherche = ''; ctx.state.baVue = null;
+  // Liens vers inrs.fr : un par guide cité, sauf l’ED 651 (plus de page sur le site)
+  const sorb = ctx.baFicheHtml('sorbonnes'), tts = ctx.baFicheHtml('tts');
+  assert(sorb.indexOf('href="https://www.inrs.fr/media.html?refINRS=ED%20795"') >= 0 && /target="_blank" rel="noopener"/.test(sorb), 'lien ED 795');
+  assert(!/refINRS=ED%20651/.test(tts) && /ED 651/.test(tts), 'pas de lien pour l’ED 651');
+  assert(!/refINRS/.test(ctx.baSourceHtml('Code du travail R4222-6')), 'pas de lien pour le Code du travail');
   assert(/Valeurs chiffrées/.test(ctx.renderBaseAeration()), 'onglet Valeurs chiffrées');
   // Recherche
   ctx.state.baRecherche = 'ED 668';
