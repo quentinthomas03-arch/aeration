@@ -3081,6 +3081,50 @@ test('page compacte v2.61 : notes repliées, fin de mission réduite, réglages 
   ctx.state.missions = []; ctx.state.reglagesOuverts = false; ctx.state.missionMenuOpen = false;
 });
 
+test('sur site v2.62 : installation la plus proche, temps restant, légende des photos', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
+  const items = ctx.overviewOrderedItems(m);
+  // La démo est presque finie : trois fiches sont déclarées « à faire » pour l'essai
+  const statut = ctx.installationStatus;
+  ctx.installationStatus = (t, inst) => inst.data._essaiAFaire ? { state: 'todo' } : statut(t, inst);
+  items.slice(0, 3).forEach(it => { it.inst.data._essaiAFaire = true; });
+  const aFaire = items.filter(it => ctx.installationStatus(it.type, it.inst).state !== 'done');
+  assert(aFaire.length >= 3, 'au moins 3 fiches à faire');
+  // Plus proche sur le plan : A en (0.1, 0.1), B loin (0.9, 0.9), C tout près (0.15, 0.1)
+  const [A, B, C] = aFaire;
+  A.inst.data._plan = { id: 'p1', x: 0.1, y: 0.1 };
+  B.inst.data._plan = { id: 'p1', x: 0.9, y: 0.9 };
+  C.inst.data._plan = { id: 'p1', x: 0.15, y: 0.1 };
+  const proche = ctx.procheSuivanteSurPlan(items, A);
+  assert(proche && proche.inst === C.inst, 'la plus proche est C');
+  C.inst.data._plan.id = 'p2';
+  assert(ctx.procheSuivanteSurPlan(items, A).inst === B.inst, 'autre plan ignoré');
+  delete A.inst.data._plan;
+  eq(ctx.procheSuivanteSurPlan(items, A), null, 'sans épingle : ordre de la liste');
+  ctx.state.currentTypeId = A.type.id; ctx.state.currentInstIndex = A.idx;
+  const suiv = ctx.nextInstallationTarget(A.type.id);
+  assert(suiv && !suiv.proche, 'sans épingle : suivante de la liste');
+  // Temps restant : 5 fiches terminées aujourd'hui toutes les 10 min, avec une pause de 2 h comptée 45 min
+  const faites = items.filter(it => ctx.installationStatus(it.type, it.inst).state === 'done');
+  const maintenant = new Date(2026, 11, 14, 16, 0).getTime(), mn = 60000;
+  faites.forEach(it => { it.inst.data._termine = maintenant - 30 * 24 * 60 * mn; }); // un autre jour : ignorées
+  eq(ctx.rythmeRestant(m, maintenant), null, 'aucune fiche aujourd’hui : pas d’estimation');
+  const heures = [0, 10, 20, 140, 150].map(x => maintenant - 200 * mn + x * mn);
+  faites.slice(0, 5).forEach((it, i) => { it.inst.data._termine = heures[i]; });
+  const r = ctx.rythmeRestant(m, maintenant);
+  const attendu = (10 + 10 + 45 + 10) / 4 * mn * r.restantes;
+  eq(Math.round(r.ms), Math.round(attendu), 'rythme moyen, pause plafonnée');
+  eq(ctx.rythmeFormat(100 * mn), '1 h 40', 'format');
+  // Légende : bâtiment · niveau · installation · date, sans le numéro de photo
+  const photos = ctx.photosDeLaMission(m);
+  if (photos.length) {
+    const l = photos[0].legende;
+    assert(l && !/ – \d+$/.test(l) && l.indexOf(' · ') > 0, 'légende : ' + l);
+  }
+  ctx.state.missions = [];
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
