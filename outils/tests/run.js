@@ -3136,6 +3136,18 @@ test('base aération v2.65 : une fiche par type, tout est sourcé, retour à la 
   });
   const avecRegles = ids.filter(id => (ctx.BASE_AERATION[id].regles || []).length || (ctx.BASE_AERATION[id].faq || []).length).length;
   assert(avecRegles >= 22, 'types avec des règles : ' + avecRegles);
+  // Valeurs chiffrées : chaque valeur reprend une source déjà citée dans la fiche du type (règle ou cas tranché)
+  ctx.BA_VALEURS.forEach(x => {
+    assert(ids.indexOf(x.type) >= 0 && x.g && x.v, 'valeur mal formée ' + x.g);
+    const d = ctx.BASE_AERATION[x.type] || {};
+    const sources = (d.regles || []).map(r => r.s).concat((d.faq || []).map(f => faq[f].source));
+    assert(x.s.split(' ; ').every(s => sources.some(z => z.indexOf(s) >= 0 || s.indexOf(z) >= 0)) || sources.indexOf(x.s) >= 0, x.type + ' : source « ' + x.s + ' » absente de la fiche');
+  });
+  ctx.state.baVue = 'valeurs'; ctx.state.baRecherche = 'depression';
+  const tv = ctx.baValeursHtml();
+  assert(/5 Pa/.test(tv) && /10 à 20 Pa/.test(tv) && !/25 m³\/h/.test(tv), 'recherche dépression : ' + tv.length);
+  ctx.state.baRecherche = ''; ctx.state.baVue = null;
+  assert(/Valeurs chiffrées/.test(ctx.renderBaseAeration()), 'onglet Valeurs chiffrées');
   // Recherche
   ctx.state.baRecherche = 'ED 668';
   const l = ctx.baListeHtml();
