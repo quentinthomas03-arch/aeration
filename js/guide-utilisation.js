@@ -32,7 +32,7 @@ var GUIDE_UTILISATION_ETAPES = [
     icon: 'edit',
     moment: 'site',
     titre: 'Remplir une fiche',
-    texte: 'Chaque fiche tient sur une page, et l’écran reste allumé tant qu’elle est ouverte : dans une grille de mesure, le bouton « Ordre » fait suivre à la saisie le chemin de votre sonde (ligne, serpentin ou colonne) ; le sommaire en haut amène d’un toucher à une partie (✓ si elle est complète, sinon le nombre de cases à remplir). Les cases facultatives encore vides sont regroupées en bas de chaque partie (« 3 cases facultatives ») : un toucher les déplie. Le menu ⋯ de la fiche montre sa page dans le rapport. Une photo floue ou trop sombre est signalée juste après la prise de vue. Sous les observations, « Phrases types » propose aussi vos textes déjà écrits sur ce type. Une fiche terminée s’ouvre en résumé, une ligne par partie : un toucher pour la rouvrir et corriger ; une fiche en cours s’ouvre sur ce qui reste à remplir. Toucher l’avis, en bas, amène à la case en cause. Après un premier choix dans une liste à boutons, la case suivante vient à l’écran. Sur une installation non satisfaisante, « Rédiger le constat à partir des mesures » écrit l’observation, à relire. Sous le débit d’un local, « Mesurer au cône, bouche par bouche » : saisissez le K de votre cône une fois puis la vitesse de chaque bouche, l’appli calcule le débit de chaque bouche et le total de la pièce ; sous un diamètre, « Calculer depuis le tour du conduit » évite de mesurer un conduit contre un mur. Sous la photo de la plaque, le débit nominal et le facteur K du ventilateur donnent le débit en % du nominal ou le débit d’après la pression lue. En haut de la partie de mesure d’un captage, « Conditions de mesure » rappelle où mesurer ; pour un conduit, indiquez la distance au coude ou au registre en amont : l’appli estime l’erreur et le nombre de points à prendre. Au-dessus de chaque mesure, l’objectif à atteindre (« ≥ 20 m/s »…), avec « atteint / non atteint » dès la saisie. L’avis se met à jour en bas de la fiche avec le critère en cause. Pavé numérique intégré pour les grilles, « Aujourd’hui » pour la date, « / Aucune valeur de référence » sous chaque valeur de référence, « Phrases types » pour les observations, « Dupliquer » pour une installation semblable, calculette (débit, Pitot, renouvellement, air neuf par occupant) et « Où et comment mesurer » (schéma de mesure de l’installation, sources INRS ou réglementaires) dans le menu ⋯ en haut de la fiche, tous les schémas étant aussi rangés par type au bas de cet onglet ; sous une grille, « Positions des points de mesure » donne où placer la sonde. « Terminé, suivante », dans la barre collée en bas à côté de l’avis, ou « Terminé, installation suivante » en fin de fiche, enchaîne sur la prochaine fiche à faire ; glisser le doigt sur le haut de la fiche (vers la gauche ou la droite) passe à la fiche suivante ou précédente ; s’il n’y en a plus, « Terminé, un autre à la suite » crée la suivante du même type avec la même configuration, sans mesure. L’appareil photo de l’appli (à côté du +) reste ouvert d’une fiche à l’autre, avec lampe et zoom ; la lampe de poche est aussi dans l’en-tête de la fiche. Dans la liste de la mission, glisser une ligne vers la gauche donne « À revoir », « Non contrôlée » et « Dupliquer », vers la droite la place sur le plan ; un appui long montre l’aperçu de la fiche sans l’ouvrir. Une fiche terminée est protégée : toucher une case demande confirmation. « Seulement ce qui manque », en haut de la fiche, ne laisse que les cases à compléter. Une valeur cinq fois plus grande ou plus petite que sur les autres fiches du même type du site est soulignée « à vérifier ».'
+    texte: 'Chaque fiche tient sur une page, et l’écran reste allumé tant qu’elle est ouverte : dans une grille de mesure, le bouton « Ordre » fait suivre à la saisie le chemin de votre sonde (ligne, serpentin ou colonne) ; le sommaire en haut amène d’un toucher à une partie (✓ si elle est complète, sinon le nombre de cases à remplir). Les cases facultatives encore vides sont regroupées en bas de chaque partie (« 3 cases facultatives ») : un toucher les déplie. Le menu ⋯ de la fiche montre sa page dans le rapport. Une photo floue ou trop sombre est signalée juste après la prise de vue. Sous les observations, « Phrases types » propose aussi vos textes déjà écrits sur ce type. Une fiche terminée s’ouvre en résumé, une ligne par partie : un toucher pour la rouvrir et corriger ; une fiche en cours s’ouvre sur ce qui reste à remplir. Toucher l’avis, en bas, amène à la case en cause. Après un premier choix dans une liste à boutons, la case suivante vient à l’écran. Sur une installation non satisfaisante, « Rédiger le constat à partir des mesures » écrit l’observation, à relire. Sous le débit d’un local, « Mesurer bouche par bouche (cône ou dimensions) » : saisissez le K de votre cône une fois (ou les dimensions de la bouche) puis la vitesse de chaque bouche, l’appli calcule le débit de chaque bouche et le total de la pièce ; sous un diamètre, « Calculer depuis le tour du conduit » évite de mesurer un conduit contre un mur. Sous la photo de la plaque, le débit nominal et le facteur K du ventilateur donnent le débit en % du nominal ou le débit d’après la pression lue. En haut de la partie de mesure d’un captage, « Conditions de mesure » rappelle où mesurer ; pour un conduit, indiquez la distance au coude ou au registre en amont : l’appli estime l’erreur et le nombre de points à prendre. Au-dessus de chaque mesure, l’objectif à atteindre (« ≥ 20 m/s »…), avec « atteint / non atteint » dès la saisie. L’avis se met à jour en bas de la fiche avec le critère en cause. Pavé numérique intégré pour les grilles, « Aujourd’hui » pour la date, « / Aucune valeur de référence » sous chaque valeur de référence, « Phrases types » pour les observations, « Dupliquer » pour une installation semblable, calculette (débit, Pitot, renouvellement, air neuf par occupant) et « Où et comment mesurer » (schéma de mesure de l’installation, sources INRS ou réglementaires) dans le menu ⋯ en haut de la fiche, tous les schémas étant aussi rangés par type au bas de cet onglet ; sous une grille, « Positions des points de mesure » donne où placer la sonde. « Terminé, suivante », dans la barre collée en bas à côté de l’avis, ou « Terminé, installation suivante » en fin de fiche, enchaîne sur la prochaine fiche à faire ; glisser le doigt sur le haut de la fiche (vers la gauche ou la droite) passe à la fiche suivante ou précédente ; s’il n’y en a plus, « Terminé, un autre à la suite » crée la suivante du même type avec la même configuration, sans mesure. L’appareil photo de l’appli (à côté du +) reste ouvert d’une fiche à l’autre, avec lampe et zoom ; la lampe de poche est aussi dans l’en-tête de la fiche. Dans la liste de la mission, glisser une ligne vers la gauche donne « À revoir », « Non contrôlée » et « Dupliquer », vers la droite la place sur le plan ; un appui long montre l’aperçu de la fiche sans l’ouvrir. Une fiche terminée est protégée : toucher une case demande confirmation. « Seulement ce qui manque », en haut de la fiche, ne laisse que les cases à compléter. Une valeur cinq fois plus grande ou plus petite que sur les autres fiches du même type du site est soulignée « à vérifier ».'
   },
   {
     icon: 'check',
@@ -98,7 +98,13 @@ var GUIDE_UTILISATION_ETAPES = [
     icon: 'paperclip',
     moment: 'site',
     titre: 'Documents du client',
-    texte: 'Infos mission › « Plans, schémas et documents joints » : photographiez ou joignez les documents remis (image ou PDF, 12 pages maximum) et cochez les installations concernées. Liste dans le rapport (3.3) et pages en annexe. « Compléter ce plan » dessine un schéma par-dessus. Pour vous seul, jamais dans le rapport : menu ⋯ de la mission › « Documents du site » (plan de prévention, consignes, notices ; image ou PDF jusqu’à 60 pages). Un document lié à une installation s’ouvre depuis le menu ⋯ de sa fiche. Repris à la visite suivante avec la mention « visite précédente, à vérifier ».'
+    texte: 'Infos mission › « Plans, schémas et documents joints » : photographiez ou joignez les documents remis (image ou PDF, 12 pages maximum) et cochez les installations concernées. Liste dans le rapport (3.3) et pages en annexe. « Compléter ce plan » dessine un schéma par-dessus. Ce qui ne doit pas aller au rapport (plan de prévention…) se range dans « Documents du site ».'
+  },
+  {
+    icon: 'paperclip',
+    moment: 'site',
+    titre: 'Documents du site, pour vous seul',
+    texte: 'Menu ⋯ de la mission › « Documents du site » : plan de prévention, consignes, notices, photographiés ou joints (image ou PDF jusqu’à 60 pages). Ils ne vont jamais dans le rapport. Un document lié à une installation s’ouvre depuis le menu ⋯ de sa fiche (« Documents liés »). Repris à la visite suivante avec la mention « visite précédente, à vérifier ».'
   },
   {
     icon: 'check',
@@ -163,21 +169,87 @@ var GUIDE_MOMENTS = [
   { k: 'plus', titre: 'Plus' }
 ];
 
+// v2.64 : pour chaque entrée, les écrans où elle sert (« Aide de cet écran », menus ⋯ de la mission et de la
+// fiche) et, quand c'est possible, l'écran à ouvrir. mission: true = seulement depuis une mission ouverte.
+var GUIDE_LIENS = {
+  'Créer les installations': { ecrans: ['mission'], mission: true, label: 'Sélection des installations', ouvrir: function () { state.view = 'select-installations'; } },
+  'Préparer la visite': { ecrans: ['mission'], mission: true, label: 'Préparer la visite', ouvrir: function () { state.view = 'preparation'; } },
+  'Retrouver une installation sur site': { ecrans: ['mission', 'plan'], mission: true, label: 'Liste de la mission', ouvrir: function () { state.view = 'mission-detail'; } },
+  'Remplir une fiche': { ecrans: ['fiche'] },
+  'Un même avis d’un contrôleur à l’autre': { ecrans: ['fiche'] },
+  'Points du contrôle annuel': { ecrans: ['fiche'] },
+  'Mesure que la fiche ne prévoit pas': { ecrans: ['fiche'] },
+  'Groupes de débit': { ecrans: ['fiche', 'mission'], mission: true, label: 'Groupes de débit', ouvrir: function () { state.groupeOuvert = null; state.view = 'groupes'; } },
+  'Contrôles automatiques des mesures': { ecrans: ['fiche'] },
+  'Installation non contrôlée': { ecrans: ['fiche'] },
+  'Photos, plaque et notes': { ecrans: ['fiche'] },
+  'Plan du site': { ecrans: ['plan', 'mission'], mission: true, label: 'Onglet Plan', ouvrir: function () { state.overviewMode = 'plan'; state.view = 'mission-detail'; } },
+  'Schéma du réseau': { ecrans: ['plan'], mission: true, label: 'Infos mission', ouvrir: function () { state.view = 'mission-form'; } },
+  'Bilan d’air neuf des CTA': { ecrans: ['fiche'] },
+  'Documents du client': { ecrans: ['mission'], mission: true, label: 'Infos mission', ouvrir: function () { state.view = 'mission-form'; } },
+  'Documents du site, pour vous seul': { ecrans: ['mission', 'fiche'], mission: true, label: 'Documents du site', ouvrir: function () { docsSiteOuvrir(false); return true; } },
+  'Vérifier avant de quitter le site': { ecrans: ['mission'], mission: true, label: 'Vérifier avant de partir', ouvrir: function () { state.view = 'verification-depart'; } },
+  'Suivre l’avancement': { ecrans: ['mission'], mission: true, label: 'Bilan', ouvrir: function () { state.view = 'bilan'; } },
+  'Compte rendu de fin de visite': { ecrans: ['mission'], mission: true, label: 'Compte rendu', ouvrir: function () { state.view = 'compte-rendu'; } },
+  'Rapport et envoi': { ecrans: ['mission'] },
+  'Relecture par un collègue': { ecrans: ['mission'], mission: true, label: 'Relire la mission', ouvrir: function () { state.view = 'relecture'; } },
+  'Travailler à plusieurs': { ecrans: ['mission'] },
+  'Sauvegarde et données': { label: 'Réglages de l’accueil', ouvrir: function () { state.view = 'home'; state.reglagesOuverts = true; } }
+};
+var GUIDE_ECRANS = { mission: 'Cette mission', fiche: 'Cette fiche', plan: 'Le plan' };
+
 // Une phrase par point : coupe après « . » suivi d'une majuscule ou d'un guillemet ouvrant
 function guidePoints(texte) {
   return String(texte).split(/(?<=\.)\s+(?=[A-ZÀÂÉÈÊÎÔÙÛÇ«])/).map(function (p) { return p.trim(); }).filter(Boolean);
 }
 
 function guideNormaliser(s) {
-  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
 function guideEntrees(moment, recherche) {
   var q = guideNormaliser(recherche).trim();
   return GUIDE_UTILISATION_ETAPES.filter(function (e) {
     if (q) return guideNormaliser(e.titre + ' ' + e.texte).indexOf(q) !== -1;
+    if (moment === 'ecran') return ((GUIDE_LIENS[e.titre] || {}).ecrans || []).indexOf(state.guideEcran) !== -1;
     return e.moment === moment;
   });
+}
+
+// Le lien « Ouvrir » d'une entrée, s'il a un sens là où l'on est (une mission ouverte depuis laquelle on vient)
+function guideLienPossible(e) {
+  var l = GUIDE_LIENS[e.titre];
+  if (!l || !l.ouvrir) return null;
+  if (l.mission && !(state.guideRetour && typeof getCurrentMission === 'function' && getCurrentMission())) return null;
+  return l;
+}
+
+function guideOuvrir(titre) {
+  var l = guideLienPossible({ titre: titre });
+  if (!l) return;
+  state.guideRetour = null; state.guideEcran = null; state.guideRecherche = '';
+  if (l.ouvrir() === true) return; // l'action a déjà affiché son écran
+  window.scrollTo(0, 0);
+  render();
+}
+
+// Ouvre le guide sur les entrées utiles à l'écran en cours ; le retour ramène à cet écran
+function guideAideEcran(ecran) {
+  state.guideRetour = { view: state.view, typeId: state.currentTypeId, idx: state.currentInstIndex };
+  state.guideEcran = ecran; state.guideMoment = 'ecran'; state.guideRecherche = '';
+  state.view = 'guide-utilisation';
+  window.scrollTo(0, 0);
+  render();
+}
+
+function guideQuitter() {
+  var r = state.guideRetour;
+  state.guideRetour = null; state.guideEcran = null; state.guideRecherche = '';
+  if (state.guideMoment === 'ecran') state.guideMoment = 'avant';
+  if (r && r.view) { state.view = r.view; if (r.typeId) { state.currentTypeId = r.typeId; state.currentInstIndex = r.idx; } }
+  else state.view = 'home';
+  window.scrollTo(0, 0);
+  render();
 }
 
 function guideRechercher(v) {
@@ -188,24 +260,57 @@ function guideRechercher(v) {
 
 function guideListeHtml() {
   var q = (state.guideRecherche || '').trim(), moment = state.guideMoment || 'avant';
+  if (moment === 'ecran' && !state.guideEcran) moment = 'avant';
   var entrees = guideEntrees(moment, q);
   if (!entrees.length) return '<p class="subtitle guide-vide">Rien trouvé pour « ' + escapeHtml(q) + ' ».</p>';
+  var ouvertes = q || (moment === 'ecran' && entrees.length <= 2);
   return entrees.map(function (e) {
     var ou = q ? GUIDE_MOMENTS.filter(function (x) { return x.k === e.moment; })[0] : null;
-    return '<details class="card guide-entree"' + (q ? ' open' : '') + '><summary><span class="nav-icon">' + getIcon(e.icon) + '</span>' +
+    var l = guideLienPossible(e);
+    return '<details class="card guide-entree"' + (ouvertes ? ' open' : '') + '><summary><span class="nav-icon">' + getIcon(e.icon) + '</span>' +
       '<span class="guide-entree-titre">' + escapeHtml(e.titre) + (ou ? '<span class="guide-entree-ou">' + escapeHtml(ou.titre) + '</span>' : '') + '</span></summary>' +
-      '<ul class="guide-points">' + guidePoints(e.texte).map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') + '</ul></details>';
+      '<ul class="guide-points">' + guidePoints(e.texte).map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') + '</ul>' +
+      (l ? '<button type="button" class="btn btn-gray btn-small guide-ouvrir" onclick="guideOuvrir(\'' + escapeHtml(e.titre.replace(/'/g, '\\\'')) + '\');">Ouvrir : ' + escapeHtml(l.label) + ' ›</button>' : '') +
+      '</details>';
   }).join('');
+}
+
+// Le guide en PDF, à imprimer ou à garder hors de l'appli (sans réseau : pdfmake est déjà sur l'appareil)
+function guidePdf() {
+  if (typeof ensureLib !== 'function') return;
+  ensureLib('pdf').then(function () {
+    var content = [
+      { text: 'Appli Aération — guide d’utilisation', fontSize: 18, bold: true, color: '#00579A' },
+      { text: 'Version ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '') + ' · ' + new Date().toLocaleDateString('fr-FR'), fontSize: 9, color: '#666666', margin: [0, 2, 0, 10] }
+    ];
+    GUIDE_MOMENTS.forEach(function (x) {
+      var es = GUIDE_UTILISATION_ETAPES.filter(function (e) { return e.moment === x.k; });
+      if (!es.length) return;
+      content.push({ text: x.titre, fontSize: 14, bold: true, color: '#0082DE', margin: [0, 10, 0, 4] });
+      es.forEach(function (e) {
+        content.push({ text: e.titre, fontSize: 11, bold: true, margin: [0, 6, 0, 2] });
+        // la police du PDF n'a pas ⋯ ✕ ✓ : remplacés par des caractères qu'elle a
+        content.push({ ul: guidePoints(e.texte.replace(/⋯/g, '…').replace(/✕/g, '×').replace(/✓/g, '√')), fontSize: 9, margin: [0, 0, 0, 2] });
+      });
+    });
+    var police = pdfMake.fonts && Object.keys(pdfMake.fonts)[0];
+    var doc = { content: content, pageMargins: [40, 40, 40, 40], defaultStyle: police ? { font: police } : {},
+      footer: function (p, n) { return { text: p + ' / ' + n, alignment: 'center', fontSize: 8, color: '#999999' }; } };
+    pdfMake.createPdf(doc).download('Guide appli Aération ' + (typeof APP_VERSION !== 'undefined' ? 'v' + APP_VERSION : '') + '.pdf');
+  }).catch(function () { alert('Le guide en PDF n’a pas pu être préparé.'); });
 }
 
 function renderGuideUtilisation() {
   var moment = state.guideMoment || 'avant';
-  var h = '<button class="back-btn" onclick="state.view=\'home\';render();">' + ICONS.arrowLeft + ' Accueil</button>';
+  if (moment === 'ecran' && !state.guideEcran) moment = state.guideMoment = 'avant';
+  var retour = state.guideRetour ? (state.guideRetour.view === 'installation-form' ? 'Fiche' : 'Mission') : 'Accueil';
+  var h = '<button class="back-btn" onclick="guideQuitter();">' + ICONS.arrowLeft + ' ' + retour + '</button>';
   h += '<div class="card"><h1>' + ICONS.play + ' Guide d’utilisation</h1>' +
     '<p class="subtitle">Le déroulé d’une mission, du premier écran au rapport final</p>' +
     '<input type="search" class="input guide-recherche" placeholder="Chercher (plan, QR, rapport, cône…)" value="' + escapeHtml(state.guideRecherche || '') + '" oninput="guideRechercher(this.value);"></div>';
-  h += '<div class="guide-onglets" role="tablist">' + GUIDE_MOMENTS.map(function (x) {
-    var n = GUIDE_UTILISATION_ETAPES.filter(function (e) { return e.moment === x.k; }).length;
+  var onglets = (state.guideEcran ? [{ k: 'ecran', titre: GUIDE_ECRANS[state.guideEcran] || 'Cet écran' }] : []).concat(GUIDE_MOMENTS);
+  h += '<div class="guide-onglets" role="tablist">' + onglets.map(function (x) {
+    var n = x.k === 'ecran' ? guideEntrees('ecran', '').length : GUIDE_UTILISATION_ETAPES.filter(function (e) { return e.moment === x.k; }).length;
     return '<button type="button" role="tab" class="guide-onglet' + (x.k === moment ? ' actif' : '') + '" aria-selected="' + (x.k === moment) + '" ' +
       'onclick="state.guideMoment=\'' + x.k + '\';state.guideRecherche=\'\';render();">' + escapeHtml(x.titre) + ' <span>' + n + '</span></button>';
   }).join('') + '</div>';
@@ -215,7 +320,8 @@ function renderGuideUtilisation() {
     h += '<div class="card"><div style="font-weight:600;">Mission de démonstration</div>' +
       '<p class="subtitle" style="margin-top:8px;">Un site fictif complet (installations de tous les types, mesures et avis renseignés, plan du site, schéma du réseau d’aspiration de la menuiserie) pour découvrir l’appli ou la présenter, et générer un rapport d’exemple. Un bureau reste à mesurer pour essayer la saisie.</p>' +
       '<button class="btn btn-primary" style="margin-top:8px;" onclick="loadDemoMission();">' + ICONS.play + ' Charger la mission de démonstration</button>' +
-      '<button class="btn btn-gray" onclick="startTour();">Revoir la visite guidée</button></div>';
+      '<button class="btn btn-gray" onclick="startTour();">Revoir la visite guidée</button>' +
+      '<button class="btn btn-gray" onclick="guidePdf();">' + ICONS.download + ' Le guide en PDF (à imprimer)</button></div>';
     if (typeof renderNouveautesHistorique === 'function') h += renderNouveautesHistorique();
   }
   return h;

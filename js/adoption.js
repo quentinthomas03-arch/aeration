@@ -4,10 +4,15 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.63';
+var APP_VERSION = '2.64';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.64', date: '14/12/2026', items: [
+    'Aide de l’écran : menu ⋯ de la mission (« Aide de cet écran ») ou de la fiche (« Aide de cette fiche ») ouvre le guide sur ce qui sert là, et le retour ramène où vous étiez.',
+    'Dans le guide, « Ouvrir » sous une explication mène directement à l’écran concerné (Préparer la visite, Vérifier avant de partir, Documents du site…).',
+    'Le guide en PDF, à imprimer ou à garder (Guide › Plus), et des libellés recalés sur ceux de l’appli.'
+  ] },
   { version: '2.63', date: '14/12/2026', items: [
     'Documents du site (menu ⋯ de la mission) : plan de prévention, consignes, notices, schémas… photographiés ou joints (image ou PDF, jusqu’à 60 pages) pour ne plus transporter de papier. Pour vous seul : jamais dans le rapport.',
     'Un document peut être lié à des installations : il s’ouvre depuis le menu ⋯ de leur fiche (« Documents liés »).',

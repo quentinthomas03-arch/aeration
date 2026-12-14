@@ -44,7 +44,8 @@ function renderMissionDetail() {
       groupe('Mission', [
         item('state.view=\'mission-form\';render();', ICONS.edit, 'Infos mission'),
         item('state.view=\'select-installations\';render();', ICONS.list, 'Sélection des installations'),
-        typeof renderImportListe === 'function' ? item('state.importListe=null;state.view=\'import-liste\';render();', ICONS.upload, 'Créer les installations par quantités (ou Excel)') : ''
+        typeof renderImportListe === 'function' ? item('state.importListe=null;state.view=\'import-liste\';render();', ICONS.upload, 'Créer les installations par quantités (ou Excel)') : '',
+        typeof guideAideEcran === 'function' ? item('guideAideEcran(state.overviewMode===\'plan\'?\'plan\':\'mission\');', ICONS.play, 'Aide de cet écran (guide)') : '' // js/guide-utilisation.js (v2.64)
       ]) +
       groupe('Avant la visite', [
         item('state.view=\'preparation\';render();', ICONS.clipboard, 'Préparer la visite (notes, matériel)'),

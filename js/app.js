@@ -270,7 +270,7 @@ window.addEventListener('popstate', function (event) {
   else if (state.view === 'schema-editor') state.view = 'mission-form';
   else if (state.view === 'import-conflict') state.view = 'home';
   else if (state.view === 'ed-reference') state.view = 'home';
-  else if (state.view === 'guide-utilisation') state.view = 'home';
+  else if (state.view === 'guide-utilisation') { guideQuitter(); retourArmer(); return; } // retour à l'écran d'où l'aide a été ouverte (v2.64)
   else if (state.view === 'select-installations') state.view = 'mission-detail';
   else if (state.view === 'mission-form') state.view = 'home';
   else if (state.view === 'mission-detail') state.view = 'home';

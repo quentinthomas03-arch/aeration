@@ -129,6 +129,7 @@ function gsLigneFicheHtml(t, inst) {
     (typeof calculetteOuvrir === 'function' ? item('render();calculetteOuvrir();', ICONS.calc, 'Calculette') : '') +
     // Schémas de mesure de l'installation (js/ou-mesurer.js), sortis des parties de la fiche le 2026-12-10
     (typeof omFichesInstallation === 'function' && omFichesInstallation(t.id, inst).length ? item('render();omOuvrirInstallation(\'' + t.id + '\');', OM_ICONE, 'Où et comment mesurer') : '') +
+    (typeof guideAideEcran === 'function' ? item('guideAideEcran(\'fiche\');', ICONS.play, 'Aide de cette fiche (guide)') : '') + // js/guide-utilisation.js (v2.64)
     (typeof apercuPageOuvrir === 'function' ? item('render();apercuPageOuvrir(\'' + t.id + '\',' + idx + ');', ICONS.list, 'Voir sa page dans le rapport') : '') + // js/apercu-page.js
     // Documents du site liés à cette installation (js/docs-site.js) : pour le technicien, jamais dans le rapport
     (typeof docsSiteDe === 'function' && docsSiteDe(m, inst).length ? item('docsSiteOuvrir(true);', DOC_ICON, 'Documents liés (' + docsSiteDe(m, inst).length + ')') : '') +

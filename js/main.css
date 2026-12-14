@@ -1290,6 +1290,7 @@ select.tb-input { min-width: 108px; max-width: 150px; font-size: 13px; padding: 
 .guide-entree-ou { font-size: 11px; font-weight: 600; color: var(--primary); }
 .guide-points { margin: 0; padding: 0 16px 14px 36px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
 .guide-points li { margin: 4px 0; }
+.guide-entree .guide-ouvrir { display: block; width: auto; margin: -4px 16px 14px 36px; } /* v2.64 : lien vers l'écran concerné */
 .guide-vide { padding: 8px 4px; }
 
 /* Choix de l'envoi du rapport (js/sorties.js envoyerRapport, 2026-12-10) */
