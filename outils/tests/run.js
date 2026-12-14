@@ -1281,6 +1281,20 @@ test('étiquettes QR : codes, visite suivante, duplication, planche PDF, ouvertu
   eq([ctx.state.currentMissionId, ctx.state.currentTypeId, ctx.state.view], [suivante.id, 'sorbonnes', 'installation-form'], 'fiche ouverte dans la mission de l’année');
 });
 
+test('aucune fonction déclarée dans deux fichiers (la dernière chargée écraserait l’autre)', () => {
+  // Trouvé le 14/12 : glFermer de guides-locaux.js écrasait celui de premium.js (lignes glissées de la page mission)
+  const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8'), vus = {}, doubles = [];
+  [...html.matchAll(/src="(js\/[^"]+\.js)"/g)].forEach(m => {
+    const f = path.join(APP, m[1]);
+    if (!fs.existsSync(f)) return;
+    [...fs.readFileSync(f, 'utf8').matchAll(/^function ([A-Za-z_$][\w$]*)/gm)].forEach(x => {
+      if (vus[x[1]] && vus[x[1]] !== m[1]) doubles.push(x[1] + ' : ' + vus[x[1]] + ' et ' + m[1]);
+      vus[x[1]] = m[1];
+    });
+  });
+  eq(doubles, [], 'fonctions en double');
+});
+
 test('version : appli, cache hors ligne (sw.js) et Nouveautés concordent', ctx => {
   const sw = fs.readFileSync(path.join(APP, 'sw.js'), 'utf8');
   const cache = (sw.match(/CACHE_NAME = 'aeration-v([\d.]+)'/) || [])[1];
@@ -3170,6 +3184,46 @@ test('base aération v2.65 : une fiche par type, tout est sourcé, retour à la 
   // Jamais dans le rapport
   const dd = JSON.stringify(ctx.pdfBuildRapportDocDefinition(m));
   assert(dd.indexOf('Base aération') < 0, 'pas dans le rapport');
+});
+
+test('v2.69 : recherche commune, éditions des guides, guides sur l’appareil ouverts à la page citée', ctx => {
+  // Recherche commune : mêmes résultats que chaque écran
+  const r = ctx.rechResultats('sorbonne');
+  assert(r.types.some(t => t.id === 'sorbonnes') && r.faq.length === ctx.faqFiltrer('sorbonne', '').length && r.guide.length === ctx.guideEntrees(null, 'sorbonne').length, 'sorbonne');
+  eq(ctx.rechResultats('s'), null, 'au moins deux lettres');
+  ctx.state.rechTexte = 'dépression';
+  const h = ctx.rechResultatsHtml();
+  assert(/Comment faire dans l’appli/.test(h) && /Ce que disent les textes/.test(h) && /Cas tranchés/.test(h) && /Valeurs chiffrées/.test(h), 'trois groupes');
+  assert(/accueil-recherche/.test(ctx.renderHome()), 'case à l’accueil');
+  // Retour vers la recherche
+  ctx.scrollTo = () => {}; ctx.render = () => {};
+  ctx.rechVers('type', 'sorbonnes');
+  eq(ctx.state.view + ' ' + ctx.state.baType, 'base-aeration sorbonnes', 'ouvre la fiche');
+  assert(/> Recherche</.test(ctx.renderBaseAeration()), 'bouton retour Recherche');
+  ctx.baRetour();
+  eq(ctx.state.view, 'recherche', 'retour à la recherche');
+  ctx.rechVers('guide', 'Base aération'); ctx.guideQuitter(); eq(ctx.state.view, 'recherche', 'retour du guide');
+  ctx.state.rechTexte = '';
+  // Éditions : chaque guide cité a sa date ; les éditions plus récentes en ligne sont signalées
+  Object.keys(ctx.BASE_AERATION).forEach(id => ctx.baGuidesCites(id).forEach(n => assert(ctx.BA_EDITIONS[n], id + ' : ED ' + n + ' sans date')));
+  assert(ctx.baFicheHtml('poste_solvant').includes('édition plus récente en ligne (12/2025)'), 'ED 6049 signalé');
+  assert(!ctx.baFicheHtml('sorbonnes').includes('édition plus récente') && ctx.baFicheHtml('sorbonnes').includes('ED 795 : édition de 03/2009'), 'ED 795 à jour');
+  // Guides sur l’appareil : numéro tiré du nom du fichier, renvoi, page
+  eq(['ED 795 Guide pratique de ventilation n°18.pdf', 'ED750 Guide.pdf', 'TI-ED-6120.pdf', 'Guide sans numéro.pdf', 'PRED 12.pdf'].map(ctx.gilNumDuNom).join(','), '795,750,6120,,', 'numéros');
+  eq(JSON.stringify(ctx.gilCible(', § 4.2.1 (réseaux)')), '{"titre":"4.2.1"}', '§');
+  eq(JSON.stringify(ctx.gilCible(', tableau III')), '{"mot":"tableau III"}', 'tableau');
+  eq(JSON.stringify(ctx.gilCible(', ch. 4 (box de préparation)')), '{"mot":"box de préparation","titre":"4"}', 'chapitre');
+  const pages = ['Sommaire\n4.1. Généralités 9\n4.2. Débits 10\n4.2.1. Captage 11\n5. Contrôle 14', 'Préambule, voir § 4.2.1.', 'texte\n4.2.1. Captage des gaz\nTableau III vitesses', '4.2.1.2. Autre'];
+  eq(ctx.gilPageDuTexte(pages, ctx.gilCible('§ 4.2.1')), 3, 'titre après le sommaire');
+  eq(ctx.gilPageDuTexte(pages, ctx.gilCible('tableau III')), 3, 'tableau');
+  eq(ctx.gilPageDuTexte(pages, ctx.gilCible('§ 9.9')), 1, 'introuvable : page 1');
+  // Liens : vers l’appareil si le guide y est, sinon inrs.fr ; ED 651 lié seulement s’il est sur l’appareil
+  ctx.localStorage.setItem('aeration_guides_index_v1', JSON.stringify([{ num: '651', nom: 'ED 651.pdf' }]));
+  const tts = ctx.baFicheHtml('tts');
+  assert(tts.includes("gilLien(event,'651',', tableau V')") && tts.includes('ED 651 📖'), 'ED 651 sur l’appareil');
+  ctx.localStorage.removeItem('aeration_guides_index_v1');
+  const tts2 = ctx.baFicheHtml('tts');
+  assert(!tts2.includes("gilLien(event,'651'") && !tts2.includes('refINRS=ED%20651') && tts2.includes("gilLien(event,'6008'") === tts2.includes('ED 6008 ↗'), 'ED 651 sans lien en ligne');
 });
 
 test('documents du site v2.63 : jamais dans le rapport, suivent la mission', ctx => {
