@@ -130,6 +130,8 @@ function gsLigneFicheHtml(t, inst) {
     // Schémas de mesure de l'installation (js/ou-mesurer.js), sortis des parties de la fiche le 2026-12-10
     (typeof omFichesInstallation === 'function' && omFichesInstallation(t.id, inst).length ? item('render();omOuvrirInstallation(\'' + t.id + '\');', OM_ICONE, 'Où et comment mesurer') : '') +
     (typeof apercuPageOuvrir === 'function' ? item('render();apercuPageOuvrir(\'' + t.id + '\',' + idx + ');', ICONS.list, 'Voir sa page dans le rapport') : '') + // js/apercu-page.js
+    // Documents du site liés à cette installation (js/docs-site.js) : pour le technicien, jamais dans le rapport
+    (typeof docsSiteDe === 'function' && docsSiteDe(m, inst).length ? item('docsSiteOuvrir(true);', DOC_ICON, 'Documents liés (' + docsSiteDe(m, inst).length + ')') : '') +
     item('duplicateInstallation(\'' + t.id + '\',' + idx + ');', ICONS.copy, 'Dupliquer') +
     item('gsDupliquerSerie(\'' + t.id + '\',' + idx + ');', ICONS.copy, 'Dupliquer en série') +
     item('gsBasculerRevoir(\'' + t.id + '\');', GS_REVOIR_ICON, revoir ? 'Retirer la marque « à revoir »' : 'Marquer à revoir') +

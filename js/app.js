@@ -85,6 +85,7 @@ function render() {
     case 'ordre-batiments': h = renderOrdreBatiments(); break;
     case 'modifs-rapport': h = renderModifsRapport(); break;
     case 'relire-textes': h = renderRelireTextes(); break; // js/relire-textes.js
+    case 'docs-site': h = renderDocsSite(); break; // js/docs-site.js
     case 'relecture': h = renderRelecture(); break;
     case 'groupes': h = renderGroupes(); break;
     case 'schema-editor': h = renderSchemaEditor(); break;
@@ -265,6 +266,7 @@ window.addEventListener('popstate', function (event) {
   else if (state.view === 'preparation') state.view = 'mission-detail';
   else if (state.view === 'import-liste' || state.view === 'valeurs-ref' || state.view === 'questionnaire' || state.view === 'saisie-tableau' || state.view === 'ordre-batiments' || state.view === 'modifs-rapport' || state.view === 'relire-textes') state.view = 'mission-detail';
   else if (state.view === 'relecture') state.view = 'mission-detail';
+  else if (state.view === 'docs-site') { docsSiteRetour(); retourArmer(); return; } // js/docs-site.js
   else if (state.view === 'schema-editor') state.view = 'mission-form';
   else if (state.view === 'import-conflict') state.view = 'home';
   else if (state.view === 'ed-reference') state.view = 'home';

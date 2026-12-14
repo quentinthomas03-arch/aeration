@@ -4,10 +4,15 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.62';
+var APP_VERSION = '2.63';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.63', date: '14/12/2026', items: [
+    'Documents du site (menu ⋯ de la mission) : plan de prévention, consignes, notices, schémas… photographiés ou joints (image ou PDF, jusqu’à 60 pages) pour ne plus transporter de papier. Pour vous seul : jamais dans le rapport.',
+    'Un document peut être lié à des installations : il s’ouvre depuis le menu ⋯ de leur fiche (« Documents liés »).',
+    'À la visite suivante, les documents sont repris et marqués « visite précédente, à vérifier » (« Toujours valable » retire la mention).'
+  ] },
   { version: '2.62', date: '14/12/2026', items: [
     'Installations placées sur le plan : après « Terminé », l’appli propose la plus proche sur le plan (moins de marche), plus la suivante de la liste.',
     'En-tête de la mission : « ≈ 1 h 40 pour les 23 restantes », au rythme des fiches terminées aujourd’hui (déplacements compris). Pour vous seul, jamais dans le rapport.',

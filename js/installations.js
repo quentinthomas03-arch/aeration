@@ -54,6 +54,7 @@ function renderMissionDetail() {
         typeof renderOrdreBatiments === 'function' ? item('state.view=\'ordre-batiments\';render();', ICONS.list, 'Ordre de visite des bâtiments') : ''
       ]) +
       groupe('Sur site', [
+        typeof docsSiteOuvrir === 'function' ? item('docsSiteOuvrir(false);', DOC_ICON, 'Documents du site (pour moi, hors rapport)' + (docsSite(m).length ? ' · ' + docsSite(m).length : '')) : '', // js/docs-site.js
         item('state.view=\'verification-depart\';render();', ICONS.check, 'Vérifier avant de partir'),
         typeof calculetteOuvrir === 'function' ? item('render();calculetteOuvrir();', ICONS.calc, 'Calculette') : '',
         typeof renderGroupes === 'function' ? item('state.groupeOuvert=null;state.view=\'groupes\';render();', ICONS.list, 'Groupes de débit (somme d’un réseau)' + (groupesMission(m).length ? ' · ' + groupesMission(m).length : '')) : '',

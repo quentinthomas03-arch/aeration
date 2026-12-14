@@ -1649,3 +1649,12 @@ body.pave-ouvert .astuce { bottom: 270px; }
 
 /* v2.62 — temps restant dans l'en-tête de la mission (js/sur-site.js) */
 .rythme-restant { font-weight: 600; }
+
+/* v2.63 — documents du site, pour le technicien (js/docs-site.js) */
+.docs-site-ajout { display: flex; justify-content: center; margin-top: 8px; }
+.docs-site-carte .doc-joint-head { cursor: pointer; }
+.docs-site-pages { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 2px; scroll-snap-type: x mandatory; }
+.docs-site-pages .doc-page { flex: 0 0 auto; height: 120px; width: auto; border: 1px solid var(--border-subtle); border-radius: 6px; scroll-snap-align: start; cursor: zoom-in; background: #fff; }
+.docs-site-ancien { color: var(--warning, #b45309); font-weight: 600; }
+.docs-site-liens { margin-top: 8px; }
+.docs-site-liens summary { cursor: pointer; font-weight: 600; }

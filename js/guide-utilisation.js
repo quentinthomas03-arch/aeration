@@ -98,7 +98,7 @@ var GUIDE_UTILISATION_ETAPES = [
     icon: 'paperclip',
     moment: 'site',
     titre: 'Documents du client',
-    texte: 'Infos mission › « Plans, schémas et documents joints » : photographiez ou joignez les documents remis (image ou PDF, 12 pages maximum) et cochez les installations concernées. Liste dans le rapport (3.3) et pages en annexe. « Compléter ce plan » dessine un schéma par-dessus.'
+    texte: 'Infos mission › « Plans, schémas et documents joints » : photographiez ou joignez les documents remis (image ou PDF, 12 pages maximum) et cochez les installations concernées. Liste dans le rapport (3.3) et pages en annexe. « Compléter ce plan » dessine un schéma par-dessus. Pour vous seul, jamais dans le rapport : menu ⋯ de la mission › « Documents du site » (plan de prévention, consignes, notices ; image ou PDF jusqu’à 60 pages). Un document lié à une installation s’ouvre depuis le menu ⋯ de sa fiche. Repris à la visite suivante avec la mention « visite précédente, à vérifier ».'
   },
   {
     icon: 'check',

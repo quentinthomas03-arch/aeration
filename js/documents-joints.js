@@ -52,7 +52,7 @@ function docInstallationsLabels(m, instIds) {
 function renderDocumentsJointsSection(m) {
   var docs = missionDocsJoints(m);
   var h = '<div class="card docs-joints"><div class="section-title">Plans, schémas et documents joints</div>';
-  h += '<p class="subtitle">Plan du réseau d’aspiration, schéma de l’installateur, notice… : photographiez-le ou joignez le fichier (image ou PDF). Il sera annexé au rapport et repris à la visite suivante.</p>';
+  h += '<p class="subtitle">Plan du réseau d’aspiration, schéma de l’installateur, notice… : photographiez-le ou joignez le fichier (image ou PDF). Il sera annexé au rapport et repris à la visite suivante.' + (typeof docsSiteOuvrir === 'function' ? ' Un document à consulter sur site sans qu’il aille au rapport (plan de prévention…) : menu ⋯ de la mission › « Documents du site ».' : '') + '</p>';
   if (!docs.length) h += '<p class="subtitle docs-empty">Aucun document joint.</p>';
   docs.forEach(function (d) {
     var open = state.docJointOuvert === d.id;
@@ -172,7 +172,8 @@ function docJoindre(input) {
   });
 }
 
-function docPdfEnImages(file, avertissements) {
+function docPdfEnImages(file, avertissements, maxPages) {
+  var max = maxPages || DOC_MAX_PAGES;
   return ensureLib('pdfjs').then(function () {
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/pdf.worker.min.js';
     return file.arrayBuffer();
@@ -180,8 +181,8 @@ function docPdfEnImages(file, avertissements) {
     // isEvalSupported: false — un PDF reçu d'un tiers ne doit jamais pouvoir exécuter de code
     return pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
   }).then(function (pdf) {
-    var n = Math.min(pdf.numPages, DOC_MAX_PAGES);
-    if (pdf.numPages > DOC_MAX_PAGES) avertissements.push('« ' + file.name + ' » : ' + pdf.numPages + ' pages, seules les ' + DOC_MAX_PAGES + ' premières sont jointes.');
+    var n = Math.min(pdf.numPages, max);
+    if (pdf.numPages > max) avertissements.push('« ' + file.name + ' » : ' + pdf.numPages + ' pages, seules les ' + max + ' premières sont jointes.');
     var blobs = [];
     var next = function (i) {
       if (i > n) return Promise.resolve(blobs);
