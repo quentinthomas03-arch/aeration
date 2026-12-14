@@ -249,6 +249,7 @@ function retourFermerFenetre() {
   if (document.querySelector('.calc-fond') && typeof calculetteFermer === 'function') { calculetteFermer(); return true; }
   if (document.querySelector('.om-overlay') && typeof omFermer === 'function') { omFermer(); return true; }
   if (state.manquesFiche) { state.manquesFiche = null; render(); return true; }
+  if (document.getElementById('rch') && typeof rchFermer === 'function') { rchFermer(); return true; } // que reprendre (js/reprise-choix.js)
   return false;
 }
 function retourArmer() { try { history.pushState({ aeration: true }, '', ''); } catch (e) {} }

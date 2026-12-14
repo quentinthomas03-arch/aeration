@@ -382,7 +382,7 @@ function renderOverviewRow(it, mode) {
     '<div class="overview-row-status ' + it.status.cls + '">' + escapeHtml(it.status.text) + '</div>' + (rep ? planRepereHtml(it, rep) : '') + '</div>' +
     (_overviewPlanIndex && !rep ? planBoutonPlacerHtml(it) : '') +
     '<button type="button" class="overview-row-duplicate" title="Dupliquer cette installation" aria-label="Dupliquer cette installation" ' +
-      'onclick="event.stopPropagation();duplicateInstallation(\'' + it.type.id + '\',' + it.idx + ');">' +
+      'onclick="event.stopPropagation();rchDemander(\'' + it.type.id + '\',' + it.idx + ',\'copie\');">' +
       ICONS.copy + '</button>' +
     ICONS.chevronRight +
     '</div>';

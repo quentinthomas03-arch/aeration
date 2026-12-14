@@ -217,17 +217,19 @@ function duplicateButtonHtml(typeId, idx) {
 // champ texte "distinctif" qu'utilise déjà l'écran de vue d'ensemble (overviewRowTitle) — insérée
 // juste après la source et ouverte immédiatement pour que le technicien édite ce nom sans avoir à le
 // chercher.
-function duplicateInstallation(typeId, idx, numeroter) {
+function duplicateInstallation(typeId, idx, numeroter, cles) {
   var m = getCurrentMission();
   var t = getInstallationType(typeId);
   var list = m && m.installations[typeId];
   if (!m || !t || !list || !list[idx]) return;
 
-  var data = buildInstallationDataForDuplicate(typeId, list[idx].data || {});
+  // cles : champs choisis dans la feuille « Reprendre de… » (js/reprise-choix.js) ; sinon reprise par défaut
+  var data = Array.isArray(cles) ? {} : buildInstallationDataForDuplicate(typeId, list[idx].data || {});
+  if (Array.isArray(cles)) cles.forEach(function (k) { if (list[idx].data[k] !== undefined) data[k] = JSON.parse(JSON.stringify(list[idx].data[k])); });
   // « Un autre à la suite » : les valeurs de référence (débits constructeur…) ne sont jamais reprises,
   // une autre machine jugée sur la référence de la précédente donnerait un avis faux (Quentin, 2026-12-14).
   // « Dupliquer », geste volontaire, garde tout.
-  if (numeroter && typeof gwChampReference === 'function') {
+  if (numeroter && !Array.isArray(cles) && typeof gwChampReference === 'function') {
     t.fields.forEach(function (f) {
       if ((gwChampReference(f) || f.key === 'efficacite_constructeur') && data[f.key] !== undefined) delete data[f.key];
     });
@@ -239,7 +241,7 @@ function duplicateInstallation(typeId, idx, numeroter) {
     return t.fields.find(function (f) { return f.key === k && f.type === 'text' && list[idx].data[k]; });
   }).filter(Boolean)[0] || t.fields.find(function (f) { return f.type === 'text' && f.key !== 'batiment' && f.key !== 'niveau'; });
   if (nameField) {
-    var base = data[nameField.key] || '';
+    var base = list[idx].data[nameField.key] || ''; // nom de la source (hors des cases à cocher, js/reprise-choix.js)
     // « Un autre comme celui-ci » (v2.54) : numéro suivant (Bureau 101 → Bureau 102) quand le nom finit par un nombre
     if (numeroter && /\d\s*$/.test(base) && typeof gsNomsSerie === 'function') data[nameField.key] = gsNomsSerie(base, 1)[0];
     else data[nameField.key] = (base ? base + ' ' : '') + '(copie)';

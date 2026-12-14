@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.73';
+var APP_VERSION = '2.74';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.74', date: '14/12/2026', items: [
+    '« Dupliquer », « Dupliquer en série » et « Terminé, un autre à la suite » demandent ce qu’on reprend : emplacement et date, configuration, dimensions (surface, volume, lavabos…), valeurs de référence, état constaté. Les cases sont retenues par type ; références et état constaté partent toujours décochés ; les mesures ne sont jamais reprises.'
+  ] },
   { version: '2.73', date: '14/12/2026', items: [
     '« Terminé, un autre à la suite » et « Terminé, un autre comme celui-ci » ne reprennent plus les valeurs de référence (débits constructeur, vitesses de référence…) : à saisir pour chaque installation. « Dupliquer » garde tout.'
   ] },

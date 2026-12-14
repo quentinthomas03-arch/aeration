@@ -1706,3 +1706,15 @@ body.pave-ouvert .astuce { bottom: 270px; }
 .ba-cas:first-of-type { border-top: 0; }
 .ba-q { font-weight: 600; }
 .ba-r { margin: 4px 0; }
+
+/* Que reprendre en dupliquant (js/reprise-choix.js, v2.74) */
+.rch-groupe { min-height: 52px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--border-subtle); }
+.rch-groupe input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; }
+.rch-groupe > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rch-apercu { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rch-note { margin: 8px 4px; font-size: 12px; }
+.rch-nombre { display: flex; align-items: center; gap: 10px; margin: 6px 4px 10px; }
+.rch-nombre span { flex: 1; font-weight: 600; }
+.rch-nombre b { min-width: 28px; text-align: center; font-size: 18px; }
+.rch-creer { width: 100%; min-height: 52px; margin-top: 4px; }
+body.bs-ouverte .astuce { display: none; }

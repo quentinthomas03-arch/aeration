@@ -141,8 +141,8 @@ function gsLigneFicheHtml(t, inst) {
     (typeof apercuPageOuvrir === 'function' ? item('render();apercuPageOuvrir(\'' + t.id + '\',' + idx + ');', ICONS.list, 'Voir sa page dans le rapport') : '') + // js/apercu-page.js
     // Documents du site liés à cette installation (js/docs-site.js) : pour le technicien, jamais dans le rapport
     (typeof docsSiteDe === 'function' && docsSiteDe(m, inst).length ? item('docsSiteOuvrir(true);', DOC_ICON, 'Documents liés (' + docsSiteDe(m, inst).length + ')') : '') +
-    item('duplicateInstallation(\'' + t.id + '\',' + idx + ');', ICONS.copy, 'Dupliquer') +
-    item('gsDupliquerSerie(\'' + t.id + '\',' + idx + ');', ICONS.copy, 'Dupliquer en série') +
+    item('rchDemander(\'' + t.id + '\',' + idx + ',\'copie\');', ICONS.copy, 'Dupliquer') +
+    item('rchDemander(\'' + t.id + '\',' + idx + ',\'serie\');', ICONS.copy, 'Dupliquer en série') +
     item('gsBasculerRevoir(\'' + t.id + '\');', GS_REVOIR_ICON, revoir ? 'Retirer la marque « à revoir »' : 'Marquer à revoir') +
     (plan ? item('gsVoirSurPlan(' + cible + ');', PLAN_ICON, 'Voir sur le plan') : '') +
     (plans.length ? item('planPlacerDepuis(' + cible + ');', PLAN_PLACER_ICON, plan ? 'Déplacer sur le plan' : 'Placer sur le plan') : '') +
@@ -193,17 +193,19 @@ function gsNomsSerie(base, n) {
   return out;
 }
 
-function gsDupliquerSerie(typeId, idx) {
+// n et cles : nombre et champs choisis dans la feuille « Reprendre de… » (js/reprise-choix.js)
+function gsDupliquerSerie(typeId, idx, nChoisi, cles) {
   var m = getCurrentMission(), t = getInstallationType(typeId), list = m && m.installations[typeId];
   if (!list || !list[idx]) return;
-  var rep = prompt('Combien de copies de cette installation ? (noms numérotés à la suite)', '5');
+  var rep = nChoisi !== undefined ? String(nChoisi) : prompt('Combien de copies de cette installation ? (noms numérotés à la suite)', '5');
   if (rep === null) return;
   var n = parseInt(rep, 10);
   if (!(n > 0) || n > 100) { alert('Indiquez un nombre entre 1 et 100.'); return; }
   var champ = gsChampNom(t), base = champ ? list[idx].data[champ.key] : '';
   var noms = gsNomsSerie(base, n), crees = [];
   noms.forEach(function (nom, i) {
-    var data = buildInstallationDataForDuplicate(typeId, list[idx].data || {});
+    var data = Array.isArray(cles) ? {} : buildInstallationDataForDuplicate(typeId, list[idx].data || {});
+    if (Array.isArray(cles)) cles.forEach(function (k) { if (list[idx].data[k] !== undefined) data[k] = JSON.parse(JSON.stringify(list[idx].data[k])); });
     if (champ) data[champ.key] = nom;
     var inst = { id: generateId() + '_' + i, data: data };
     if (typeof applyCalculations === 'function') applyCalculations(typeId, inst);

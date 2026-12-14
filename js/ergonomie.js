@@ -180,6 +180,8 @@ function finishInstallation(typeId, goNext, force) {
   if (inst) { inst.data._step = 0; persistMissions(); }
   if (goNext === 'autre' && inst && typeof duplicateInstallation === 'function') {
     if (typeof scheduleAutoBackup === 'function') scheduleAutoBackup();
+    // Que reprendre : feuille « Reprendre de… » (js/reprise-choix.js), sinon reprise par défaut
+    if (typeof rchDemander === 'function' && typeof document !== 'undefined' && document.body && document.body.appendChild) { render(); rchDemander(typeId, state.currentInstIndex, 'suite'); return; }
     duplicateInstallation(typeId, state.currentInstIndex, true);
     if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
     return;

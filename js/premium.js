@@ -277,7 +277,7 @@ function glNonControlee(typeId, idx) {
   if (f) f.scrollIntoView({ block: 'center' });
 }
 
-function glDupliquer(typeId, idx) { duplicateInstallation(typeId, idx); }
+function glDupliquer(typeId, idx) { rchDemander(typeId, idx, 'copie'); } // que reprendre (js/reprise-choix.js)
 
 function glFermer(sauf) {
   document.querySelectorAll('.overview-row.gl-ouverte').forEach(function (r) {
