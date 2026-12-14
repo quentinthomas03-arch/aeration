@@ -4,10 +4,15 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.60';
+var APP_VERSION = '2.61';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.61', date: '14/12/2026', items: [
+    'Sur téléphone, la page de la mission va plus vite à la liste : en-tête plus bas, notes de visite sur une ligne (un toucher les déplie), carte « Fin de mission » réduite au point le plus urgent (« + N autres » pour le reste).',
+    '« Modifier plusieurs installations à la fois » est rangé dans le menu ⋯ de la mission (groupe « Sur site »).',
+    'Accueil : Thème, Taille du texte, Saisie des nombres et Gaucher sont regroupés sous un seul bouton « Réglages ».'
+  ] },
   { version: '2.60', date: '13/12/2026', items: [
     'Votre nom, votre téléphone et votre agence (Mon profil) sont repris tout seuls dans chaque nouvelle mission, aussi en repartant de l’an dernier ou d’un fichier Rapso.',
     'Chaque écran s’ouvre en haut de page (la liste « Ajouter une installation » s’ouvrait à mi-hauteur).',

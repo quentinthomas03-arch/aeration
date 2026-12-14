@@ -1620,3 +1620,29 @@ body.pave-ouvert .astuce { bottom: 270px; }
 .memoire-liste { margin-top: 8px; }
 .memoire-mission { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-subtle); text-align: left; }
 .memoire-mission > span { flex: 1; min-width: 0; }
+
+/* v2.61 — page mission compacte sur téléphone, réglages de l'accueil (js/page-compacte.js) */
+.notes-ligne { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 10px 14px; min-height: 44px; }
+.notes-ligne svg { width: 18px; height: 18px; color: #9a7a10; flex: none; }
+.notes-apercu { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.notes-chevron { color: #9a7a10; flex: none; font-size: 13px; }
+.notes-replier { cursor: pointer; }
+.vb-autres { color: var(--primary); font-weight: 600; }
+.vb-autres .vb-texte { flex: 1; }
+.reglage-ligne { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; border: 0; border-top: 1px solid var(--border-subtle); background: none; padding: 8px 6px; font: inherit; font-size: 16px; color: var(--text-dark); text-align: left; cursor: pointer; }
+.reglage-ligne:first-of-type { border-top: 0; }
+.reglage-icone svg { width: 20px; height: 20px; color: var(--primary); display: block; }
+.reglage-titre { flex: 1; }
+.reglage-valeur { color: var(--text-muted); font-size: 14px; text-align: right; }
+.reglage-aide { color: var(--text-muted); font-size: 12px; margin: 8px 6px 0; }
+@media (max-width: 600px) {
+  .mission-hero { padding: 10px 12px; gap: 10px; }
+  .mission-hero-text { gap: 1px; }
+  .mission-hero h1 { font-size: 17px; }
+  .mission-hero-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mission-hero-meta { margin-top: 2px; }
+  .mission-ring { width: 54px; height: 54px; }
+  .mission-head-body { padding-top: 6px; padding-bottom: 6px; }
+  .mission-head-body .mission-actions { margin-top: 0; }
+  .vb-fin .vb-ligne { padding-top: 6px; padding-bottom: 6px; }
+}

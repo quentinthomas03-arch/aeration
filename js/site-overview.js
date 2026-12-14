@@ -531,7 +531,7 @@ function renderSiteOverview(m) {
       '<p>Aucune installation' + (f ? ' « ' + escapeHtml(f.label) + ' »' : '') + (search.trim() ? ' ne correspond à « ' + escapeHtml(search) + ' »' : '') + '.</p>' +
       (f ? '<button type="button" class="btn btn-gray btn-small" onclick="setOverviewFiltre(\'' + f.k + '\');">Tout afficher</button>' : '') + '</div>';
   }
-  if (typeof sgLienHtml === 'function' && !state.sgActif) h += sgLienHtml(); // modifier plusieurs installations (js/saisie-groupee.js)
+  // « Modifier plusieurs installations » : dans le menu ⋯ de la mission depuis la v2.61 (js/installations.js)
   groups.forEach(function (g) { h += renderOverviewGroup(g, mode, focus); });
   if (state.sgActif && typeof sgPanneauHtml === 'function') h += sgPanneauHtml(m);
   return h;
