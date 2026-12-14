@@ -5,7 +5,8 @@ function renderHome() {
     renderStorageIndicatorPlaceholder() +
     (typeof renderAutoBackupFolderIndicator === 'function' ? renderAutoBackupFolderIndicator() : '') +
     (typeof renderAutoBackupIndicator === 'function' ? renderAutoBackupIndicator() : '') +
-    (typeof rappelSauvegardeHtml === 'function' ? rappelSauvegardeHtml() : '') + '</div>'; // copie conseillée : une ligne repliée (js/sauvegarde.js)
+    (typeof rappelSauvegardeHtml === 'function' ? rappelSauvegardeHtml() : '') +
+    (typeof rechChampAccueilHtml === 'function' ? rechChampAccueilHtml() : '') + '</div>'; // une recherche pour guide, base, FAQ (js/recherche.js) // copie conseillée : une ligne repliée (js/sauvegarde.js)
   if (typeof renderNouveautesCard === 'function') h += renderNouveautesCard();
   h += '<button class="btn btn-primary" onclick="createMission();">' + ICONS.plus + ' Nouvelle mission</button>';
   h += '<button class="btn btn-gray" onclick="triggerImportMission();" style="margin-top:8px;">' + ICONS.upload + ' Reprendre une mission en cours (.json)</button>';

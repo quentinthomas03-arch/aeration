@@ -77,6 +77,7 @@ function render() {
     case 'compte-rendu': h = renderCompteRendu(); break;
     case 'dvr': h = renderDvr(); break;
     case 'faq': h = renderFaq(); break;
+    case 'recherche': h = renderRecherche(); break; // js/recherche.js
     case 'a-propos': h = renderAPropos(); break;
     case 'preparation': h = renderPreparation(); break;
     case 'import-liste': h = renderImportListe(); break;
@@ -246,6 +247,7 @@ function retourFermerFenetre() {
   if (document.getElementById('plaque-lecture') && typeof plFermer === 'function') { plFermer(); return true; }
   if (document.querySelector('.calc-fond') && typeof calculetteFermer === 'function') { calculetteFermer(); return true; }
   if (document.querySelector('.om-overlay') && typeof omFermer === 'function') { omFermer(); return true; }
+  if (document.getElementById('gl-ecran') && typeof gilFermer === 'function') { gilFermer(); return true; } // guide INRS (js/guides-locaux.js)
   if (state.manquesFiche) { state.manquesFiche = null; render(); return true; }
   return false;
 }
@@ -272,6 +274,7 @@ window.addEventListener('popstate', function (event) {
   else if (state.view === 'import-conflict') state.view = 'home';
   else if (state.view === 'ed-reference') state.view = 'home';
   else if (state.view === 'base-aeration') { baRetour(); retourArmer(); return; }
+  else if (state.view === 'faq' && state.rechDepuis) { state.rechDepuis = false; state.view = 'recherche'; }
   else if (state.view === 'guide-utilisation') { guideQuitter(); retourArmer(); return; } // retour à l'écran d'où l'aide a été ouverte (v2.64)
   else if (state.view === 'select-installations') state.view = 'mission-detail';
   else if (state.view === 'mission-form') state.view = 'home';

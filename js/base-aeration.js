@@ -137,7 +137,7 @@ var BASE_AERATION = {
   },
   tts: {
     regles: [
-      { t: 'Le niveau global de risque (NGR) de chaque cuve décide du captage : NGR I à IV, captage localisé obligatoire ; V, souhaitable ; VI, pas d’exigence.', s: 'INRS ED 651, choix du dispositif selon le niveau global de risque' },
+      { t: 'Le niveau global de risque (NGR) de chaque cuve décide du captage : NGR I à IV, captage localisé obligatoire ; V, souhaitable ; VI, pas d’exigence.', s: 'INRS ED 651, § 2.1' },
       { t: 'Captage sous couvercle, vitesse moyenne aux ouvertures (ouverture ≤ 0,1 m / > 0,1 m) : NGR I 1 / 1,3 m/s ; NGR II 0,7 / 0,9 ; NGR III et IV 0,5 / 0,65.', s: 'INRS ED 651, tableau V' },
       { t: 'Captage enveloppant, vitesse moyenne aux ouvertures (cabine ouverte / tunnel) : NGR I 0,5 / 0,7 m/s ; NGR II 0,4 / 0,6 ; NGR III et IV 0,3 / 0,5.', s: 'INRS ED 651, tableau VI' },
       { t: 'Hotte : les opérateurs ne doivent pas avoir les voies respiratoires dans le flux d’air.', s: 'INRS ED 651, figure 18 (hotte aspirante)' },
@@ -151,7 +151,7 @@ var BASE_AERATION = {
       { t: 'Débit extrait de la cabine : au moins 400 m³/h par m² de section (déplacement vertical, section = longueur × largeur) ou 1 000 m³/h par m² (déplacement horizontal, section = largeur × hauteur).', s: 'INRS ED 768, § 4.3' },
       { t: 'Ces valeurs sont à augmenter d’environ 40 % pour le dessablage, avec des produits toxiques (chrome, nickel, cadmium…) ou une cabine de plus de 15 m en déplacement horizontal.', s: 'INRS ED 768, § 4.3' },
       { t: 'Grande cabine (hauteur ≥ 7 m ou longueur ≥ 15 m) : taux de renouvellement toujours supérieur à 80 vol/h, 120 pour les opérations très polluantes.', s: 'INRS ED 768, annexe I' },
-      { t: 'Caisson de grenaillage : vitesse dans les ouvertures d’au moins 3 m/s.', s: 'INRS ED 768, § 4.6' },
+      { t: 'Caisson de grenaillage : vitesse dans les ouvertures d’au moins 3 m/s.', s: 'INRS ED 768, § 4.7.1' },
       { t: 'Conduits : au moins 20 m/s pour éviter les dépôts.', s: 'INRS ED 768, § 6.1' }
     ]
   },
@@ -217,13 +217,18 @@ var BA_VALEURS = [
   { type: 'tts', g: 'Jet d’air de compensation', v: 'enveloppe à 0,25 m/s, sans perturber captages ni postes', s: 'INRS ED 651, partie « Compensation d’air »' },
   { type: 'decapage', g: 'Débit par m² de section', v: '≥ 400 m³/h vertical ; ≥ 1 000 m³/h horizontal ; + 40 % dessablage, toxiques ou cabine > 15 m', s: 'INRS ED 768, § 4.3' },
   { type: 'decapage', g: 'Grande cabine (h ≥ 7 m ou L ≥ 15 m)', v: '> 80 vol/h ; 120 pour les opérations très polluantes', s: 'INRS ED 768, annexe I' },
-  { type: 'decapage', g: 'Ouvertures du caisson de grenaillage', v: '≥ 3 m/s', s: 'INRS ED 768, § 4.6' },
+  { type: 'decapage', g: 'Ouvertures du caisson de grenaillage', v: '≥ 3 m/s', s: 'INRS ED 768, § 4.7.1' },
   { type: 'decapage', g: 'Vitesse dans les conduits', v: '≥ 20 m/s', s: 'INRS ED 768, § 6.1' },
   { type: 'fluide_coupe', g: 'Dépression du capot', v: 'de l’ordre de 20 à 50 Pa', s: 'INRS ED 972, § 7.1.1' },
   { type: 'fluide_coupe', g: 'Brouillards d’huile dans l’air', v: '0,5 mg/m³ (inhalable, NIOSH) ; recyclage ≤ 0,1 mg/m³', s: 'INRS ED 972, § 4.2.1 ; § 7.5 et 7.5.1' },
   { type: 'poste_solvant', g: 'Couvercle ou enceinte', v: '≥ 0,5 m/s (ouvertures ≤ 10 cm) ; ≥ 0,65 m/s au-delà', s: 'INRS ED 6049, § 5.1' },
   { type: 'poste_solvant', g: 'Cabine ouverte ventilée', v: '0,5 m/s en moyenne, aucun point sous 0,4 m/s', s: 'INRS ED 6049, § 5.2' }
 ];
+
+function baValeursTrouvees(recherche) {
+  var q = baNorm(recherche).trim();
+  return BA_VALEURS.filter(function (x) { var t = baType(x.type); return !q || baNorm((t ? t.label : '') + ' ' + x.g + ' ' + x.v + ' ' + x.s).indexOf(q) >= 0; });
+}
 
 function baValeursHtml() {
   var q = baNorm(state.baRecherche).trim();
@@ -241,15 +246,57 @@ function baValeursHtml() {
   return h + '<p class="subtitle" style="margin:4px 4px 16px;">Valeurs reprises des fiches, avec la même source. Le tableau par type de cabine est dans la fiche des cabines.</p>';
 }
 
+// Édition de chaque guide (relevé le 2026-12-14) : « inrs » = date de publication de la page du guide sur inrs.fr ;
+// « lue » = édition des PDF du dossier GUIDES PAR INSTALLATIONS, dans lesquels les règles ont été relues.
+var BA_EDITIONS = {
+  '651': { inrs: null, lue: '11/2014' }, '657': { inrs: '09/2022', lue: '07/2022' }, '668': { inrs: '07/2014', lue: '07/2014' },
+  '695': { inrs: '09/2022', lue: '07/2022' }, '750': { inrs: '03/2012', lue: '03/2012' }, '768': { inrs: '10/2009', lue: '2009' },
+  '795': { inrs: '03/2009', lue: '03/2009' }, '839': { inrs: '12/2010', lue: '12/2010' }, '906': { inrs: '04/2015', lue: '04/2015' },
+  '928': { inrs: '10/2019', lue: '2004' }, '972': { inrs: '09/2006', lue: '2006' }, '6008': { inrs: '03/2023', lue: '03/2023' },
+  '6049': { inrs: '12/2025', lue: '03/2009' }, '6120': { inrs: '04/2018', lue: '04/2018' }, '6246': { inrs: '02/2021', lue: '02/2021' },
+  '6406': { inrs: '06/2021', lue: '2021' }
+};
+function baAnnee(d) { var m = /(\d{4})$/.exec(d || ''); return m ? Number(m[1]) : 0; }
+
+// Guides cités dans la fiche d'un type (référence, règles, critères, cas tranchés)
+function baGuidesCites(id) {
+  var def = BASE_AERATION[id] || {}, ref = (typeof getEdReferenceForType === 'function' && getEdReferenceForType(id)) || {};
+  var c = typeof def.criteres === 'function' ? def.criteres() : null;
+  var txt = [ref.badge || ''].concat((def.regles || []).map(function (r) { return r.s; }), c ? [c.source] : [], baFaqDuType(id).map(function (x) { return x.source; })).join(' ');
+  var vus = [];
+  txt.replace(/ED (\d{3,4})/g, function (t, n) { if (vus.indexOf(n) < 0) vus.push(n); return t; });
+  return vus;
+}
+
+function baEditionsHtml(id) {
+  var nums = baGuidesCites(id).filter(function (n) { return BA_EDITIONS[n]; });
+  if (!nums.length) return '';
+  return '<div class="ba-editions">' + nums.map(function (n) {
+    var e = BA_EDITIONS[n], l;
+    if (!e.inrs) l = 'ED ' + n + ' : édition de ' + e.lue + ' (plus de page sur inrs.fr)';
+    else if (baAnnee(e.inrs) > baAnnee(e.lue)) l = '<b>ED ' + n + ' : édition plus récente en ligne (' + e.inrs + ')</b> ; les règles ont été relues dans celle de ' + e.lue + ', à relire';
+    else l = 'ED ' + n + ' : édition de ' + e.inrs;
+    return '<div class="ba-source' + (e.inrs && baAnnee(e.inrs) > baAnnee(e.lue) ? ' ba-edition-ancienne' : '') + '">' + l + '</div>';
+  }).join('') + '</div>';
+}
+
 // Lire le texte d'origine (accepté le 2026-12-14) : chaque guide INRS cité ouvre sa page sur inrs.fr (présentation
 // et téléchargement du guide). Adresses vérifiées le 2026-12-14 ; l'ED 651 n'a plus de page sur le site : pas de lien.
 var BA_INRS_SANS_PAGE = ['651'];
 function baLienInrs(num) { return 'https://www.inrs.fr/media.html?refINRS=' + encodeURIComponent('ED ' + num); }
 function baSourceHtml(s) {
-  return escapeHtml(s).replace(/ED (\d{3,4})/g, function (tout, num) {
-    if (BA_INRS_SANS_PAGE.indexOf(num) >= 0) return tout;
-    return '<a class="ba-lien-inrs" href="' + baLienInrs(num) + '" target="_blank" rel="noopener" title="Ouvre le guide sur inrs.fr (réseau nécessaire)">' + tout + ' ↗</a>';
-  });
+  // Chaque « ED NNN » suivi de son renvoi (« , § 4.2.1 ») jusqu'au prochain « ; » : le guide de l'appareil s'ouvre
+  // à la page du renvoi (js/guides-locaux.js) ; sinon inrs.fr. L'ED 651 n'a plus de page en ligne : lien seulement
+  // si le guide est sur l'appareil.
+  return String(s).split(' ; ').map(function (morceau) {
+    var m = /^(.*?)ED (\d{3,4})(.*)$/.exec(morceau);
+    if (!m) return escapeHtml(morceau);
+    var num = m[2], renvoi = m[3], local = typeof gilPresent === 'function' && gilPresent(num);
+    if (!local && BA_INRS_SANS_PAGE.indexOf(num) >= 0) return escapeHtml(morceau);
+    var clic = typeof gilLien === 'function' ? ' onclick="return gilLien(event,\'' + num + '\',\'' + escapeHtml(jsSafeStr(renvoi)) + '\');"' : '';
+    return escapeHtml(m[1]) + '<a class="ba-lien-inrs" href="' + (BA_INRS_SANS_PAGE.indexOf(num) >= 0 ? '#' : baLienInrs(num)) + '" target="_blank" rel="noopener"' + clic +
+      ' title="' + (local ? 'Ouvre le guide de l’appareil à la page citée' : 'Ouvre le guide sur inrs.fr (réseau nécessaire)') + '">ED ' + num + (local ? ' 📖' : ' ↗') + '</a>' + escapeHtml(renvoi);
+  }).join(' ; ');
 }
 
 function baVue(v) { state.baVue = v; render(); }
@@ -304,6 +351,7 @@ function baOuvrirDepuisFiche(id) {
 function baOuvrir(id) { state.baType = id || null; window.scrollTo(0, 0); render(); }
 
 function baRetour() {
+  if (state.rechDepuis) { state.rechDepuis = false; state.baType = null; state.view = 'recherche'; window.scrollTo(0, 0); render(); return; } // js/recherche.js
   var r = state.baRetourFiche;
   if (r) {
     state.baRetourFiche = null; state.baType = null;
@@ -323,14 +371,22 @@ function baRechercher(v) {
 function baNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 
 function baListeHtml() {
-  var q = baNorm(state.baRecherche).trim();
-  var types = (typeof INSTALLATION_TYPES !== 'undefined' ? INSTALLATION_TYPES : []).filter(function (t) {
+  var types = baTypesTrouves(state.baRecherche);
+  if (!types.length) return '<p class="subtitle">Rien trouvé pour « ' + escapeHtml(state.baRecherche) + ' ».</p>';
+  return baListeTypesHtml(types);
+}
+
+function baTypesTrouves(recherche) {
+  var q = baNorm(recherche).trim();
+  return (typeof INSTALLATION_TYPES !== 'undefined' ? INSTALLATION_TYPES : []).filter(function (t) {
     if (!q) return true;
     var ref = (typeof getEdReferenceForType === 'function' && getEdReferenceForType(t.id)) || {};
     var regles = ((BASE_AERATION[t.id] || {}).regles || []).map(function (r) { return r.t + ' ' + r.s; }).join(' ');
     return baNorm(t.label + ' ' + (ref.badge || '') + ' ' + (ref.note || '') + ' ' + regles + ' ' + baFaqDuType(t.id).map(function (c) { return c.q + ' ' + c.r + ' ' + c.mots; }).join(' ')).indexOf(q) >= 0;
   });
-  if (!types.length) return '<p class="subtitle">Rien trouvé pour « ' + escapeHtml(state.baRecherche) + ' ».</p>';
+}
+
+function baListeTypesHtml(types) {
   return types.map(function (t) {
     var ref = (typeof getEdReferenceForType === 'function' && getEdReferenceForType(t.id)) || null;
     return '<button type="button" class="card ba-type" onclick="baOuvrir(\'' + t.id + '\');"><span class="nav-icon">' + getIcon(t.icon) + '</span>' +
@@ -347,7 +403,7 @@ function baFicheHtml(id) {
   var h = '<div class="card"><h1>' + getIcon(t.icon) + ' ' + escapeHtml(t.label) + '</h1><p class="subtitle">Base aération · lecture seule · jamais dans le rapport</p></div>';
   // 1. Références
   if (ref) h += '<div class="card ba-partie"><div class="ba-titre">Références</div><span class="status-badge status-' + ref.status + ' ed-ref-pill">' + escapeHtml(ref.badge) + '</span>' +
-    '<p class="subtitle ba-texte">' + escapeHtml(ref.note) + '</p></div>';
+    '<p class="subtitle ba-texte">' + escapeHtml(ref.note) + '</p>' + baEditionsHtml(id) + '</div>';
   // 2. Ce que disent les textes (une règle = une source)
   if ((def.regles || []).length) h += '<div class="card ba-partie"><div class="ba-titre">Ce que disent les textes</div>' + def.regles.map(function (r) {
     return '<div class="ba-regle"><div>' + escapeHtml(r.t) + '</div><div class="ba-source">' + baSourceHtml(r.s) + '</div></div>';
@@ -382,12 +438,13 @@ function baFicheHtml(id) {
 }
 
 function renderBaseAeration() {
-  var h = '<button class="back-btn" onclick="baRetour();">' + ICONS.arrowLeft + ' ' + (state.baRetourFiche ? 'Fiche' : state.baType ? 'Base aération' : 'Accueil') + '</button>';
+  var h = '<button class="back-btn" onclick="baRetour();">' + ICONS.arrowLeft + ' ' + (state.rechDepuis ? 'Recherche' : state.baRetourFiche ? 'Fiche' : state.baType ? 'Base aération' : 'Accueil') + '</button>';
   if (state.baType) return h + baFicheHtml(state.baType);
   h += '<div class="card"><h1>' + ICONS.clipboard + ' Base aération</h1>' +
     '<p class="subtitle">Ce que disent les textes, par type d’installation : références, critères, où mesurer, cas tranchés. Uniquement ce qui est sourcé ; lecture seule ; jamais dans le rapport.</p>' +
     '<div class="guide-onglets"><button type="button" class="guide-onglet' + (state.baVue !== 'valeurs' ? ' actif' : '') + '" onclick="baVue(\'types\');">Par type</button>' +
     '<button type="button" class="guide-onglet' + (state.baVue === 'valeurs' ? ' actif' : '') + '" onclick="baVue(\'valeurs\');">Valeurs chiffrées</button></div>' +
+    (typeof gilCarteHtml === 'function' ? gilCarteHtml() : '') + // guides sans réseau (js/guides-locaux.js)
     '<input type="search" class="input guide-recherche" placeholder="Chercher (peinture, ED 839, recyclage…)" value="' + escapeHtml(state.baRecherche || '') + '" oninput="baRechercher(this.value);"></div>';
   return h + '<div id="ba-liste">' + (state.baVue === 'valeurs' ? baValeursHtml() : baListeHtml()) + '</div>';
 }

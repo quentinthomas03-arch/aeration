@@ -323,7 +323,7 @@ function faqChercher(mot) {
 function renderFaq() {
   var recherche = state.faqRecherche || '', theme = state.faqTheme || '';
   var liste = faqFiltrer(recherche, theme);
-  var h = '<button class="back-btn" onclick="state.view=\'home\';render();">' + ICONS.arrowLeft + ' Accueil</button>';
+  var h = '<button class="back-btn" onclick="state.view=state.rechDepuis?\'recherche\':\'home\';state.rechDepuis=false;render();">' + ICONS.arrowLeft + (state.rechDepuis ? ' Recherche' : ' Accueil') + '</button>';
   h += '<div class="card"><h1>' + ICONS.clipboard + ' Questions fréquentes</h1>' +
     '<p class="subtitle">' + FAQ_CAS.length + ' cas sur lesquels on hésite, avec une réponse commune et sa source. Réponses proposées à la direction technique, qui les valide et les complète.</p>' +
     '<input type="search" class="input" style="margin-top:8px;" placeholder="Mot-clé : WC, CTA, soudage, recyclage…" value="' + escapeHtml(recherche) + '" ' +
@@ -350,7 +350,7 @@ function faqStatut(c) {
 function faqListeHtml(liste) {
   if (!liste.length) return '<div class="empty-state"><p>Aucune question ne correspond. Posez-la au référent (bouton en bas de page).</p></div>';
   return '<p class="subtitle" style="margin:0 4px 6px;">' + liste.length + ' question(s)</p>' + liste.map(function (c) {
-    return '<details class="card faq-cas"><summary><b>' + escapeHtml(c.q) + '</b>' + (c.ouvert ? ' <span class="faq-pastille faq-ouvert">Question ouverte</span>' : '') + '</summary>' +
+    return '<details class="card faq-cas"' + (state.rechDepuis && c.q === state.faqRecherche ? ' open' : '') + '><summary><b>' + escapeHtml(c.q) + '</b>' + (c.ouvert ? ' <span class="faq-pastille faq-ouvert">Question ouverte</span>' : '') + '</summary>' +
       '<p class="faq-reponse">' + escapeHtml(c.r) + '</p>' +
       '<p class="subtitle">' + escapeHtml(c.pourquoi) + '</p>' +
       (c.appli ? '<p class="subtitle"><b>Dans l’appli :</b> ' + escapeHtml(c.appli) + '</p>' : '') +

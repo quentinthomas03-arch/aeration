@@ -1663,6 +1663,25 @@ body.pave-ouvert .astuce { bottom: 270px; }
 .ba-type { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--border-subtle); }
 .ba-type-nom { flex: 1; font-weight: 600; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .ba-chevron { color: var(--text-muted); font-size: 20px; }
+.ba-editions { margin-top: 8px; }
+.ba-edition-ancienne { color: #b45309; font-style: normal; }
+.gl-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 2px 0 10px; font-size: 13px; color: var(--text-muted); }
+.gl-ligne span { flex: 1 1 180px; }
+.gl-boutons { display: flex; gap: 6px; }
+.gl-ligne .btn { width: auto; margin: 0; }
+.gl-ecran { position: fixed; inset: 0; z-index: 3000; background: #222; display: flex; flex-direction: column; }
+.gl-barre { display: flex; align-items: center; gap: 4px; padding: 6px; background: #111; color: #fff; padding-top: max(6px, env(safe-area-inset-top)); }
+.gl-titre { flex: 1; text-align: center; font-size: 14px; }
+.gl-btn { min-width: 44px; min-height: 44px; border: 0; border-radius: 10px; background: rgba(255,255,255,.12); color: #fff; font-size: 22px; }
+.gl-page { flex: 1; overflow: auto; padding: 4px; -webkit-overflow-scrolling: touch; }
+.gl-page canvas { display: block; margin: 0 auto; background: #fff; }
+.rech-groupe { margin-bottom: 12px; }
+.rech-titre { font-weight: 700; margin-bottom: 6px; }
+.rech-titre span { color: var(--text-muted); font-weight: 500; }
+.rech-ligne { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--border-subtle); padding: 10px 2px; font: inherit; color: inherit; cursor: pointer; }
+.rech-ligne small { display: block; color: var(--text-muted); }
+.rech-tout { margin-top: 4px; }
+.accueil-recherche { margin-top: 10px; cursor: pointer; }
 .ba-lien-inrs { color: var(--primary, inherit); text-decoration: underline; white-space: nowrap; }
 .ba-titre-lien { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; color: var(--primary, inherit); }
 .ba-titre { font-weight: 700; margin-bottom: 8px; }
