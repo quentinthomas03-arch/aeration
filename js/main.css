@@ -1663,6 +1663,7 @@ body.pave-ouvert .astuce { bottom: 270px; }
 .ba-type { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--border-subtle); }
 .ba-type-nom { flex: 1; font-weight: 600; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .ba-chevron { color: var(--text-muted); font-size: 20px; }
+.ba-lien-inrs { color: var(--primary, inherit); text-decoration: underline; white-space: nowrap; }
 .ba-titre-lien { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; color: var(--primary, inherit); }
 .ba-titre { font-weight: 700; margin-bottom: 8px; }
 .ba-texte { margin-top: 6px; }

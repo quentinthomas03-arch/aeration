@@ -209,11 +209,22 @@ function baValeursHtml() {
     if (!lignes.length) return;
     n += lignes.length;
     h += '<div class="card ba-partie"><button type="button" class="ba-titre ba-titre-lien" onclick="baOuvrir(\'' + t.id + '\');">' + escapeHtml(t.label) + ' ›</button>' + lignes.map(function (x) {
-      return '<div class="ba-regle"><div><b>' + escapeHtml(x.g) + '</b> : ' + escapeHtml(x.v) + '</div><div class="ba-source">' + escapeHtml(x.s) + '</div></div>';
+      return '<div class="ba-regle"><div><b>' + escapeHtml(x.g) + '</b> : ' + escapeHtml(x.v) + '</div><div class="ba-source">' + baSourceHtml(x.s) + '</div></div>';
     }).join('') + '</div>';
   });
   if (!n) return '<p class="subtitle">Rien trouvé pour « ' + escapeHtml(state.baRecherche) + ' ».</p>';
   return h + '<p class="subtitle" style="margin:4px 4px 16px;">Valeurs reprises des fiches, avec la même source. Le tableau par type de cabine est dans la fiche des cabines.</p>';
+}
+
+// Lire le texte d'origine (accepté le 2026-12-14) : chaque guide INRS cité ouvre sa page sur inrs.fr (présentation
+// et téléchargement du guide). Adresses vérifiées le 2026-12-14 ; l'ED 651 n'a plus de page sur le site : pas de lien.
+var BA_INRS_SANS_PAGE = ['651'];
+function baLienInrs(num) { return 'https://www.inrs.fr/media.html?refINRS=' + encodeURIComponent('ED ' + num); }
+function baSourceHtml(s) {
+  return escapeHtml(s).replace(/ED (\d{3,4})/g, function (tout, num) {
+    if (BA_INRS_SANS_PAGE.indexOf(num) >= 0) return tout;
+    return '<a class="ba-lien-inrs" href="' + baLienInrs(num) + '" target="_blank" rel="noopener" title="Ouvre le guide sur inrs.fr (réseau nécessaire)">' + tout + ' ↗</a>';
+  });
 }
 
 function baVue(v) { state.baVue = v; render(); }
@@ -314,7 +325,7 @@ function baFicheHtml(id) {
     '<p class="subtitle ba-texte">' + escapeHtml(ref.note) + '</p></div>';
   // 2. Ce que disent les textes (une règle = une source)
   if ((def.regles || []).length) h += '<div class="card ba-partie"><div class="ba-titre">Ce que disent les textes</div>' + def.regles.map(function (r) {
-    return '<div class="ba-regle"><div>' + escapeHtml(r.t) + '</div><div class="ba-source">' + escapeHtml(r.s) + '</div></div>';
+    return '<div class="ba-regle"><div>' + escapeHtml(r.t) + '</div><div class="ba-source">' + baSourceHtml(r.s) + '</div></div>';
   }).join('') + '</div>';
   // 3. Critères
   var c =typeof def.criteres === 'function' ? def.criteres() : null;
@@ -339,7 +350,7 @@ function baFicheHtml(id) {
   var cas = baFaqDuType(id);
   if (cas.length) h += '<div class="card ba-partie"><div class="ba-titre">Cas tranchés</div>' + cas.map(function (x) {
     return '<div class="ba-cas"><div class="ba-q">' + escapeHtml(x.q) + '</div><div class="ba-r">' + escapeHtml(x.r) + '</div>' +
-      (x.pourquoi ? '<div class="subtitle">' + escapeHtml(x.pourquoi) + '</div>' : '') + '<p class="ba-source">Source : ' + escapeHtml(x.source) + '</p></div>';
+      (x.pourquoi ? '<div class="subtitle">' + escapeHtml(x.pourquoi) + '</div>' : '') + '<p class="ba-source">Source : ' + baSourceHtml(x.source) + '</p></div>';
   }).join('') + '</div>';
   if (def.note) h += '<p class="subtitle" style="margin:4px 4px 16px;">' + escapeHtml(def.note) + '</p>';
   return h;

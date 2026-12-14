@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.66';
+var APP_VERSION = '2.67';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.67', date: '14/12/2026', items: [
+    'Base aération : chaque guide INRS cité (ED 795 ↗…) ouvre sa page sur inrs.fr, pour lire ou montrer le texte d’origine (réseau nécessaire).'
+  ] },
   { version: '2.66', date: '14/12/2026', items: [
     'Base aération › « Valeurs chiffrées » : toutes les valeurs des textes sur une page (débits, vitesses, dépressions, renouvellements, périodicités), chacune avec sa source, à chercher par mot.'
   ] },
