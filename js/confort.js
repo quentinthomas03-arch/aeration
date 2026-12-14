@@ -171,7 +171,8 @@ function visTransform(dy) {
 
 function visPartager() {
   if (!_vis) return;
-  getPhotoBlob(_vis.ids[_vis.pos]).then(function (blob) {
+  var id = _vis.ids[_vis.pos], leg = typeof photoLegendePourId === 'function' ? photoLegendePourId(id) : null; // v2.62 (js/sur-site.js)
+  (leg ? photoBlobLegendee(id, leg) : getPhotoBlob(id)).then(function (blob) {
     if (!blob) return;
     var f = new File([blob], 'photo-' + (_vis.pos + 1) + '.jpg', { type: blob.type || 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(function () {});

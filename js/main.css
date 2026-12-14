@@ -1646,3 +1646,6 @@ body.pave-ouvert .astuce { bottom: 270px; }
   .mission-head-body .mission-actions { margin-top: 0; }
   .vb-fin .vb-ligne { padding-top: 6px; padding-bottom: 6px; }
 }
+
+/* v2.62 — temps restant dans l'en-tête de la mission (js/sur-site.js) */
+.rythme-restant { font-weight: 600; }

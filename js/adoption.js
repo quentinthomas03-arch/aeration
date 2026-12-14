@@ -4,10 +4,15 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.61';
+var APP_VERSION = '2.62';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.62', date: '14/12/2026', items: [
+    'Installations placées sur le plan : après « Terminé », l’appli propose la plus proche sur le plan (moins de marche), plus la suivante de la liste.',
+    'En-tête de la mission : « ≈ 1 h 40 pour les 23 restantes », au rythme des fiches terminées aujourd’hui (déplacements compris). Pour vous seul, jamais dans le rapport.',
+    'Photos partagées depuis la visionneuse ou réunies dans le zip : bâtiment, niveau, installation et date sont écrits en bas de l’image. Les photos de l’appli et du rapport ne changent pas.'
+  ] },
   { version: '2.61', date: '14/12/2026', items: [
     'Sur téléphone, la page de la mission va plus vite à la liste : en-tête plus bas, notes de visite sur une ligne (un toucher les déplie), carte « Fin de mission » réduite au point le plus urgent (« + N autres » pour le reste).',
     '« Modifier plusieurs installations à la fois » est rangé dans le menu ⋯ de la mission (groupe « Sur site »).',

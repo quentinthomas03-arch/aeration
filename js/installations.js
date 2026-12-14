@@ -12,7 +12,8 @@ function renderMissionDetail() {
   var heroDone = heroItems.filter(function (it) { return it.status.state === 'done'; }).length;
   var lieu = [si.siteIntervention, si.ville].filter(Boolean).join(' · ');
   var dates = di.datesIntervention || m.dateControle || '';
-  var meta = [dates ? '<span>' + ICONS.clock + escapeHtml(dates) + '</span>' : '', m.controleur ? '<span>' + ICONS.user + escapeHtml(m.controleur) + '</span>' : ''].join('');
+  var meta = [dates ? '<span>' + ICONS.clock + escapeHtml(dates) + '</span>' : '', m.controleur ? '<span>' + ICONS.user + escapeHtml(m.controleur) + '</span>' : '',
+    typeof rythmeRestantHtml === 'function' ? rythmeRestantHtml(m) : ''].join(''); // temps restant (js/sur-site.js)
   h += '<div class="card mission-head"><div class="mission-hero"><div class="mission-hero-text">' +
     '<div class="mission-hero-kicker">' + (di.numeroAffaire ? 'Affaire ' + escapeHtml(di.numeroAffaire) : 'Mission') + '</div>' +
     '<h1>' + escapeHtml(missionNom(m)) + '</h1>' +

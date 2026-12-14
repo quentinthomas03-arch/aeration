@@ -115,7 +115,8 @@ function exporterPhotosZip() {
   if (!photos.length) { alert('Aucune photo dans les fiches de cette mission.'); return; }
   var noms = {};
   Promise.all(photos.map(function (p) {
-    return getPhotoBlob(p.id).then(function (b) { return b ? b.arrayBuffer().then(function (buf) { return { p: p, data: new Uint8Array(buf), type: b.type }; }) : null; })
+    // v2.62 : légende (bâtiment, installation, date) écrite en bas de l'image (js/sur-site.js)
+    return (typeof photoBlobLegendee === 'function' ? photoBlobLegendee(p.id, p.legende) : getPhotoBlob(p.id)).then(function (b) { return b ? b.arrayBuffer().then(function (buf) { return { p: p, data: new Uint8Array(buf), type: b.type }; }) : null; })
       .catch(function () { return null; });
   })).then(function (res) {
     var fichiers = res.filter(Boolean).map(function (r) {
