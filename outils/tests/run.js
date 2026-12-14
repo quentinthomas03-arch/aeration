@@ -3042,6 +3042,45 @@ test('terrain fiable v2.60 : profil repris, mémoire des fiches, photos orphelin
   ctx.state.missions = [];
 });
 
+test('page compacte v2.61 : notes repliées, fin de mission réduite, réglages groupés', ctx => {
+  const m = loadDemo(ctx);
+  m.notesSite = 'Badge à l’accueil\nChaufferie fermée le matin';
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
+  // PC : rien ne change
+  ctx.compactTelephone = () => false;
+  assert(ctx.notesSiteCarteHtml(m).indexOf('notes-texte') >= 0, 'PC : notes complètes');
+  // Téléphone : une ligne, dépliable
+  ctx.compactTelephone = () => true;
+  const ligne = ctx.notesSiteCarteHtml(m);
+  assert(ligne.indexOf('notes-ligne') >= 0 && ligne.indexOf('Badge') >= 0 && ligne.indexOf('Chaufferie') < 0, 'téléphone : première ligne seule');
+  ctx.state.notesDepliees = m.id;
+  assert(ctx.notesSiteCarteHtml(m).indexOf('Chaufferie') >= 0, 'dépliées : tout le texte');
+  // Fin de mission : un seul point visible + « autres »
+  const e = ctx.vbEtat(m);
+  if (e.total && !e.nonCommencees) {
+    const fin = ctx.finMissionCompacteHtml(m);
+    const n = (fin.match(/class="vb-ligne[ "]/g) || []).length;
+    assert(n <= 2, 'au plus 2 lignes repliées : ' + n);
+    ctx.state.vbLignesOuvertes = m.id;
+    assert(ctx.finMissionCompacteHtml(m).indexOf('vb-autres') < 0, 'dépliée : tout visible');
+    ctx.state.vbLignesOuvertes = null;
+  }
+  // Menu ⋯ : « Modifier plusieurs » y est, plus dans la liste
+  ctx.state.view = 'mission-detail'; ctx.state.missionMenuOpen = true;
+  const page = ctx.renderMissionDetail();
+  assert(page.indexOf('compactModifierPlusieurs();') >= 0, 'dans le menu ⋯');
+  assert(page.indexOf('sg-lien-ligne') < 0, 'plus dans la liste');
+  // Accueil : un seul bouton Réglages, la feuille porte les 4 réglages
+  ctx.state.view = 'home'; ctx.state.reglagesOuverts = false;
+  let accueil = ctx.renderHome();
+  eq((accueil.match(/state\.reglagesOuverts=true/g) || []).length, 1, 'un bouton Réglages');
+  assert(accueil.indexOf('onclick="cycleTheme();"') < 0, 'thème plus dans la barre');
+  ctx.state.reglagesOuverts = true;
+  accueil = ctx.renderHome();
+  ['cycleTheme', 'cycleTexte', 'basculerGaucher'].forEach(f => assert(accueil.indexOf(f + '();') >= 0, 'feuille : ' + f));
+  ctx.state.missions = []; ctx.state.reglagesOuverts = false; ctx.state.missionMenuOpen = false;
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
