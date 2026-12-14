@@ -4,10 +4,13 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.72';
+var APP_VERSION = '2.73';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.73', date: '14/12/2026', items: [
+    '« Terminé, un autre à la suite » et « Terminé, un autre comme celui-ci » ne reprennent plus les valeurs de référence (débits constructeur, vitesses de référence…) : à saisir pour chaque installation. « Dupliquer » garde tout.'
+  ] },
   { version: '2.72', date: '14/12/2026', items: [
     'Fin de mission et Bilan signalent les types cochés au départ qui n’ont encore aucune installation (ex. « Sanitaires, Sorbonnes : cochés, aucune installation ») : un toucher pour créer la première, ou décocher le type s’il n’existe pas sur le site.',
     'La fiche ne remonte plus sous le doigt : « Aujourd’hui » et le bâtiment proposé restent à leur place une fois touchés, et une case remplie garde sa hauteur.',

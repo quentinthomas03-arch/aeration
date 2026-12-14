@@ -224,6 +224,14 @@ function duplicateInstallation(typeId, idx, numeroter) {
   if (!m || !t || !list || !list[idx]) return;
 
   var data = buildInstallationDataForDuplicate(typeId, list[idx].data || {});
+  // « Un autre à la suite » : les valeurs de référence (débits constructeur…) ne sont jamais reprises,
+  // une autre machine jugée sur la référence de la précédente donnerait un avis faux (Quentin, 2026-12-14).
+  // « Dupliquer », geste volontaire, garde tout.
+  if (numeroter && typeof gwChampReference === 'function') {
+    t.fields.forEach(function (f) {
+      if ((gwChampReference(f) || f.key === 'efficacite_constructeur') && data[f.key] !== undefined) delete data[f.key];
+    });
+  }
   if (typeof mlPourInstallationSuivante === 'function' && list[idx].data && list[idx].data._mesuresLibres) data._mesuresLibres = mlPourInstallationSuivante(list[idx].data, false); // mesures prévues, sans valeur (js/mesures-libres.js)
   // Champ qui nomme la ligne dans la vue d'ensemble (référence, repère…) : le « premier champ texte »
   // tombait sur l'activité d'un bras (« Laboratoire (copie) ») en gardant la même référence (2026-12-10).
