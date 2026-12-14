@@ -4,10 +4,16 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.71';
+var APP_VERSION = '2.72';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.72', date: '14/12/2026', items: [
+    'Fin de mission et Bilan signalent les types cochés au départ qui n’ont encore aucune installation (ex. « Sanitaires, Sorbonnes : cochés, aucune installation ») : un toucher pour créer la première, ou décocher le type s’il n’existe pas sur le site.',
+    'La fiche ne remonte plus sous le doigt : « Aujourd’hui » et le bâtiment proposé restent à leur place une fois touchés, et une case remplie garde sa hauteur.',
+    'Pavé de l’appli : la barre d’avis s’efface pendant la frappe, la case et le résultat calculé dessous restent visibles.',
+    '« Seulement ce qui manque » : l’avis de la CTA s’affiche avec son critère calculé.'
+  ] },
   { version: '2.71', date: '14/12/2026', items: [
     'Les sources de la FAQ, des cas tranchés de la fiche et d’« Où mesurer » ouvrent aussi le guide INRS (sur l’appareil à la page citée, sinon sur inrs.fr).',
     'Dans le guide ouvert, 🔍 cherche un mot (dépression, 0,4 m/s…) : « Suivant » passe à la page suivante qui le contient.',

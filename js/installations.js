@@ -127,7 +127,9 @@ function installationNomHtml(t, inst) {
   if (!inst) return '';
   var actions = (typeof parcoursBandeauHtml === 'function' ? parcoursBandeauHtml() : '') + // compléter à la suite (js/fiche-plus.js)
     (typeof gsLigneFicheHtml === 'function' ? gsLigneFicheHtml(t, inst) : ''); // js/grands-sites.js
-  if (!hasRealInstallationData(inst.data)) return actions;
+  // Fiche neuve : la ligne est déjà là (« Nouvelle fiche »), la saisie du 1er champ ne fait plus descendre
+  // la fiche sous le doigt (visite de démonstration du 2026-12-14)
+  if (!hasRealInstallationData(inst.data)) return '<div class="subtitle fiche-nom" style="margin:-4px 0 8px;font-weight:600;opacity:.6;">Nouvelle fiche</div>' + actions;
   var nom = overviewRowTitle({ type: t, inst: inst, idx: state.currentInstIndex });
   var bat = [inst.data.batiment, inst.data.niveau].filter(Boolean).join(' · ');
   return '<div class="subtitle fiche-nom" style="margin:-4px 0 8px;font-weight:600;">' + escapeHtml(nom) +
@@ -397,6 +399,8 @@ function computedLabelWithTag(label) {
 // (cf. fieldLabelWithTag) — un second signal "Renseigné" en toutes lettres en dessous était redondant.
 function fieldHint(state) {
   if (state === 'required-empty') return '<div class="field-hint field-hint-required">À saisir</div>';
+  // Même hauteur une fois rempli : la fiche ne remonte pas sous le doigt (visite du 2026-12-14)
+  if (state === 'required-filled') return '<div class="field-hint field-hint-place" aria-hidden="true">&nbsp;</div>';
   return '';
 }
 

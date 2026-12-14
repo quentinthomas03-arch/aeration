@@ -61,9 +61,17 @@ function gsBatimentsConnus(inst) {
 }
 
 function gsBatimentsSuggestionsHtml(inst, setter) {
-  var liste = gsBatimentsConnus(inst);
+  var liste = gsBatimentsConnus(inst), actuel = String((inst && inst.data.batiment) || '').trim();
+  // Le bâtiment choisi reste dans la rangée (marqué) : la rangée qui disparaissait faisait remonter la
+  // fiche sous le doigt (visite de démonstration du 2026-12-14)
+  var m = getCurrentMission(), ailleurs = false;
+  if (actuel && m) Object.keys(m.installations || {}).forEach(function (t) {
+    (m.installations[t] || []).forEach(function (x) { if (x !== inst && String((x.data && x.data.batiment) || '').trim() === actuel) ailleurs = true; });
+  });
+  if (ailleurs) liste = [actuel].concat(liste).slice(0, 8);
   if (!liste.length) return '';
   return '<div class="bat-suggestions">' + liste.map(function (b) {
+    if (b === actuel) return '<button type="button" class="gs-chip choisi" disabled>' + ICONS.check + ' ' + escapeHtml(b) + '</button>';
     return '<button type="button" class="gs-chip" onclick="' + escapeHtml(setter("'" + jsSafeStr(b) + "'")) + '">' + escapeHtml(b) + '</button>';
   }).join('') + '</div>';
 }

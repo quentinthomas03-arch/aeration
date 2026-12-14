@@ -128,7 +128,7 @@ var GUIDE_UTILISATION_ETAPES = [
     icon: 'building',
     moment: 'bureau',
     titre: 'Suivre l’avancement',
-    texte: 'La fiche mission liste les installations par bâtiment, par type ou sur le plan, avec leur statut. « Fin de mission » dit ce qui reste avant le rapport (fiches à compléter, observations à rédiger, points à revoir, doublons) ; chaque ligne mène où le régler, puis « Rapport PDF », « Envoyer » et le compte rendu signé. Sur PC, elle reste à droite de la liste ; sur tablette et téléphone, elle apparaît sous l’en-tête une fois toutes les installations commencées. Le « Bilan » résume les avis et, pour un usage interne, le temps passé sur les fiches par type (et celui de la visite précédente) pour chiffrer la prochaine visite.'
+    texte: 'La fiche mission liste les installations par bâtiment, par type ou sur le plan, avec leur statut. « Fin de mission » dit ce qui reste avant le rapport (fiches à compléter, types cochés sans aucune installation, observations à rédiger, points à revoir, doublons) ; chaque ligne mène où le régler, puis « Rapport PDF », « Envoyer » et le compte rendu signé. Sur PC, elle reste à droite de la liste ; sur tablette et téléphone, elle apparaît sous l’en-tête une fois toutes les installations commencées. Le « Bilan » résume les avis et, pour un usage interne, le temps passé sur les fiches par type (et celui de la visite précédente) pour chiffrer la prochaine visite.'
   },
   {
     icon: 'edit',

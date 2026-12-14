@@ -79,11 +79,11 @@ function paveOuvrir(el) {
   el._paveAvant = el.value; // valeur à l'arrivée : enregistrée en quittant la case si elle a changé
   paveCreer().classList.add('ouvert');
   document.body.classList.add('pave-ouvert');
-  // La case reste au-dessus du pavé
+  // La case et la ligne dessous (débit calculé, objectif) restent au-dessus du pavé
   setTimeout(function () {
     if (_paveCible !== el || !_paveEl) return;
     var r = el.getBoundingClientRect(), haut = _paveEl.getBoundingClientRect().top;
-    if (r.bottom > haut - 12) window.scrollBy(0, r.bottom - haut + 60);
+    if (r.bottom > haut - 110) window.scrollBy(0, r.bottom - haut + 130);
   }, 30);
 }
 

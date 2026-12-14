@@ -570,10 +570,16 @@ function renderAddInstallationPicker() {
     h += '<div class="nav-item" style="' + (disabled ? 'opacity:0.5;' : '') + '" onclick="' +
       (disabled ? 'alert(\'Ce type d\\\'installation sera bientôt disponible.\');' : 'addInstallation(\'' + t.id + '\');') + '">';
     h += '<div class="nav-icon">' + getIcon(t.icon) + '</div>';
-    h += '<div style="flex:1;"><div style="font-weight:600;">' + escapeHtml(t.label) + '</div></div>';
+    var vide = !((m.installations || {})[t.id] || []).length;
+    h += '<div style="flex:1;"><div style="font-weight:600;">' + escapeHtml(t.label) + '</div>' +
+      (vide ? '<div class="subtitle">Aucune installation pour l’instant</div>' : '') + '</div>';
     h += ICONS.chevronRight + '</div>';
   });
   h += '</div>';
+  // Type coché qui n'existe pas sur le site : on le décoche (visite de démonstration du 2026-12-14)
+  if (typeof vbTypesVides === 'function' && vbTypesVides(m).length) {
+    h += '<button type="button" class="fpg-lien" style="display:block;margin:10px auto 0;" onclick="state.view=\'select-installations\';render();">Un type n’existe pas sur ce site ? Changer les types contrôlés</button>';
+  }
   return h;
 }
 

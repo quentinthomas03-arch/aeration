@@ -59,8 +59,10 @@ function gwBigText(typeId, f, inst) {
     return '<div class="field-big">' + fieldLabelWithTag(f, st) + gsNiveauSelectHtml(f, inst, setter) + fieldHint(st) + '</div>';
   }
   var suggestions = f.key === 'batiment' && typeof gsBatimentsSuggestionsHtml === 'function' ? gsBatimentsSuggestionsHtml(inst, setter) : '';
-  var today = (isVisitDateField(f) && val !== todayFr())
-    ? todayButtonHtml('gwField(\'' + typeId + '\',\'' + f.key + '\',todayFr());') : '';
+  // Bouton gardé une fois utilisé (grisé) : en disparaissant il faisait remonter la fiche et le toucher
+  // suivant tombait à côté du champ visé (visite de démonstration du 2026-12-14)
+  var today = isVisitDateField(f)
+    ? todayButtonHtml('gwField(\'' + typeId + '\',\'' + f.key + '\',todayFr());', val === todayFr()) : '';
   return '<div class="field-big">' + fieldLabelWithTag(f, st) +
     '<input type="text" class="input-text-big state-' + st + '" value="' + escapeHtml(val) +
     '"' + (isVisitDateField(f) ? ' inputmode="numeric" placeholder="jj/mm/aaaa"' : '') +

@@ -347,6 +347,10 @@ function smBasculer(actif) {
   window.scrollTo(0, 0);
 }
 
+// Case calculée qui aide à remplir une case manquante : montrée avec elle (avis de la CTA choisi à la
+// main sans son critère calculé, visite de démonstration du 2026-12-14)
+var SM_AIDES = { avis: ['avis_critere'] };
+
 function smApresRendu() {
   var app = document.getElementById('app');
   if (!app) return;
@@ -355,7 +359,11 @@ function smApresRendu() {
   if (!actif) return;
   var inst = protInst(), manques = inst ? ficheManques(state.currentTypeId, inst) : [];
   var cles = {}, parties = {};
-  manques.forEach(function (f) { if (f.key) cles[f.key] = true; if (typeof f.stepIdx === 'number') parties[f.stepIdx] = true; });
+  manques.forEach(function (f) {
+    if (f.key) cles[f.key] = true;
+    (SM_AIDES[f.key] || []).forEach(function (k) { cles[k] = true; });
+    if (typeof f.stepIdx === 'number') parties[f.stepIdx] = true;
+  });
   app.querySelectorAll('.fpg-partie').forEach(function (p) {
     var i = +String(p.id).replace('fpg-partie-', '');
     p.classList.toggle('sm-cache', !parties[i]);

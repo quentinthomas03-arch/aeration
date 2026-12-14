@@ -50,7 +50,8 @@ function isVisitDateField(f) {
   return f.type === 'text' && /^date_(controle|mesure)$/.test(f.key);
 }
 
-function todayButtonHtml(onclickJs) {
+function todayButtonHtml(onclickJs, fait) {
+  if (fait) return '<button type="button" class="today-btn today-fait" disabled>' + ICONS.clock + ' Aujourd’hui</button>';
   return '<button type="button" class="today-btn" onclick="' + onclickJs + '">' + ICONS.clock + ' Aujourd’hui</button>';
 }
 
@@ -329,6 +330,9 @@ function renderBilan() {
   h += '</div></div>';
 
   if (typeof gsResteParBatimentHtml === 'function') h += gsResteParBatimentHtml(items); // reste à faire par bâtiment (js/grands-sites.js)
+  // Types cochés sans aucune installation (js/vue-bureau.js)
+  var vides = typeof vbTypesVides === 'function' ? vbTypesVides(m) : [];
+  if (vides.length) h += '<div class="card"><div class="vb-lignes">' + vbTypesVidesLigne(vides) + '</div></div>';
 
   // Par type : barre empilée
   var byType = {};

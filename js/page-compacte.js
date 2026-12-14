@@ -46,8 +46,11 @@ function compactTelephone() {
     return h.replace(/<div class="vb-lignes">([\s\S]*?)<\/div>/, function (tout, lignes) {
       var boutons = lignes.match(/<button[\s\S]*?<\/button>/g) || [];
       if (boutons.length < 3) return tout; // deux points : les replier ne ferait rien gagner
-      var autres = boutons.length - 1;
-      return '<div class="vb-lignes">' + boutons[0] +
+      // Types cochés sans aucune installation : toujours à l'écran, un local entier oublié (v2.72)
+      var gardes = boutons.filter(function (b, i) { return i === 0 || /aucune installation/.test(b); });
+      var autres = boutons.length - gardes.length;
+      if (!autres) return tout;
+      return '<div class="vb-lignes">' + gardes.join('') +
         '<button type="button" class="vb-ligne vb-autres" onclick="state.vbLignesOuvertes=\'' + escapeHtml(String(m.id)) + '\';render();">' +
         '<span class="vb-texte">+ ' + autres + ' autre' + (autres > 1 ? 's points' : ' point') + ' avant le rapport</span><span class="vb-fleche">▾</span></button></div>';
     });

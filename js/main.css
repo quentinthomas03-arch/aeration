@@ -441,6 +441,9 @@
   background: var(--primary-pale); color: var(--primary-dark); border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
 .field-big > .today-btn { display: flex; }
 .today-btn svg { width: 13px; height: 13px; }
+.today-btn.today-fait, .gs-chip.choisi { opacity: .55; cursor: default; }
+.gs-chip.choisi { border-color: var(--primary); color: var(--primary-dark); }
+.field-hint-place { visibility: hidden; }
 
 /* Avis en direct, collé en bas de l'écran pendant la saisie */
 .live-verdict { position: sticky; bottom: 10px; z-index: 50; display: flex; align-items: flex-start; gap: 10px; margin-top: 14px;
@@ -1462,7 +1465,8 @@ h1, h2 { font-weight: 700; letter-spacing: 0; }
 .pave-ok { font-size: 16px; }
 .pave-suivant { background: var(--primary, #0082de); border-color: var(--primary, #0082de); color: #fff; font-size: 16px; }
 body.pave-ouvert { padding-bottom: 280px; }
-body.pave-ouvert .fpg-barre { bottom: 260px; }
+/* Pendant la frappe au pavé, la barre d'avis passait sur la case et sur le résultat calculé dessous (visite du 2026-12-14) */
+body.pave-ouvert .fpg-barre { display: none; }
 /* v2.56 : surface mesurée sur le plan */
 .pm-btn { margin-top: 6px; }
 .pm-btn svg { width: 16px; height: 16px; vertical-align: -3px; }

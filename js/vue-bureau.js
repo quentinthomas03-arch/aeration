@@ -37,8 +37,25 @@ function vbEtatCalcul(m) {
   if (typeof observationsARediger === 'function') e.observations = observationsARediger(m).length;
   if (typeof doublonsPossibles === 'function') e.doublons = doublonsPossibles(m).length;
   if (typeof batimentsSimilaires === 'function') e.batiments = batimentsSimilaires(m).length;
-  e.reste = e.aCompleter + e.observations + e.aRevoir + e.doublons + e.batiments + e.mission;
+  e.typesVides = vbTypesVides(m);
+  e.reste = e.aCompleter + e.observations + e.aRevoir + e.doublons + e.batiments + e.mission + e.typesVides.length;
   return e;
+}
+
+// Types cochés à la création de la mission sans aucune installation : un local entier oublié passait
+// inaperçu (« 1 / 2 terminée », rapport sans alerte ; visite de démonstration du 2026-12-14). Le
+// technicien crée la première installation ou décoche le type s'il n'existe pas sur le site.
+function vbTypesVides(m) {
+  var sel = (m && m.typesSelectionnes) || [];
+  return INSTALLATION_TYPES.filter(function (t) {
+    return sel.indexOf(t.id) !== -1 && !(((m.installations || {})[t.id]) || []).length;
+  });
+}
+function vbTypeCourt(t) { return String(t.label).replace(/\s*\(.*\)\s*$/, ''); }
+function vbTypesVidesLigne(vides) {
+  var n = vides.length;
+  return vbLigne("state.view='add-installation-picker';render();", n,
+    vides.map(vbTypeCourt).join(', ') + (n > 1 ? ' : cochés, aucune installation' : ' : coché, aucune installation'), true);
 }
 
 function vbLigne(onclick, n, texte, grave) {
@@ -52,12 +69,14 @@ function finMissionHtml(m, e) {
   e = e || vbEtat(m);
   var pluriel = function (n, s, p) { return n > 1 ? p : s; };
   var h = '<div class="card vb-fin">';
-  h += '<div class="vb-titre">' + (e.aCompleter ? 'Fin de mission' : ICONS.check + ' Terrain terminé') + '</div>';
+  var vides = e.typesVides || [];
+  h += '<div class="vb-titre">' + (e.aCompleter || vides.length ? 'Fin de mission' : ICONS.check + ' Terrain terminé') + '</div>';
   h += '<div class="vb-avance"><div class="vb-jauge"><span style="width:' + (e.total ? Math.round(100 * e.faites / e.total) : 0) + '%"></span></div>' +
     '<span>' + e.faites + ' / ' + e.total + ' ' + pluriel(e.faites, 'terminée', 'terminées') + '</span></div>';
   var l = '';
   if (e.aCompleter) l += vbLigne('parcoursDemarrer();', e.aCompleter, pluriel(e.aCompleter, 'fiche à compléter', 'fiches à compléter') +
     (e.nonCommencees ? ' (dont ' + e.nonCommencees + ' non ' + pluriel(e.nonCommencees, 'commencée', 'commencées') + ')' : '') + ' — à la suite', true);
+  if (vides.length) l += vbTypesVidesLigne(vides);
   if (e.observations) l += vbLigne(VB_VERIF, e.observations, pluriel(e.observations, 'non satisfaisante sans observation', 'non satisfaisantes sans observation'), true);
   if (e.aRevoir) l += vbLigne(VB_VERIF, e.aRevoir, pluriel(e.aRevoir, 'installation à revoir (écart, anomalie, marque)', 'installations à revoir (écarts, anomalies, marques)'));
   if (e.doublons) l += vbLigne(VB_VERIF, e.doublons, pluriel(e.doublons, 'doublon possible', 'doublons possibles'));
