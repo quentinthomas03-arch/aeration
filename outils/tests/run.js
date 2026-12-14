@@ -3231,6 +3231,38 @@ test('v2.69 : recherche commune, éditions des guides, guides sur l’appareil o
   assert(!tts2.includes("gilLien(event,'651'") && !tts2.includes('refINRS=ED%20651') && tts2.includes("gilLien(event,'6008'") === tts2.includes('ED 6008 ↗'), 'ED 651 sans lien en ligne');
 });
 
+test('v2.71 : sources liées partout, recherche dans le guide, dossier entier avec l’édition la plus récente', ctx => {
+  // Sources de la FAQ, des cas tranchés de la fiche et d’« Où mesurer » : même lien que la Base aération
+  ctx.state.faqRecherche = 'sorbonne'; ctx.state.faqTheme = ''; ctx.state.rechDepuis = false;
+  const faq = ctx.renderFaq();
+  assert(faq.includes("glLien(event,'795'") || faq.includes("gilLien(event,'795'"), 'FAQ : lien ED 795');
+  ctx.state.faqRecherche = '';
+  ['js/ou-mesurer.js', 'js/subjectivite.js', 'js/faq.js'].forEach(f => assert(/baSourceHtml\((fiche\.source|c\.source)/.test(fs.readFileSync(path.join(APP, f), 'utf8')), f + ' : source liée'));
+  // Recherche d’un mot : accents, majuscules et coupures de ligne ignorés
+  const textes = ['Sommaire', 'La dépres-\nsion du LOCAL', 'vitesse de 0,4  m/s en tout point', 'Dépression'];
+  eq(ctx.gilPagesAvec(textes, 'depression').join(','), '2,4', 'mot coupé en fin de ligne');
+  eq(ctx.gilPagesAvec(textes, '0,4 m/s').join(','), '3', 'valeur');
+  eq(ctx.gilPagesAvec(textes, 'x').length, 0, 'une lettre : rien');
+  // Dossier entier : un PDF par guide, l’édition la plus récente, « Ancienne édition » toujours après
+  const f = (name, dossier) => ({ name, webkitRelativePath: 'GUIDES PAR INSTALLATIONS/' + dossier + '/' + name, size: 1 });
+  const dossier = [
+    f('ED 6049 (2009) Poste.pdf', 'POSTE MANUEL SOLVANT/Ancienne édition'),
+    f('ED 6049 (2025) Postes.pdf', 'POSTE MANUEL SOLVANT'),
+    f('ED 795 Sorbonnes.pdf', 'SORBONNE'), f('Formation aération.pdf', 'DIVERS'), f('notes.docx', 'DIVERS'),
+    f('ED 928 Cabines poudre.pdf', 'CABINE DE PEINTURE/Ancienne édition'), f('ED 928 (2019) Cabines.pdf', 'CABINE DE PEINTURE')
+  ];
+  [dossier, dossier.slice().reverse()].forEach((l, k) => {
+    const t = ctx.gilChoisir(l, []);
+    eq(Object.keys(t.choisis).sort().join(','), '6049,795,928', 'un par guide ' + k);
+    eq(t.choisis['6049'].name + ' | ' + t.choisis['928'].name, 'ED 6049 (2025) Postes.pdf | ED 928 (2019) Cabines.pdf', 'édition récente ' + k);
+    eq(t.ignores.join(','), 'Formation aération.pdf', 'PDF sans numéro signalé, autres fichiers ignorés ' + k);
+  });
+  const deja = [{ num: '6049', nom: 'ED 6049 (2025) Postes.pdf', chemin: 'GUIDES PAR INSTALLATIONS/POSTE MANUEL SOLVANT/ED 6049 (2025) Postes.pdf' }];
+  const t2 = ctx.gilChoisir([{ name: 'ED 6049 (2009) Poste.pdf', size: 1 }], deja);
+  assert(!t2.choisis['6049'] && t2.ecartes.length === 1, 'jamais une édition plus ancienne que celle de l’appareil');
+  assert(ctx.gilChoisir([{ name: 'ED 795 nouveau.pdf', size: 1 }], [{ num: '795', nom: 'ED 795.pdf' }]).choisis['795'], 'même édition : le nouveau fichier remplace');
+});
+
 test('documents du site v2.63 : jamais dans le rapport, suivent la mission', ctx => {
   const m = loadDemo(ctx);
   ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
