@@ -589,14 +589,6 @@ function schemaValiderTypes(toutes) {
   render();
 }
 
-function schemaModifierTypes() {
-  var s = schemaCourant(getCurrentMission());
-  if (!s) return;
-  state.schemaTypesChoix = Array.isArray(s.types) ? s.types.slice() : [];
-  state.schemaChoixTypes = true;
-  render();
-}
-
 // ————————————————————————————————————————————
 // Placement des installations
 // ————————————————————————————————————————————

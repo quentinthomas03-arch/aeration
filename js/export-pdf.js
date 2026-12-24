@@ -348,7 +348,7 @@ function pdfTight(t) {
 function pdfHottePlanSvg(d) {
   var nbH = Math.min(parseInt(d.vpe_nb_points_hauteur, 10) || 0, 5), nbL = Math.min(parseInt(d.vpe_nb_points_largeur, 10) || 0, 5);
   if (!nbH || !nbL) return null;
-  var H = parseFloat(String(d.vpe_hauteur_cm || '').replace(',', '.')), Lg = parseFloat(String(d.vpe_largeur_cm || '').replace(',', '.'));
+  var H = num(d.vpe_hauteur_cm), Lg = num(d.vpe_largeur_cm);
   var esc = function (x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
   var fmt = function (x) { return (Math.round(x * 10) / 10).toFixed(1); };
   var W = 540, X0 = 154, ROW = 39, TOP = 14, BOX_W = 51, BOX_H = 26, COL = 77, BX0 = 180;
@@ -425,7 +425,7 @@ function pdfConduitBlock(o) {
     if (hasGrid) { var g = o.grid[r] && o.grid[r][c]; return (g === undefined || g === '') ? '/' : String(g); }
     return (r === 0 && c === Math.floor(cols / 2)) ? v(o.vitesse) : '/';
   };
-  var d1 = parseFloat(String(o.d1 || '').replace(',', '.')), d2 = parseFloat(String(o.d2 || '').replace(',', '.'));
+  var d1 = num(o.d1), d2 = num(o.d2);
   // Box de peinture : le Rapso appelle « Largeur » le côté 1 et répartit les colonnes sur le côté 2.
   if (o.largeurD1) { var tmp = d1; d1 = d2; d2 = tmp; var t2 = o.d1; o = Object.assign({}, o, { d1: o.d2, d2: t2 }); }
   var colPos = function (c) {
@@ -589,27 +589,6 @@ function pdfFicheVtTable(d) {
   return { stack: out };
 }
 
-var PDF_AVIS_WORDS = ['Non Satisfaisant', 'Satisfaisant', 'Impossible de se prononcer', 'Non Conforme', 'Conforme', 'Sans Objet', 'Sans objet'];
-function pdfFicheConclusionPhrase(text) {
-  text = text || '-';
-  var idx = -1, word = '';
-  for (var i = 0; i < PDF_AVIS_WORDS.length; i++) {
-    var p = text.indexOf(PDF_AVIS_WORDS[i]);
-    if (p !== -1 && (idx === -1 || p < idx)) { idx = p; word = PDF_AVIS_WORDS[i]; }
-  }
-  var runs;
-  if (idx === -1) {
-    runs = [{ text: text, fontSize: FS(18) }];
-  } else {
-    runs = [
-      { text: text.slice(0, idx), fontSize: FS(18) },
-      { text: word, bold: true, fontSize: FS(18) },
-      { text: text.slice(idx + word.length), fontSize: FS(18) }
-    ];
-  }
-  return { text: runs, margin: [0, 0, 0, PT(60)] };
-}
-
 function pdfFicheTitreSouligne(text) {
   return { text: text, bold: true, decoration: 'underline', fontSize: FS(20), margin: [0, PT(60), 0, PT(60)] };
 }
@@ -673,23 +652,6 @@ function pdfBuildAnnexeFicheGenerique(typeId, titre, sousTitre, legal, list, log
     if (rows.length) content.push(pdfTable([W_LABEL, PDF_ANNEXE_CONTENT_WIDTH - W_LABEL], rows));
   });
 
-  return content;
-}
-
-function pdfBuildAnnexeProvisoire(t, list) {
-  var content = [{ text: t.label + ' (' + list.length + ') — version provisoire', bold: true, color: PDF_BLUE, fontSize: FS(24), margin: [0, PT(120), 0, PT(120)] }];
-  list.forEach(function (inst) {
-    var rows = [];
-    t.fields.forEach(function (f) {
-      if (f.type === 'photo') return;
-      if (f.type === 'section') { rows.push([pdfTitleBarCell(f.label, { colSpan: 2 }), {}]); return; }
-      var val = inst.data[f.key];
-      if (val === undefined || val === null || val === '' || (Array.isArray(val) && val.length === 0)) return;
-      if (Array.isArray(val)) val = val.join(', ');
-      rows.push([pdfHeaderCell(f.label), pdfBodyCell(String(val))]);
-    });
-    if (rows.length) content.push(pdfTable([PT(4800), PT(9800)], rows, { margin: [0, 0, 0, PT(200)] }));
-  });
   return content;
 }
 
@@ -1625,13 +1587,6 @@ function buildRapportPdfLoaded(m) {
 // ————————————————————————————————————————————
 // 5.3 — Centrales de traitement de l'air
 // ————————————————————————————————————————————
-function pdfFicheCtaReseauRow(label, d, prefix) {
-  var vals = [label, formatCrosstabValue(d[prefix + '_forme']), formatCrosstabValue(d[prefix + '_diametre_cote1']),
-    formatCrosstabValue(d[prefix + '_cote2']), formatCrosstabValue(d[prefix + '_surface']), formatCrosstabValue(d[prefix + '_vitesse']),
-    formatCrosstabValue(d[prefix + '_reference']), formatCrosstabDebit(d[prefix + '_debit_n1']), formatCrosstabDebit(d[prefix + '_debit'])];
-  return vals.map(function (v) { return pdfBodyCell(v, { center: true }); });
-}
-
 function pdfBuildAnnexeCTA(list, logoDataUrl, ctaSchemaDataUrl) {
   var titre = 'CTA', sousTitre = 'CENTRALE DE TRAITEMENT D\'AIR';
   // Rapso V31 : plus de page de méthodologie en tête de l'annexe CTA (la fiche suit directement l'intercalaire).
@@ -2070,7 +2025,7 @@ function pdfBuildAnnexeCabinesPeinture(list, logoDataUrl) {
       content.push(gap(36));
       // Grille : positions en longueur (colonnes) et en hauteur (lignes, du haut vers le bas), comme le Rapso
       var nbA = parseInt(d.vitesse_nb_axes, 10) || 0, nbP = parseInt(d.vitesse_nb_points, 10) || 0;
-      var H = parseFloat(String(d.largeur_cabine || '').replace(',', '.')), Lg = parseFloat(String(d.longueur_cabine || '').replace(',', '.'));
+      var H = num(d.largeur_cabine), Lg = num(d.longueur_cabine);
       if (Array.isArray(d.vitesse_grid) && nbA && nbP) {
         var pos = function (x) { return pdfFrNumber(String(Math.round(x * 100) / 100)); };
         var body = [[L('L/l')].concat(Array.apply(null, Array(nbP)).map(function (_, c) { return L(isNaN(Lg) ? '' : pos((c + 0.5) * Lg / nbP)); }))];
@@ -2485,7 +2440,7 @@ function pdfMabMarge(texte) {
 
 // Masse volumique à 2 décimales, comme la fiche machine à bois du Rapso (1,21 kg/m3)
 function pdfMabMasse(x) {
-  var n = parseFloat(String(x === undefined || x === null ? '' : x).replace(',', '.'));
+  var n = num(x);
   return isNaN(n) ? x : String(Math.round(n * 100) / 100).replace('.', ',');
 }
 

@@ -1,13 +1,22 @@
 // calculations.js - Calculs automatiques
 // Formules extraites du code VBA d'origine (Rapso Aération V29)
 
-function num(v) {
-  if (v === undefined || v === null || v === '') return NaN;
-  var n = parseFloat(String(v).replace(',', '.'));
-  return isNaN(n) ? NaN : n;
+// Nombre tapé à la française, prêt pour parseFloat (audit du 2026-12-24) : « 1 200 » était lu 1, et une
+// référence de 1 200 m³/h donnait « Satisfaisant » à 254 m³/h. Espaces de milliers (simples ou insécables)
+// retirés, « 1.200,5 » lu 1200,5 ; « 12 34 », qui ne veut rien dire, n'est plus lu 12.
+function nombreTexte(v) {
+  if (v === undefined || v === null) return '';
+  var s = String(v).trim().replace(/[\u00a0\u202f\u2009]/g, ' ');
+  s = s.replace(/^[+-]?\d{1,3}(?: \d{3})+(?!\d)/, function (x) { return x.replace(/ /g, ''); });
+  s = s.replace(/^[+-]?\d{1,3}(?:\.\d{3})+(?=,\d)/, function (x) { return x.replace(/\./g, ''); });
+  if (/^[+-]?\d+(?:[.,]\d+)? +\d/.test(s)) return '';
+  return s.replace(',', '.');
 }
 
-function round2(v) { return Math.round(v * 100) / 100; }
+function num(v) {
+  if (v === undefined || v === null || v === '') return NaN;
+  return parseFloat(nombreTexte(v));
+}
 
 // Surface d'une section : circulaire = π×(D/100)²/4 ; rectangulaire = (c1/100)×(c2/100)
 function surfaceSection(forme, d1cm, d2cm) {
@@ -387,6 +396,8 @@ function avisTransport(mesuree, reference, inrsStr) {
   if (inrs === '' || isNaN(mes)) return 'Impossible de se prononcer';
   if (inrs.indexOf('pas de vitesse de transport minimum nécessaire') !== -1) return '/';
   if (ref !== '/') {
+    // Référence non chiffrée (« - », « NC », « aucune ») : comme les autres avis, pas de verdict
+    if (isNaN(num(ref))) return 'Impossible de se prononcer';
     return mes >= num(ref) * POURCENTAGE_REF ? 'Satisfaisant' : 'Non Satisfaisant';
   }
   if (inrs.indexOf('>') !== -1) {
@@ -421,7 +432,8 @@ function conclusionHotte(d) {
 }
 
 // Règles de calcul par type : { target, fn(data) }
-// fn retourne NaN si les entrées sont incomplètes -> le champ cible n'est pas modifié
+// fn retourne NaN si les entrées sont incomplètes -> l'ancien résultat est effacé (voir applyCalculations) ;
+// sur un champ que le technicien peut aussi remplir à la main, sa saisie est gardée
 // Génère les règles de calcul répétées pour un captage du Box préparation peinture
 function buildBoxCaptageCalcRules(n) {
   var p = 'captage' + n;
@@ -1598,6 +1610,32 @@ function exactOr(x, d, key) {
   return (x && typeof x[key] === 'number') ? x[key] : num(d[key]);
 }
 
+// Champs du type que seule l'appli remplit (type « computed »)
+var _champsSeulsCalcules = {};
+function champSeulCalcule(typeId, key) {
+  if (!_champsSeulsCalcules[typeId]) {
+    var t = (typeof getInstallationType === 'function') ? getInstallationType(typeId) : null, c = {};
+    if (!t) return false;
+    t.fields.forEach(function (f) { if (f.type === 'computed') c[f.key] = true; });
+    _champsSeulsCalcules[typeId] = c;
+  }
+  return !!_champsSeulsCalcules[typeId][key];
+}
+
+// Rien à calculer (mesure effacée ou « / ») : l'ancien résultat ne doit pas rester (audit du 2026-12-24 :
+// vitesse mise à « / », le débit et « Satisfaisant » restaient affichés et partaient au rapport).
+// Champ que le technicien peut aussi remplir (cabines, bras) : effacé seulement si sa valeur venait du
+// calcul (inst.data._auto) ; une valeur tapée à la main est gardée.
+function calculEffacer(typeId, data, key) {
+  if (champSeulCalcule(typeId, key)) {
+    if (data[key] !== undefined && data[key] !== '') data[key] = '';
+  } else if (data._auto && data._auto[key] !== undefined) {
+    if (data[key] === data._auto[key]) data[key] = '';
+    delete data._auto[key];
+    if (!Object.keys(data._auto).length) delete data._auto;
+  }
+}
+
 function applyCalculations(typeId, inst) {
   var rules = CALC_RULES[typeId];
   if (!rules) return;
@@ -1613,6 +1651,13 @@ function applyCalculations(typeId, inst) {
         var dec = (r.decimals !== undefined) ? r.decimals : 2;
         var f = Math.pow(10, dec);
         inst.data[r.target] = String(Math.round(v * f) / f);
+        if (!champSeulCalcule(typeId, r.target)) {
+          if (!inst.data._auto) inst.data._auto = {};
+          inst.data._auto[r.target] = inst.data[r.target];
+        }
+      } else {
+        calculEffacer(typeId, inst.data, r.target);
+        delete exact[r.target];
       }
     });
   }

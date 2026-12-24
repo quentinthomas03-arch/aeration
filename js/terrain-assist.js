@@ -138,8 +138,7 @@ function deletePhrasePerso(typeId, idx) {
 var N1_ECART_SEUIL = 0.30;
 
 function parseMesure(v) {
-  if (v === undefined || v === null || v === '') return NaN;
-  return parseFloat(String(v).replace(',', '.'));
+  return num(v);
 }
 
 // Renvoie null si la comparaison n'a pas de sens : une des deux valeurs absente ou nulle — un débit

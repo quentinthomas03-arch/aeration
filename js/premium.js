@@ -155,12 +155,12 @@ function camPrendre() {
   c.getContext('2d').drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, c.width, c.height);
   var eclair = _cam.el.querySelector('.cam-eclair');
   eclair.classList.remove('flash'); void eclair.offsetWidth; eclair.classList.add('flash');
-  var cible = { typeId: _cam.typeId, idx: _cam.idx, key: _cam.key };
+  var cible = { typeId: _cam.typeId, idx: _cam.idx, key: _cam.key }, m = getCurrentMission();
   c.toBlob(function (blob) {
-    if (!blob) return;
+    if (!blob) { alert(photoErreurTexte()); return; }
     var id = generatePhotoId();
     savePhotoBlob(id, blob).then(function () {
-      var m = getCurrentMission(), it = m && m.installations[cible.typeId] && m.installations[cible.typeId][cible.idx];
+      var it = (m.installations[cible.typeId] || []).indexOf(inst) !== -1 ? inst : null; // fiche supprimée entre-temps
       if (!it) { deletePhotoBlob(id); return; }
       var ph = Array.isArray(it.data[cible.key]) ? it.data[cible.key] : [];
       if (ph.length >= PHOTO_MAX_PER_INSTALLATION) { deletePhotoBlob(id); return; }
@@ -170,7 +170,7 @@ function camPrendre() {
       render();
       camMaj();
       if (typeof photoQualiteVerifier === 'function' && state.currentTypeId === cible.typeId && state.currentInstIndex === cible.idx) photoQualiteVerifier(cible.typeId, cible.key, [id]);
-    });
+    }).catch(function (err) { alert(photoErreurTexte(err)); }); // mémoire pleine : dit tout de suite (audit du 2026-12-24)
   }, 'image/jpeg', PHOTO_JPEG_QUALITY);
 }
 

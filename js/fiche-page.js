@@ -125,7 +125,7 @@ function fpgMontrerSuivante(key) {
 // Valeur courte d'un champ pour le résumé d'une partie repliée
 function fpgValeurCourte(f, v) {
   if (Array.isArray(v)) return v.join(', ');
-  var s = String(frDisplay(v));
+  var s = String(milliersEcran(frDisplay(v)));
   var u = /\(([^()]{1,8})\)\s*$/.exec(f.label);
   if (u && /^-?[\d\s]+(,\d+)?$/.test(s) && /[a-zA-Z°%³²]/.test(u[1])) s += ' ' + u[1];
   if (/^(Oui|Non|Sans objet|Absence|Présence)$/i.test(s)) s = f.label.replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*\?$/, '') + ' : ' + s.toLowerCase();
@@ -318,7 +318,7 @@ function renderFichePage(m, t, inst) {
     h += '</section>';
   });
 
-  h += '<div class="fpg-fin">' + finishButtonHtml(t.id) + nextInstallationButtonHtml(t.id) + '</div>';
+  h += '<div class="fpg-fin">' + finFicheHtml(t.id) + '</div>';
   h += fpgAvisHtml(t, inst);
   h += outilsFicheHtml(t.id, inst);
   h += '<div class="fpg-essai"><button type="button" class="fpg-lien" onclick="fpgBasculer(false);">Revenir à la saisie écran par écran</button></div>';
@@ -340,7 +340,7 @@ function renderSanitairesPage(m, t, inst) {
     h += '<section class="card fpg-partie ouverte san-partie" id="fpg-partie-' + i + '"><div class="fpg-tete fpg-tete-fixe"><span class="fpg-tete-texte"><span class="fpg-titre">' +
       escapeHtml(titre) + '</span></span></div><div class="fpg-corps">' + corps[i] + '</div></section>';
   });
-  h += '<div class="fpg-fin">' + finishButtonHtml('sanitaires') + nextInstallationButtonHtml('sanitaires') + '</div>';
+  h += '<div class="fpg-fin">' + finFicheHtml('sanitaires') + '</div>';
   h += fpgBarreHtml('sanitaires', liveVerdictBarHtml('sanitaires', inst).replace('<div class="live-verdict ', '<div role="button" tabindex="0" title="Aller au constat" ' +
     'onclick="var c=document.getElementById(\'fpg-partie-3\');if(c)c.scrollIntoView({block:\'start\',behavior:\'smooth\'});" class="fpg-avis live-verdict '));
   if (typeof outilsFicheHtml === 'function') h += outilsFicheHtml('sanitaires', inst);

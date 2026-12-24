@@ -332,17 +332,6 @@ function omLibelle(o) {
   return nom.charAt(0).toUpperCase() + nom.slice(1) + (p && p !== nom ? ' — ' + p : '');
 }
 
-// Menu ⋯ de la fiche : un seul schéma → il s'ouvre ; plusieurs → on choisit
-function omOuvrirInstallation(typeId) {
-  var inst = getCurrentInstallation(typeId);
-  var fiches = inst ? omFichesInstallation(typeId, inst) : [];
-  if (fiches.length === 1) return omOuvrir(typeId, fiches[0].k, fiches[0].pre);
-  if (!fiches.length) return;
-  omChoix('Où et comment mesurer ?', fiches.map(function (o) {
-    return '<button type="button" class="om-choix" onclick="omOuvrir(\'' + typeId + '\',\'' + o.k + '\',\'' + o.pre + '\');">' + OM_ICONE + ' ' + escapeHtml(omLibelle(o)) + '</button>';
-  }).join(''));
-}
-
 function omChoix(titre, corps) {
   var root = document.getElementById('om-root');
   if (!root) { root = document.createElement('div'); root.id = 'om-root'; document.body.appendChild(root); }
@@ -366,14 +355,6 @@ function omRecueilHtml() {
 }
 
 function omOuvrirRecueil(typeId, k, pre) { omAfficher(typeId, k, pre, {}); }
-
-function omBoutonsHtml(typeId, fiches) {
-  if (!fiches.length) return '';
-  return '<div class="om-btns">' + fiches.map(function (o) {
-    return '<button type="button" class="om-btn" onclick="omOuvrir(\'' + typeId + '\',\'' + o.k + '\',\'' + escapeHtml(o.pre || '') + '\');">' + OM_ICONE +
-      ' Où et comment mesurer ?' + (fiches.length > 1 ? ' (' + OM_COURT[o.k] + ')' : '') + '</button>';
-  }).join('') + '</div>';
-}
 
 // Plus de bouton dans les parties de la fiche (2026-12-10, demande de Quentin : les schémas passent au menu ⋯
 // et au guide) ; reste le bouton qui règle la grille de la cabine sur le protocole, qui fait gagner du temps.

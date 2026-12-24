@@ -8,11 +8,19 @@
 // dans un CLONE juste pour ce fichier exporté, sans jamais toucher à la mission réelle en mémoire/
 // localStorage, qui garde toujours la forme légère. D'où le passage en asynchrone.
 function buildMissionExportBlob(m) {
-  return resolveMissionPhotosForExport(m).then(function (missionWithPhotos) {
+  var echecs = { n: 0 };
+  return resolveMissionPhotosForExport(m, echecs).then(function (missionWithPhotos) {
+    // Dit une seule fois par mission et par nombre (la sauvegarde automatique passe aussi par ici)
+    var cle = m.id + '|' + echecs.n;
+    if (echecs.n && state._photosManquantes !== cle) {
+      state._photosManquantes = cle;
+      photosManquantesBandeau(echecs.n, 'introuvable(s) sur cet appareil : le fichier est créé sans.');
+    }
     var exportData = {
       _format: 'AERATION_Mission_JSON',
       _version: '1.0',
       _exportDate: new Date().toISOString(),
+      _appareil: (typeof appareilId === 'function') ? appareilId() : null, // à la fusion : ce fichier est-il parti d'ici ? (js/fusion.js)
       mission: missionWithPhotos
     };
     var safeName = (m.clientSite || 'mission').replace(/[^a-zA-Z0-9à-ÿ _-]/g, '').replace(/\s+/g, '_').substring(0, 40);
@@ -113,9 +121,34 @@ function handleImportMission(event) {
 // aussi bien par le transfert de mission (reprise à l'identique) que par le chargement d'un site
 // précédent pour préremplissage N-1 (reprise de structure seulement, cf. importPreviousSiteFromText).
 function extractMissionFromImportData(data) {
-  if (data._format === 'AERATION_Mission_JSON' && data.mission) return data.mission;
-  if (data.id && data.installations) return data;
+  if (!data || typeof data !== 'object') return null;
+  if (data._format === 'AERATION_Mission_JSON' && data.mission) return importAssainir(data.mission);
+  if (data.id && data.installations) return importAssainir(data);
   return null;
+}
+
+// Fichier reçu d'ailleurs : ses identifiants sont écrits dans les boutons de l'appli. Un fichier piégé pouvait
+// y glisser du code (audit du 2026-12-24). Identifiant de mission : un nombre ; les autres : lettres,
+// chiffres, tiret, point ; image embarquée : une image, jamais une adresse à aller chercher.
+var IMPORT_CLE_ID = /^(id|orig|_plaque|_photoN1|_acces)$|Id$/;
+function importAssainir(mission) {
+  if (!mission || typeof mission !== 'object' || Array.isArray(mission)) return null;
+  var id = Number(mission.id);
+  mission.id = mission.id !== null && mission.id !== '' && isFinite(id) && id > 0 ? id : generateId();
+  var voir = function (o, prof) {
+    if (!o || typeof o !== 'object' || prof > 12) return;
+    Object.keys(o).forEach(function (k) {
+      var v = o[k];
+      if (typeof v === 'string') {
+        if (IMPORT_CLE_ID.test(k)) o[k] = v.replace(/[^\w.:-]/g, '');
+        else if (k === 'dataUrl' && v.indexOf('data:image/') !== 0) delete o[k];
+      } else if (v && typeof v === 'object') {
+        if (IMPORT_CLE_ID.test(k)) delete o[k]; else voir(v, prof + 1);
+      }
+    });
+  };
+  voir(mission, 0);
+  return mission;
 }
 
 function importMissionFromText(text) {
@@ -129,6 +162,7 @@ function importMissionFromText(text) {
       if (!mission.installations[t.id]) mission.installations[t.id] = [];
     });
     normalizeMission(mission);
+    var recu = importOrigine(data);
 
     // Chantier "photos par installation" : les photos voyagent en base64 À CÔTÉ de la référence
     // dans le JSON exporté (resolveMissionPhotosForExport, js/photos.js) — on les réécrit vers
@@ -139,12 +173,12 @@ function importMissionFromText(text) {
       if (existing) {
         // Conflit d'id : jamais de fusion silencieuse — l'utilisateur choisit explicitement
         // (écraser / garder les deux / annuler) sur un écran dédié, cf. renderImportConflict.
-        state.pendingImport = { incoming: mission, existing: existing };
+        state.pendingImport = { incoming: mission, existing: existing, recu: recu };
         state.view = 'import-conflict';
         render();
         return;
       }
-      finishImportMission(mission);
+      finishImportMission(mission, recu);
     }).catch(function (err) {
       alert('Erreur lors de l’import (photos) :\n\n' + err.message);
     });
@@ -153,7 +187,14 @@ function importMissionFromText(text) {
   }
 }
 
-function finishImportMission(mission) {
+// Appareil d'où vient le fichier, date d'envoi (son horloge) et de réception (la nôtre)
+function importOrigine(data) {
+  var t = Date.parse(data && data._exportDate);
+  return data && data._appareil && !isNaN(t) ? { de: String(data._appareil).slice(0, 40), t: t, ici: Date.now() } : null;
+}
+
+function finishImportMission(mission, recu) {
+  if (recu) mission._recu = recu; else delete mission._recu;
   state.missions.push(mission);
   persistMissions();
   render();
@@ -184,7 +225,7 @@ function resolveImportConflict(action) {
     // Retirée de state.missions d'abord : deleteMissionPhotoBlobs épargne tout id encore référencé.
     state.missions = state.missions.filter(function (m) { return m.id !== pending.existing.id; });
     if (typeof deleteMissionPhotoBlobs === 'function') deleteMissionPhotoBlobs(pending.existing, [pending.incoming]);
-    finishImportMission(pending.incoming);
+    finishImportMission(pending.incoming, pending.recu);
     return;
   }
 
@@ -206,7 +247,7 @@ function resolveImportConflict(action) {
     Object.keys(pending.incoming.installations || {}).forEach(function (typeId) {
       pending.incoming.installations[typeId].forEach(function (inst) { inst.id = generateId(); });
     });
-    finishImportMission(pending.incoming);
+    finishImportMission(pending.incoming, pending.recu);
     return;
   }
 }

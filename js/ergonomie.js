@@ -28,13 +28,19 @@ function frDisplay(v) {
   return v;
 }
 
+// À l'écran seulement (jamais dans le rapport ni dans une valeur enregistrée) : 22028,53 → 22 028,53
+function milliersEcran(txt) {
+  var p = /^(-?)(\d{4,})(,\d+)?$/.exec(String(txt));
+  return p ? p[1] + p[2].replace(/\B(?=(\d{3})+$)/g, '\u202f') + (p[3] || '') : txt;
+}
+
 // Avis (Satisfaisant, Non Satisfaisant…) : pastille colorée ; valeur numérique ou texte calculé :
 // style « résultat » (fond teinté, pas de cadre de saisie) pour ne pas ressembler à un champ à remplir.
 function computedValueHtml(val) {
   var empty = (val === '' || val === undefined || val === null);
   var cls = statusClass(val);
   if (!empty && cls !== 'status-muted') return '<div class="status-badge ' + cls + '">' + escapeHtml(String(val)) + '</div>';
-  return '<div class="computed-value' + (empty ? ' computed-value-empty' : '') + '">' + (empty ? '—' : escapeHtml(String(frDisplay(val)))) + '</div>';
+  return '<div class="computed-value' + (empty ? ' computed-value-empty' : '') + '">' + (empty ? '—' : escapeHtml(String(milliersEcran(frDisplay(val))))) + '</div>';
 }
 
 // === Date du jour ===
@@ -245,6 +251,16 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
 function finishButtonHtml(typeId) {
   return '<button class="btn btn-primary" onclick="finishInstallation(\'' + typeId + '\', false);">' + ICONS.check + ' Terminé</button>';
+}
+
+// Bas d'une fiche sur une page : la barre du pouce porte déjà « Terminé, suivante » (audit du 2026-12-24 :
+// quatre boutons « Terminé… » à la fois, dont deux identiques). Restent les gestes qu'elle ne fait pas.
+function finFicheHtml(typeId) {
+  var next = nextInstallationTarget(typeId);
+  if (!next) return nextInstallationButtonHtml(typeId); // la barre dit « Terminé » ; ici « un autre à la suite »
+  return '<p class="subtitle fin-suivante">Suivante : <b>' + escapeHtml(nextInstallationLabel(next)) + '</b></p>' +
+    '<button type="button" class="btn btn-gray" onclick="finishInstallation(\'' + typeId + '\', false);">' + ICONS.check + ' Terminé, retour à la liste</button>' +
+    '<button type="button" class="fpg-lien autre-pareil" onclick="finishInstallation(\'' + typeId + '\', \'autre\');">' + ICONS.copy + ' Terminé, un autre comme celui-ci (sans mesure)</button>';
 }
 
 // Sous la barre Précédent / Terminé, à la dernière étape seulement.

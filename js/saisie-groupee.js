@@ -76,10 +76,6 @@ function sgCocherGroupe(ids, tout, cle) {
   render();
 }
 
-function sgLienHtml() {
-  return '<div class="sg-lien-ligne"><button type="button" class="fpg-lien" onclick="sgDemarrer();">' + ICONS.check + ' Modifier plusieurs installations à la fois</button></div>';
-}
-
 // Ligne de la vue d'ensemble en mode « cocher »
 function sgRowHtml(it, kicker, title) {
   var on = !!(state.sgSel && state.sgSel[it.inst.id]);

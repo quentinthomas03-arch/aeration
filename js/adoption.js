@@ -4,10 +4,18 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.74';
+var APP_VERSION = '2.75';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.75', date: '24/12/2026', items: [
+    'Une mesure effacée ou remplacée par « / » efface aussi son résultat et son avis. Avant, l’ancien « Satisfaisant » pouvait rester et sortir au rapport. Les fiches déjà enregistrées concernées sont listées sur la page mission : vous choisissez de les recalculer ou non.',
+    '« 1 200 » est lu 1200 (il était lu 1), et une référence non chiffrée (« NC », « - ») pour une vitesse de transport donne « Impossible de se prononcer » au lieu de « Non Satisfaisant ».',
+    'L’appli s’ouvre tout de suite sans réseau ou avec un réseau très faible, et le rapport se crée hors ligne dès la première fois. Une mise à jour ne s’installe que complète.',
+    'Photos : une photo va toujours sur la fiche où elle a été prise, même si vous passez vite à la suivante ; si elle ne peut pas être enregistrée, l’appli le dit.',
+    'Fusion avec un collègue : seules les vraies doubles saisies sont signalées, une installation supprimée ne revient pas, les groupes, le devis et les valeurs de référence sont repris.',
+    'Sites de plus de 200 installations : la page mission s’affiche sans attente. Tablette couchée, zoom à deux doigts, textes plus contrastés, moins de boutons « Terminé » en bas de fiche.'
+  ] },
   { version: '2.74', date: '14/12/2026', items: [
     '« Dupliquer », « Dupliquer en série » et « Terminé, un autre à la suite » demandent ce qu’on reprend : emplacement et date, configuration, dimensions (surface, volume, lavabos…), valeurs de référence, état constaté. Les cases sont retenues par type ; références et état constaté partent toujours décochés ; les mesures ne sont jamais reprises.'
   ] },

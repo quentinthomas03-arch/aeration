@@ -104,8 +104,4 @@ function calculetteFermer() {
   if (root) root.innerHTML = '';
 }
 
-function calculetteBoutonHtml() {
-  return '<button type="button" class="btn btn-gray btn-small calc-bouton" aria-label="Calculette" title="Calculette" onclick="calculetteOuvrir();">' + ICONS.calc + '</button>';
-}
-
 console.log('✓ Calculette chargée');

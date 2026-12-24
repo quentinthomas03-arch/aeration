@@ -288,18 +288,18 @@ function docsPhotoIds(m) {
   return ids;
 }
 
-function docsImagesForExport(clone) {
+function docsImagesForExport(clone, echecs) {
   var ids = docsPhotoIds(clone).filter(function (id, i, a) { return a.indexOf(id) === i; });
   if (!ids.length) return Promise.resolve();
   clone.imagesJointes = {};
   return Promise.all(ids.map(function (id) {
     return getPhotoBlob(id).then(function (b) { return b ? blobToDataUrl(b) : null; })
-      .then(function (u) { if (u) clone.imagesJointes[id] = u; }).catch(function () {});
+      .then(function (u) { if (u) clone.imagesJointes[id] = u; else if (echecs) echecs.n++; }).catch(function () { if (echecs) echecs.n++; });
   }));
 }
 
 // Images réécrites en IndexedDB sous des identifiants neufs (comme les photos), références remises à jour
-function docsImagesFromImport(mission) {
+function docsImagesFromImport(mission, echecs) {
   var emb = mission.imagesJointes;
   delete mission.imagesJointes;
   if (!emb || typeof emb !== 'object') return Promise.resolve();
@@ -309,7 +309,7 @@ function docsImagesFromImport(mission) {
     if (typeof u !== 'string' || u.indexOf('data:image/') !== 0) return null;
     var id = generatePhotoId();
     return fetch(u).then(function (r) { return r.blob(); }).then(function (b) { return savePhotoBlob(id, b); })
-      .then(function () { map[oldId] = id; }).catch(function () {});
+      .then(function () { map[oldId] = id; }).catch(function () { if (echecs) echecs.n++; });
   })).then(function () {
     missionDocsJoints(mission).forEach(function (d) { d.pages = (d.pages || []).map(function (p) { return map[p] || p; }); });
     if (Array.isArray(mission.schemas)) mission.schemas.forEach(function (s) { if (s.fondPhotoId && map[s.fondPhotoId]) s.fondPhotoId = map[s.fondPhotoId]; });

@@ -49,6 +49,22 @@ function retrouverElement(r) {
   if (Math.abs(window.scrollY - r.scroll) > 2) window.scrollTo(0, r.scroll);
 }
 
+// Étiquettes lues par les lecteurs d'écran et la commande vocale : le libellé affiché au-dessus de la case
+// n'y était pas rattaché (50 cases sur la page Infos)
+function etiqueterChamps() {
+  Array.prototype.forEach.call(document.querySelectorAll('#app .label'), function (l) {
+    var zone = l.closest('.field, .field-big') || l.parentElement;
+    if (!zone || l.getAttribute('for')) return;
+    var champs = zone.querySelectorAll('input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]), select, textarea');
+    if (champs.length !== 1 || champs[0].getAttribute('aria-label') || champs[0].closest('label')) return;
+    if (champs[0].id && document.querySelector('label[for="' + champs[0].id + '"]')) return;
+    var c = l.cloneNode(true);
+    Array.prototype.forEach.call(c.querySelectorAll('button, .field-tag, .field-label-marker, svg'), function (x) { x.remove(); });
+    var txt = c.textContent.replace(/\s+/g, ' ').trim();
+    if (txt) champs[0].setAttribute('aria-label', txt);
+  });
+}
+
 var _vueRendue = null; // écran affiché au dernier rendu (retour en haut de page)
 
 function render() {
@@ -129,6 +145,7 @@ function render() {
     if (jm && state.view === 'saisie-tableau' && state.tableau) (jm.installations[state.tableau.typeId] || []).forEach(jrnVoir);
   }
   if (state.view === 'profil-technicien' && typeof initVisaPad === 'function') initVisaPad(); // visa (js/finitions.js)
+  etiqueterChamps();
   if (typeof hydrateStorageIndicator === 'function') hydrateStorageIndicator();
   if (curseur && curseur.vue === state.view + '|' + state.currentTypeId + '|' + state.currentInstIndex) retrouverElement(curseur);
 }
@@ -149,7 +166,17 @@ if ('serviceWorker' in navigator) {
       // Un SW peut déjà être "waiting" au moment où cette page se charge (ex. l'utilisateur avait
       // fermé l'app avant de confirmer une mise à jour précédente) : 'updatefound' ne se redéclenche
       // pas dans ce cas, donc il faut vérifier explicitement ici, pas seulement via l'évènement.
-      if (reg.waiting && navigator.serviceWorker.controller) showSwUpdateBanner(reg);
+      // Version déjà prête à l'ouverture (« Plus tard » la fois d'avant) et rien de saisi : elle est prise tout
+      // de suite. Depuis la v2.75 l'appli est lue sur l'appareil : sans cela, on pourrait rester des semaines
+      // sur une ancienne version.
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        if (state._saisiIci) showSwUpdateBanner(reg);
+        else {
+          navigator.serviceWorker.addEventListener('message', function (e) { if (e.data === 'versionEnAttente') showSwUpdateBanner(reg); });
+          navigator.serviceWorker.startMessages();
+          reg.waiting.postMessage('skipWaitingSiSeul');
+        }
+      }
       reg.addEventListener('updatefound', function () {
         var newWorker = reg.installing;
         if (!newWorker) return;
@@ -163,8 +190,11 @@ if ('serviceWorker' in navigator) {
       console.log('[PWA] Erreur SW:', err);
     });
 
-    var reloadingAfterUpdate = false;
+    // Toute première ouverture : l'appli vient de se copier sur l'appareil, il n'y a rien à recharger (la page
+    // se rechargeait au milieu de la première saisie)
+    var premiereCopie = !navigator.serviceWorker.controller, reloadingAfterUpdate = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (premiereCopie) { premiereCopie = false; return; }
       if (reloadingAfterUpdate) return;
       reloadingAfterUpdate = true;
       window.location.reload();
@@ -178,7 +208,7 @@ function showSwUpdateBanner(reg) {
   banner.id = 'sw-update-banner';
   banner.className = 'sw-update-banner';
   // « Plus tard » (mission jouée en entier, 2026-12-10) : le bandeau couvrait le retour et le menu ⋯ de
-  // la fiche tant qu'on n'actualisait pas ; il revient à la prochaine ouverture de l'appli.
+  // la fiche tant qu'on n'actualisait pas ; la version est prise à la prochaine ouverture de l'appli.
   banner.innerHTML = '<span>Nouvelle version disponible</span><span class="envoi-choix-btns">' +
     '<button type="button" class="sw-update-btn" style="color:#94a0b8;">Plus tard</button>' +
     '<button type="button" class="sw-update-btn">Actualiser</button></span>';

@@ -50,7 +50,7 @@ function rapsoStripAvisPrefix(v) {
 }
 
 function rapsoAnneeSorbonne(v) {
-  var h = parseFloat(String(v || '').replace(',', '.'));
+  var h = num(v);
   if (isNaN(h)) return '';
   if (h === 400) return 'Avant janvier 2005 - Norme XP X15-203 (h=400mm)';
   if (h === 500) return 'Après janvier 2005 - Norme NF EN 14175-4 (h=500mm)';

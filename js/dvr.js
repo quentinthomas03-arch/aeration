@@ -125,7 +125,7 @@ var DVR_FILTRES = [['pre', 'Pré-filtre'], ['filtre', 'Filtre'], ['absolu', 'Fil
 
 function dvrNum(v) {
   if (v === undefined || v === null || v === '') return null;
-  var n = parseFloat(String(v).replace(',', '.'));
+  var n = num(v);
   return isNaN(n) ? null : n;
 }
 

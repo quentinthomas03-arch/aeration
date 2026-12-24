@@ -27,11 +27,14 @@ function vbEtat(m) {
 }
 function vbEtatCalcul(m) {
   var v = computeVerification(m);
-  var e = { total: v.items.length, faites: 0, aCompleter: 0, nonCommencees: 0, aRevoir: 0, observations: 0, doublons: 0, batiments: 0, mission: v.missionIssues.length };
+  var e = { total: v.items.length, faites: 0, aCompleter: 0, avisIncomplets: 0, nonCommencees: 0, aRevoir: 0, observations: 0, doublons: 0, batiments: 0, mission: v.missionIssues.length };
   v.items.forEach(function (x) {
     if (x.it.status.state === 'done') e.faites++;
     if (x.notStarted) e.nonCommencees++;
-    if (x.notStarted || x.missing.filter(function (f) { return !/^Photo/i.test(f.label); }).length) e.aCompleter++;
+    if (x.notStarted || x.missing.filter(function (f) { return !/^Photo/i.test(f.label); }).length) {
+      e.aCompleter++;
+      if (x.it.status.state === 'done') e.avisIncomplets++; // avis rendu, mais une case manque
+    }
     if (x.ecarts.length || x.anomalies.length || x.aRevoir) e.aRevoir++;
   });
   if (typeof observationsARediger === 'function') e.observations = observationsARediger(m).length;
@@ -63,6 +66,14 @@ function vbLigne(onclick, n, texte, grave) {
     '<span class="vb-texte">' + escapeHtml(texte) + '</span><span class="vb-fleche">›</span></button>';
 }
 
+// « (dont 2 non commencées, 4 avec un avis) » : explique l'écart avec l'anneau des fiches terminées
+function vbDetailManque(e) {
+  var d = [];
+  if (e.nonCommencees) d.push(e.nonCommencees + (e.nonCommencees > 1 ? ' non commencées' : ' non commencée'));
+  if (e.avisIncomplets) d.push(e.avisIncomplets + ' avec un avis déjà rendu');
+  return d.length ? ' (dont ' + d.join(', ') + ')' : '';
+}
+
 var VB_VERIF = "state.view='verification-depart';render();";
 
 function finMissionHtml(m, e) {
@@ -71,11 +82,11 @@ function finMissionHtml(m, e) {
   var h = '<div class="card vb-fin">';
   var vides = e.typesVides || [];
   h += '<div class="vb-titre">' + (e.aCompleter || vides.length ? 'Fin de mission' : ICONS.check + ' Terrain terminé') + '</div>';
-  h += '<div class="vb-avance"><div class="vb-jauge"><span style="width:' + (e.total ? Math.round(100 * e.faites / e.total) : 0) + '%"></span></div>' +
-    '<span>' + e.faites + ' / ' + e.total + ' ' + pluriel(e.faites, 'terminée', 'terminées') + '</span></div>';
+  h += '<div class="vb-avance"><div class="vb-jauge"><span style="width:' + (e.total ? Math.round(100 * (e.total - e.aCompleter) / e.total) : 0) + '%"></span></div>' +
+    '<span>' + (e.total - e.aCompleter) + ' / ' + e.total + ' ' + pluriel(e.total - e.aCompleter, 'complète', 'complètes') + '</span></div>';
   var l = '';
   if (e.aCompleter) l += vbLigne('parcoursDemarrer();', e.aCompleter, pluriel(e.aCompleter, 'fiche à compléter', 'fiches à compléter') +
-    (e.nonCommencees ? ' (dont ' + e.nonCommencees + ' non ' + pluriel(e.nonCommencees, 'commencée', 'commencées') + ')' : '') + ' — à la suite', true);
+    vbDetailManque(e) + ' — à la suite', true);
   if (vides.length) l += vbTypesVidesLigne(vides);
   if (e.observations) l += vbLigne(VB_VERIF, e.observations, pluriel(e.observations, 'non satisfaisante sans observation', 'non satisfaisantes sans observation'), true);
   if (e.aRevoir) l += vbLigne(VB_VERIF, e.aRevoir, pluriel(e.aRevoir, 'installation à revoir (écart, anomalie, marque)', 'installations à revoir (écarts, anomalies, marques)'));

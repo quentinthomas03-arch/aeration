@@ -174,7 +174,7 @@ function annotFermer(enregistrer) {
     origPromise = p.orig ? getPhotoBlob(p.orig).then(function (b) {
       if (!b) return;
       var vieux = p.orig;
-      return savePhotoBlob(p.id, b).then(function () { delete p.orig; delete p.annot; return deletePhotoBlob(vieux).catch(function () {}); });
+      return savePhotoBlob(p.id, b).then(function () { delete p.orig; delete p.annot; delete p.v; return deletePhotoBlob(vieux).catch(function () {}); });
     }) : Promise.resolve();
     origPromise.then(function () { annotApresEnregistrement(ref, p); });
     return;
@@ -190,6 +190,7 @@ function annotFermer(enregistrer) {
     });
   }).then(function (b) { return savePhotoBlob(p.id, b); }).then(function () {
     p.annot = a.formes;
+    p.v = Date.now(); // version de l'image, pour la fusion (js/fusion.js)
     annotApresEnregistrement(ref, p);
   }).catch(function (err) { alert(err.message); });
 }

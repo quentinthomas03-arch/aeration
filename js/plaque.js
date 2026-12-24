@@ -43,7 +43,7 @@ function plaqueAjouter(typeId, input) {
       if (ancien && typeof referencedPhotoIds === 'function' && !referencedPhotoIds()[ancien]) deletePhotoBlob(ancien).catch(function () {});
       render();
     });
-  }).catch(function (err) { alert('Impossible d’enregistrer la photo :\n\n' + err.message); });
+  }).catch(function (err) { alert(photoErreurTexte(err)); });
 }
 
 function plaqueSupprimer(typeId) {

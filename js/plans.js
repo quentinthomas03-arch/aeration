@@ -760,27 +760,23 @@ function planSupprimer(planId) {
 // Images des plans : export / import / suppression (js/photos.js) et visite suivante (js/state.js)
 // ————————————————————————————————————————————
 
-function planPhotoIds(m) {
-  return missionPlans(m).map(function (p) { return p.photoId; }).filter(Boolean);
-}
-
 // Export .json : image du plan embarquée en base64 à côté de sa référence (clone uniquement)
-function planImagesForExport(clone) {
+function planImagesForExport(clone, echecs) {
   return Promise.all(missionPlans(clone).map(function (p) {
     if (!p.photoId) return null;
     return getPhotoBlob(p.photoId).then(function (b) { return b ? blobToDataUrl(b) : null; })
-      .then(function (u) { if (u) p.dataUrl = u; }).catch(function () {});
+      .then(function (u) { if (u) p.dataUrl = u; else if (echecs) echecs.n++; }).catch(function () { if (echecs) echecs.n++; });
   }));
 }
 
 // Import .json : image réécrite en IndexedDB sous un identifiant neuf (même raison que les photos)
-function planImagesFromImport(mission) {
+function planImagesFromImport(mission, echecs) {
   return Promise.all(missionPlans(mission).map(function (p) {
     if (!p.dataUrl) return null;
     var dataUrl = p.dataUrl, id = generatePhotoId();
     delete p.dataUrl;
     return fetch(dataUrl).then(function (r) { return r.blob(); })
-      .then(function (b) { return savePhotoBlob(id, b); }).then(function () { p.photoId = id; }).catch(function () {});
+      .then(function (b) { return savePhotoBlob(id, b); }).then(function () { p.photoId = id; }).catch(function () { if (echecs) echecs.n++; });
   }));
 }
 

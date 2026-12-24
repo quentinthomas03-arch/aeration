@@ -82,6 +82,7 @@ function renderMissionDetail() {
       '</div>';
   }
   h += '</div></div>';
+  if (typeof recalculCarteHtml === 'function') h += recalculCarteHtml(m); // anciens résultats à revoir (js/recalcul.js)
   if (typeof finMissionCompacteHtml === 'function') h += finMissionCompacteHtml(m); // fin de mission, tablette et téléphone (js/vue-bureau.js)
 
   // Chantier "ergonomie de saisie terrain" (2026-08) : la liste à plat "un type = une ligne avec
@@ -275,6 +276,7 @@ function deleteInstallation(typeId, idx) {
   var list = m.installations[typeId];
   var removed = list[idx];
   list.splice(idx, 1);
+  if (typeof suppressionNoter === 'function') suppressionNoter(m, removed); // ne revient pas à la fusion (js/fusion.js)
   persistMissions();
   // Supprimée depuis sa fiche (menu ⋯, retour terrain du 2026-10-20) : retour à la vue d'où elle a été ouverte
   if (state.view === 'installation-form') {
@@ -287,6 +289,7 @@ function deleteInstallation(typeId, idx) {
     var mm = state.missions.find(function (x) { return x.id === missionId; });
     if (!mm || !mm.installations[typeId]) return;
     mm.installations[typeId].splice(idx, 0, removed);
+    if (typeof suppressionOublier === 'function') suppressionOublier(mm, removed);
     persistMissions();
   }, function () {
     // N'est appelé que si l'annulation n'a pas été utilisée (cf. scheduleUndo) — supprime les
@@ -657,6 +660,10 @@ function handleInstallationPhoto(typeId, key, input) {
   var files = Array.prototype.slice.call(input.files || []); // plusieurs photos possibles depuis la galerie
   input.value = '';
   if (!files.length) return;
+  // Fiche visée retenue tout de suite (audit du 2026-12-24) : en passant à la fiche suivante pendant la
+  // compression, la photo était rangée dans la suivante.
+  var m = getCurrentMission(), inst = getCurrentInstallation(typeId);
+  if (!inst) return;
   var ids = [];
   files.reduce(function (p, file) {
     return p.then(function () { return compressImageFile(file); }).then(function (blob) {
@@ -664,8 +671,7 @@ function handleInstallationPhoto(typeId, key, input) {
       return savePhotoBlob(id, blob).then(function () { ids.push(id); });
     });
   }, Promise.resolve()).then(function () {
-    var m = getCurrentMission();
-    var inst = m.installations[typeId][state.currentInstIndex];
+    if ((m.installations[typeId] || []).indexOf(inst) === -1) { ids.forEach(deletePhotoBlob); return; } // fiche supprimée entre-temps
     var photos = Array.isArray(inst.data[key]) ? inst.data[key] : [];
     var place = Math.max(0, PHOTO_MAX_PER_INSTALLATION - photos.length);
     ids.slice(place).forEach(deletePhotoBlob); // au-delà du maximum : non gardées
@@ -673,9 +679,10 @@ function handleInstallationPhoto(typeId, key, input) {
     touchInstallation(inst);
     persistMissions();
     render();
-    if (typeof photoQualiteVerifier === 'function') photoQualiteVerifier(typeId, key, ids.slice(0, place)); // photo floue ou sombre (js/photo-qualite.js)
+    if (typeof photoQualiteVerifier === 'function' && getCurrentInstallation(typeId) === inst) photoQualiteVerifier(typeId, key, ids.slice(0, place)); // photo floue ou sombre (js/photo-qualite.js)
   }).catch(function (err) {
-    alert('Erreur lors de l’ajout de la photo :\n\n' + err.message);
+    ids.forEach(function (id) { deletePhotoBlob(id).catch(function () {}); });
+    alert(photoErreurTexte(err));
   });
 }
 

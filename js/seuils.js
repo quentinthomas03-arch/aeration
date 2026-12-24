@@ -20,7 +20,11 @@ var SEUIL_ECHELLE = (function () {
   return out;
 })();
 
-var _seuilCache = {};
+// Mémoire des objectifs déjà calculés. Audit du 2026-12-24 : vidée au-delà de 300, elle ne servait plus à rien
+// sur un site de plus de 200 installations (page mission affichée en 1,4 s au lieu de 0,03 s). Deux moitiés :
+// quand la première est pleine, elle devient la seconde et l'ancienne seconde est oubliée.
+var SEUIL_CACHE_MAX = 3000;
+var _seuilCache = {}, _seuilAncien = {}, _seuilNb = 0;
 
 function seuilVerdict(v) {
   var c = (typeof statusClass === 'function') ? statusClass(v) : '';
@@ -77,11 +81,11 @@ function seuilsPourChamp(typeId, f, inst) {
   Object.keys(inst.data || {}).forEach(function (k) { if (k !== f.key && k.charAt(0) !== '_') base[k] = inst.data[k]; });
   if (f.type === 'grid') base[f.key] = inst.data[f.key];
   var cle = typeId + '|' + f.key + '|' + JSON.stringify(base);
-  var resultats = _seuilCache[cle];
-  if (!resultats) {
-    resultats = seuilsCalculer(typeId, type, f, base, meta);
-    if (Object.keys(_seuilCache).length > 300) _seuilCache = {};
-    _seuilCache[cle] = resultats;
+  var resultats = _seuilCache[cle] || _seuilAncien[cle];
+  if (!resultats) resultats = seuilsCalculer(typeId, type, f, base, meta);
+  if (!_seuilCache[cle]) {
+    if (_seuilNb >= SEUIL_CACHE_MAX) { _seuilAncien = _seuilCache; _seuilCache = {}; _seuilNb = 0; }
+    _seuilCache[cle] = resultats; _seuilNb++;
   }
   // Valeur saisie : objectif atteint ou non
   var actuel = f.type === 'grid' ? null : num(inst.data[f.key]);

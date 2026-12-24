@@ -52,7 +52,7 @@ Object.keys(MACHINE_BOIS_DEBIT_REF).forEach(function (k) {
 // référence de 8 m/s faisait viser 6,4 m/s sans que le technicien comprenne pourquoi). La règle de
 // calcul reste celle du Rapso (UserForm_MENUISERIE_MAB) : référence saisie -> mesure ≥ 80 % de la
 // référence ; « / » -> mesure ≥ valeur INRS (20 m/s, débit du tableau par type de machine).
-function mabNombre(v) { var x = parseFloat(String(v === undefined || v === null ? '' : v).replace(',', '.')); return isNaN(x) ? null : x; }
+function mabNombre(v) { var x = num(v); return isNaN(x) ? null : x; }
 function mabFr(x) { return String(Math.round(x * 100) / 100).replace('.', ','); }
 function noteReferenceMAB(ref, inrs, unite, quoi, compare) {
   var r = mabNombre(ref);

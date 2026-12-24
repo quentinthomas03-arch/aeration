@@ -90,7 +90,7 @@ function pmToucher(ev, planId) {
 
 function pmEchelleValider() {
   var pm = state.planMesure, m = getCurrentMission(), plan = m && missionPlans(m).filter(function (p) { return p.id === pm.planId; })[0];
-  var el = document.getElementById('pm-longueur'), L = el ? parseFloat(String(el.value).replace(',', '.')) : NaN;
+  var el = document.getElementById('pm-longueur'), L = el ? num(el.value) : NaN;
   if (!plan || pm.ech.length !== 2) return;
   if (!(L > 0 && L < 1000)) { alert('Indiquez la longueur réelle entre les deux points, en mètres (ex. 0,90 pour une porte).'); return; }
   var r = pmRapport(plan), d = pmDistance(pm.ech[0], pm.ech[1], r);
@@ -105,7 +105,7 @@ function pmEchelleValider() {
 function pmEcrire() {
   var pm = state.planMesure, m = getCurrentMission(), plan = m && missionPlans(m).filter(function (p) { return p.id === pm.planId; })[0];
   var inst = m && m.installations[pm.typeId] && m.installations[pm.typeId][pm.idx];
-  var el = document.getElementById('pm-hauteur'), h = el ? parseFloat(String(el.value).replace(',', '.')) : NaN;
+  var el = document.getElementById('pm-hauteur'), h = el ? num(el.value) : NaN;
   if (!plan || !inst || !plan.echelle) return;
   if (!(h > 0 && h < 50)) { alert('Indiquez la hauteur sous plafond du local, en mètres.'); return; }
   var s = pmSurface(pm.pts, pmRapport(plan), plan.echelle.m);
@@ -149,7 +149,7 @@ function pmBarreHtml(m, plan) {
 }
 
 function pmLibelleEcrire(s, hTxt) {
-  var h = parseFloat(String(hTxt || '').replace(',', '.'));
+  var h = num(hTxt);
   return h > 0 ? 'Écrire le volume : ' + pmFr(s * h, s * h >= 10 ? 0 : 1) + ' m³' : 'Écrire le volume';
 }
 

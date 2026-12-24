@@ -315,13 +315,6 @@ function overviewGroupOuvert(key, parDefaut) {
   return (st === true || st === false) ? st : parDefaut;
 }
 
-function openOverviewGroupFull(mode, key) {
-  state.overviewGroupMode = mode;
-  state.overviewGroupKey = key;
-  state.view = 'site-overview-group';
-  render();
-}
-
 function openOverviewInstallation(typeId, idx) {
   // Retour à la vue d'ensemble, à la même position, après la fiche (et non à la liste du type)
   if (state.view === 'mission-detail') state._overviewScroll = window.scrollY;

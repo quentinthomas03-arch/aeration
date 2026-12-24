@@ -27,7 +27,27 @@ function openPhotoDb() {
     req.onsuccess = function () { resolve(req.result); };
     req.onerror = function () { reject(req.error); };
   });
+  _photoDbPromise.catch(function () { _photoDbPromise = null; }); // ouverture ratée : nouvel essai à la photo suivante
   return _photoDbPromise;
+}
+
+// Transaction interrompue (mémoire pleine) : « abort » et non « error » — sans réponse, la photo semblait
+// enregistrée ou l'appli attendait pour rien (audit du 2026-12-24)
+function photoErreur(tx) { return tx.error || new Error('enregistrement interrompu'); }
+
+// Message compréhensible sur site
+function photoErreurTexte(err) {
+  if (err && /quota/i.test(String(err.name) + ' ' + String(err.message))) return 'Mémoire de l’appareil pleine : la photo n’a pas été enregistrée. Libérez de la place, puis reprenez-la.';
+  return 'La photo n’a pas été enregistrée. Reprenez-la.' + (err && err.message ? '\n\n(' + err.message + ')' : '');
+}
+
+function photosManquantesBandeau(n, texte) {
+  if (!n || typeof showDataAlertBanner !== 'function') return;
+  var el = document.getElementById('photos-manquantes');
+  if (el) el.remove();
+  showDataAlertBanner('photos-manquantes', n + (n > 1 ? ' images ' : ' image ') + texte, 'Fermer', function () {
+    var b = document.getElementById('photos-manquantes'); if (b) b.remove();
+  });
 }
 
 function savePhotoBlob(id, blob) {
@@ -36,7 +56,7 @@ function savePhotoBlob(id, blob) {
       var tx = db.transaction(PHOTO_STORE, 'readwrite');
       tx.objectStore(PHOTO_STORE).put(blob, id);
       tx.oncomplete = function () { resolve(); };
-      tx.onerror = function () { reject(tx.error); };
+      tx.onerror = tx.onabort = function () { reject(photoErreur(tx)); };
     });
   });
 }
@@ -58,7 +78,7 @@ function deletePhotoBlob(id) {
       var tx = db.transaction(PHOTO_STORE, 'readwrite');
       tx.objectStore(PHOTO_STORE).delete(id);
       tx.oncomplete = function () { resolve(); };
-      tx.onerror = function () { reject(tx.error); };
+      tx.onerror = tx.onabort = function () { reject(photoErreur(tx)); };
     });
   });
 }
@@ -130,8 +150,8 @@ function migrateLegacyPhotos() {
           return savePhotoBlob(id, blob).then(function () {
             inst.data.photo = [{ id: id }];
             changed = true;
-          });
-        }).catch(function () {
+          }, function () {}); // écriture impossible (mémoire pleine) : la photo reste où elle est, nouvel essai à la prochaine ouverture
+        }, function () {
           // Photo illisible/corrompue : on l'efface plutôt que de laisser une chaîne base64
           // bloquée dans le JSON de mission indéfiniment.
           inst.data.photo = [];
@@ -176,37 +196,41 @@ function resolveMissionPhotos(m, onProgress) {
     if (!photos.length) { inst.data.photo = ''; return; }
     aFaire.push({ inst: inst, id: photos[0].id });
   });
-  var n = 0;
+  var n = 0, manquantes = 0;
   return aFaire.reduce(function (p, x) {
     return p.then(function () {
       if (onProgress) onProgress(++n, aFaire.length);
       return getPhotoBlob(x.id)
         .then(function (blob) { return blob ? reduirePourPdf(blob) : null; })
-        .then(function (dataUrl) { x.inst.data.photo = dataUrl || ''; })
-        .catch(function () { x.inst.data.photo = ''; });
+        .then(function (dataUrl) { x.inst.data.photo = dataUrl || ''; if (!dataUrl) manquantes++; })
+        .catch(function () { x.inst.data.photo = ''; manquantes++; });
     });
-  }, Promise.resolve()).then(function () { return clone; });
+  }, Promise.resolve()).then(function () {
+    photosManquantesBandeau(manquantes, 'introuvable(s) sur cet appareil : le rapport est créé sans.');
+    return clone;
+  });
 }
 
 // Export/transfert JSON (js/import-export.js) : embarque les photos en base64 À CÔTÉ de la
 // référence (id conservé), dans un clone — jamais dans la mission réelle tenue en mémoire/
 // localStorage, qui garde toujours la forme légère [{id}].
-function resolveMissionPhotosForExport(m) {
+// `echecs` (facultatif) : { n } compte les images introuvables, pour prévenir le technicien.
+function resolveMissionPhotosForExport(m, echecs) {
   var clone = JSON.parse(JSON.stringify(m));
-  var jobs = [];
+  var jobs = [], bilan = echecs || { n: 0 };
   forEachInstallationPhotoField(clone, function (inst) {
     var photos = Array.isArray(inst.data.photo) ? inst.data.photo : [];
     photos.forEach(function (p) {
       jobs.push(
         getPhotoBlob(p.id)
           .then(function (blob) { return blob ? blobToDataUrl(blob) : null; })
-          .then(function (dataUrl) { if (dataUrl) p.dataUrl = dataUrl; })
-          .catch(function () {})
+          .then(function (dataUrl) { if (dataUrl) p.dataUrl = dataUrl; else bilan.n++; })
+          .catch(function () { bilan.n++; })
       );
     });
   });
-  if (typeof planImagesForExport === 'function') jobs.push(planImagesForExport(clone)); // plans du site (js/plans.js)
-  if (typeof docsImagesForExport === 'function') jobs.push(docsImagesForExport(clone)); // documents joints et schémas (js/documents-joints.js)
+  if (typeof planImagesForExport === 'function') jobs.push(planImagesForExport(clone, bilan)); // plans du site (js/plans.js)
+  if (typeof docsImagesForExport === 'function') jobs.push(docsImagesForExport(clone, bilan)); // documents joints et schémas (js/documents-joints.js)
   return Promise.all(jobs).then(function () { return clone; });
 }
 
@@ -217,24 +241,27 @@ function resolveMissionPhotosForExport(m) {
 // versions — « Annuler » supprimait alors les photos de la mission existante, et « Écraser » celles
 // de la mission tout juste importée.
 function restoreMissionPhotosFromImport(mission) {
-  var jobs = [];
+  var jobs = [], bilan = { n: 0 };
   forEachInstallationPhotoField(mission, function (inst) {
     var photos = Array.isArray(inst.data.photo) ? inst.data.photo : [];
     inst.data.photo = photos.map(function (p) {
       if (!p || !p.id) return null;
       if (!p.dataUrl) return { id: p.id }; // photo non embarquée : simple référence, conservée telle quelle
-      var ref = { id: generatePhotoId() };
+      var ref = { id: generatePhotoId(), src: p.src || p.id, v: p.v }; // src : photo d'origine, pour reconnaître une fiche inchangée à la fusion (js/fusion.js)
       jobs.push(
         fetch(p.dataUrl).then(function (r) { return r.blob(); })
           .then(function (blob) { return savePhotoBlob(ref.id, blob); })
-          .catch(function () {})
+          .catch(function () { bilan.n++; inst.data.photo = inst.data.photo.filter(function (x) { return x !== ref; }); })
       );
       return ref;
     }).filter(Boolean);
   });
-  if (typeof planImagesFromImport === 'function') jobs.push(planImagesFromImport(mission)); // plans du site (js/plans.js)
-  if (typeof docsImagesFromImport === 'function') jobs.push(docsImagesFromImport(mission)); // documents joints et schémas
-  return Promise.all(jobs).then(function () { return mission; });
+  if (typeof planImagesFromImport === 'function') jobs.push(planImagesFromImport(mission, bilan)); // plans du site (js/plans.js)
+  if (typeof docsImagesFromImport === 'function') jobs.push(docsImagesFromImport(mission, bilan)); // documents joints et schémas
+  return Promise.all(jobs).then(function () {
+    photosManquantesBandeau(bilan.n, 'non enregistrée(s) (mémoire pleine ou fichier abîmé). Gardez le fichier reçu et recommencez après avoir libéré de la place.');
+    return mission;
+  });
 }
 
 // Ids de photos encore référencés par les missions de l'appareil (+ missions pas encore enregistrées,

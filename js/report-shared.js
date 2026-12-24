@@ -105,7 +105,7 @@ function formatCrosstabValue(val) {
 // CTA/Extracteur du classeur VBA d'origine (Débit année en cours, Débit N-1).
 function formatCrosstabDebit(val) {
   if (val === undefined || val === null || val === '') return '-';
-  var n = parseFloat(String(val).replace(',', '.'));
+  var n = num(val);
   return isNaN(n) ? formatCrosstabValue(val) : String(Math.round(n));
 }
 

@@ -32,7 +32,7 @@ function formatRangeFr(r, unit) {
 function plausibilityIssue(f, value) {
   if (value === undefined || value === null || value === '' || value === '/' || value === '-') return null;
   var s = String(value).trim();
-  if (!/^-?\d+([.,]\d+)?$/.test(s)) {
+  if (!/^-?\d+([.,]\d+)?$/.test(nombreTexte(s))) {
     // Une valeur de référence peut légitimement être une plage ou un texte (« 0,5 - 1 ») : seules les
     // mesures doivent être des nombres.
     if (REFERENCE_KEY_PATTERN.test(f.key)) return null;
@@ -40,7 +40,7 @@ function plausibilityIssue(f, value) {
   }
   var unit = fieldUnit(f);
   if (!unit) return null;
-  var n = parseFloat(s.replace(',', '.')), r = PLAUSIBLE_RANGES[unit];
+  var n = num(s), r = PLAUSIBLE_RANGES[unit];
   if (n < r[0] || n > r[1]) return { kind: 'hors-plage', message: 'Valeur inhabituelle (' + formatRangeFr(r, unit) + ' attendu)' };
   return null;
 }

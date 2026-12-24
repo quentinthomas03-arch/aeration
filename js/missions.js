@@ -17,7 +17,7 @@ function renderHome() {
   h += '<div class="section-title" style="margin-top:16px;">Reprendre un site existant</div>';
   h += '<div class="card home-action-group">';
   h += '<button type="button" class="home-action-row" onclick="triggerImportPreviousSite();">' +
-    '<span class="home-action-row-icon" style="color:var(--primary);">' + ICONS.download + '</span>' +
+    '<span class="home-action-row-icon" style="color:var(--primary-text);">' + ICONS.download + '</span>' +
     '<div><div class="home-action-row-title">Charger un site précédent</div><div class="home-action-row-sub">Préremplissage N-1, mesures vierges</div></div></button>';
   h += '<button type="button" class="home-action-row" onclick="triggerImportRapso();">' +
     '<span class="home-action-row-icon" style="color:var(--accent-magenta);">' +
