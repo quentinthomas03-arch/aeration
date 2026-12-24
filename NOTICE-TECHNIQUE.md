@@ -115,6 +115,8 @@ d'un tiers ne peut pas exécuter de code, et la conversion ne dépend pas de l'a
 | `calculette.js` | Calculette de terrain (débit, Pitot, renouvellement, air neuf par occupant) |
 | `mesures.js` | Points aberrants des grilles, mesures à moins de 5 % du seuil (remontés dans « Vérifier avant de partir ») |
 | `import-liste.js` | Créer les installations par quantités (tableau) ou depuis un tableau Excel collé / importé, modèle Excel |
+| `poste-relecture.js` | Écran de relecture : fiche entière en lecture, décision, clavier (PC), tableau des mesures (`REL_MESURES` : mesure et références de chaque type) |
+| `contexte-visite.js` | Fiche neuve : bâtiment, niveau et date du jour repris de la dernière fiche saisie (3 h au plus) |
 | `qualite.js` | Installation non contrôlée (motif), contre-visite, harmonisation des noms de bâtiments, relecture (validation, commentaires, « Rapport vérifié par ») |
 | `finitions.js` | Positions des points de mesure sous les grilles (aires égales en conduit rond, rectangles égaux sinon), étiquette QR à l'unité et case de départ, visa du technicien (profil, page de garde, compte rendu) |
 | `conditions-mesure.js` | Conditions de mesure en haut de l'étape de mesure des captages (arrêté du 8/10/1987 art. 4) ; incertitude de la mesure en conduit selon la distance à la singularité et le schéma de points (INRS PR 49), distance gardée dans `_ld` |
@@ -136,7 +138,7 @@ d'un tiers ne peut pas exécuter de code, et la conversion ne dépend pas de l'a
   « Dupliquer » ne recopie jamais les clés `_`.
 - Une photo annotée garde l'original sous `photo[i].orig` et les tracés sous `photo[i].annot`.
 - Installation : `_histo` = [{ a: année, v: valeur }] (mesure principale des visites précédentes, prolongé à chaque « Charger un site précédent ») ; sur une CTA, `_alimente` = identifiants des locaux qu'elle alimente.
-- Installation : `_nonControle` = { motif, precision } (statut « Non contrôlée », exclue des annexes du rapport, listée après la synthèse) ; `_relecture` = { ok, c }.
+- Installation : `_nonControle` = { motif, precision } (statut « Non contrôlée », exclue des annexes du rapport, listée après la synthèse) ; `_relecture` = { ok, c, t, s } (s = empreinte du contenu relu : une modification ensuite rend la fiche « à relire ») ; `_contexte` = bâtiment, niveau et date repris de la fiche précédente.
 - Mission : `relecture` = { par, date, t, statut } (« Rapport vérifié par » ; la plus récente gagne à la fusion) ; `contreVisite` = { affaire, chrono, date, n }.
 - Mission : `devis` = { typeId: quantité prévue } (comparé dans « Vérifier avant de partir », non repris l'année suivante).
 - Mission : `notesSite` (reprise), `tempsN1` (temps de la visite précédente), `_materiel` (cases cochées, propres à la visite).
