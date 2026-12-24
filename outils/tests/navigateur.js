@@ -102,6 +102,28 @@ const verif = (nom, ok, detail) => { if (!ok) echecs++; console.log((ok ? '✓ '
       return JSON.stringify({n,out,sans}); })()`, 60000);
     let b; try { b = JSON.parse(r); } catch (e) { b = { n: 0, out: [String(r)] }; }
     verif('tous les écrans et fiches de la démo à 400 px', b.n > 40 && !b.out.length, b.n + ' écrans' + (b.out.length ? '\n    ' + b.out.join('\n    ') : ''));
+    // Relecture : fiche en lecture sur téléphone, puis poste de relecture sur PC, au clavier
+    const T = async (key, code, texte) => { await cmd('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode: code, text: texte }); await cmd('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code }); await S(60); };
+    const tel = await ev(`(()=>{ const out=[]; state.view='relecture'; for(const x of relListe(state.missions[0])){ relOuvrir(x.it.type.id,x.it.idx); const e=document.documentElement; if(e.scrollWidth>e.clientWidth+1) out.push(x.cle); } relEtat().ouvert=false; render(); return out.join(', '); })()`);
+    verif('relecture sur téléphone : toutes les fiches tiennent en largeur', tel === '', tel);
+    await cmd('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); await S(300);
+    await ev("state.rel=null;state.view='relecture';render();relOuvrir('cta',0)");
+    verif('poste PC : tient dans l’écran', await ev('document.documentElement.scrollHeight<=window.innerHeight && document.documentElement.scrollWidth<=window.innerWidth') === true);
+    const c0 = await ev('relEtat().cle'); await ev('document.activeElement && document.activeElement.blur()');
+    await T('ArrowDown', 40); const c1 = await ev('relEtat().cle'); await T('ArrowUp', 38);
+    verif('clavier : ↓ puis ↑ change de fiche et revient', c1 !== c0 && await ev('relEtat().cle') === c0);
+    await T('Enter', 13, '\r');
+    verif('clavier : Entrée valide et passe à la suivante', await ev("relStatut(state.missions[0].installations.cta[0].data?state.missions[0].installations.cta[0]:{})") === 'ok' && await ev('relEtat().cle') !== c0);
+    const c2 = await ev('relEtat().cle'); await T('r', 82, 'r'); await T('x', 88, 'x'); await T('Enter', 13, '\r');
+    verif('clavier : Entrée dans la remarque ne valide rien', await ev('relEtat().cle') === c2 && await ev("document.getElementById('rel-commentaire').value.length") >= 1 && await ev('relCourante().statut') !== 'ok');
+    // Corriger une case sans quitter l'écran : résultat recalculé, fiche validée redevenue à relire
+    await ev("relOuvrir('cta',0);relEditer(gwVisibleStepIndices('cta',state.missions[0].installations.cta[0]).find(i=>WIZARD_STEPS.cta[i].fields.includes('neuf_vitesse')))");
+    const d0 = await ev('state.missions[0].installations.cta[0].data.neuf_debit');
+    await ev("(()=>{const i=document.querySelector('.rel-edition [data-cle=neuf_vitesse] input');i.focus();i.value='2,1';i.dispatchEvent(new Event('change',{bubbles:true}));})()"); await S(200);
+    verif('poste PC : une mesure corrigée recalcule, et la fiche redevient à relire', await ev('state.missions[0].installations.cta[0].data.neuf_debit') !== d0 && await ev('relCourante().statut') === 'modifiee' && await ev("!!document.querySelector('.rel-changements li')") === true && await ev('state.view') === 'relecture');
+    await ev("relEtat().onglet='tableau';render()");
+    verif('tableau des mesures : une ligne par installation', await ev("document.querySelectorAll('.rel-table tbody tr').length===relListe(state.missions[0]).length") === true);
+
     verif('aucune erreur JavaScript', !erreurs.length, erreurs.length ? '\n    ' + [...new Set(erreurs)].slice(0, 8).join('\n    ') : undefined);
   } catch (e) { echecs++; console.log('✗ essai interrompu : ' + (e && e.stack || e)); }
   clearTimeout(garde); edge.kill(); serveur.close();

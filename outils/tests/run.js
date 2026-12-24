@@ -1513,6 +1513,84 @@ test('qualité : non contrôlée, contre-visite, bâtiments, relecture', async c
   assert(piege.relecture.par.length <= 80 && piege.installations.hottes[0].data._nonControle === undefined, 'données assainies');
 });
 
+test('v2.76 : poste de relecture', ctx => {
+  const m = loadDemo(ctx);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id; ctx.state.view = 'relecture';
+  const T = id => ctx.getInstallationType(id), it = (id, i) => ({ type: T(id), idx: i, inst: m.installations[id][i] });
+  // Chaque type a sa mesure et ses références, qui existent dans le schéma
+  ctx.INSTALLATION_TYPES.forEach(t => {
+    assert(ctx.REL_MESURES[t.id], 'mesure définie : ' + t.id);
+    ctx.REL_MESURES[t.id].forEach(x => [x[0]].concat(x[1]).forEach(k => assert(t.fields.some(f => f.key === k), t.id + '.' + k)));
+  });
+  const cta = ctx.relMesures(it('cta', 0));
+  eq([cta[0].label, cta[0].unite, cta[0].valeur, cta[0].reference], ['Air neuf', 'm³/h', '6679.81', m.installations.cta[0].data.neuf_reference], 'mesure et référence de la CTA');
+  // Toute valeur saisie se lit dans la fiche en lecture
+  ctx.INSTALLATION_TYPES.forEach(t => (m.installations[t.id] || []).slice(0, 1).forEach((inst, i) => {
+    const x = ctx.relListe(m).find(y => y.it.inst === inst), h = ctx.relFicheHtml(m, ctx.relEtat(), x);
+    const vus = [].concat(...ctx.relParties(t, inst).map(p => p.champs.map(f => f.key)));
+    vus.forEach(k => {
+      const f = t.fields.find(y => y.key === k), v = inst.data[k];
+      if (!f || !/^(text|number|select|toggle|textarea)$/.test(f.type) || (f.showIf && !ctx.evalShowIf(f.showIf, inst.data)) || ctx.fieldEmptyValue(v)) return;
+      assert(h.includes(ctx.escapeHtml(ctx.relTexte(f, v))), t.id + '.' + k + ' visible');
+    });
+  }));
+  const hf = ctx.relFicheHtml(m, ctx.relEtat(), ctx.relListe(m).find(x => x.it.type.id === 'hottes'));
+  assert(!/<small>(ED|max|ex)/.test(hf) && hf.includes('<small>m/s</small>'), 'seules les vraies unités suivent la valeur');
+  // Valider, modifier, relire de nouveau
+  const inst = m.installations.hottes[0], c = 'hottes:' + inst.id;
+  const statut = () => ctx.relStatut(inst);
+  eq(statut(), '', 'à relire');
+  ctx.jrnVoir(inst);
+  ctx.relectureMaj('hottes', 0, 'ok', true, true);
+  eq(statut(), 'ok', 'validée');
+  inst.data._plan = { id: 'p', x: 1, y: 1 }; inst.data._mod = Date.now() + 50;
+  eq(statut(), 'ok', 'épingle déplacée : toujours validée');
+  const avant = inst.data.vpe_largeur_cm;
+  inst.data.vpe_largeur_cm = '99';
+  eq(statut(), 'modifiee', 'mesure changée : à relire');
+  assert(ctx.vbEtat(m).modifiees === 1, 'signalée en fin de mission');
+  ctx.relectureMaj('hottes', 0, 'c', 'Largeur ?');
+  eq(statut(), 'remarque', 'écrire une remarque ne valide pas la modification');
+  inst.data.vpe_largeur_cm = avant;
+  // Transfert et import : l’empreinte suit
+  ctx.relectureMaj('hottes', 0, 'ok', true, true);
+  const copie = clone(m); ctx.normalizeMission(copie);
+  eq(ctx.relStatut(copie.installations.hottes[0]), 'ok', 'toujours validée après transfert');
+  // Ancienne relecture, sans empreinte
+  eq(ctx.relStatut({ data: { _relecture: { ok: true, c: '' }, _mod: 5 } }), 'ok', 'ancienne validation gardée');
+  // Filtres et tableau
+  const r = ctx.relEtat(); r.filtre = 'ns';
+  assert(ctx.relFiltree(ctx.relListe(m), r).every(x => x.it.status.cls === 'status-bad'), 'filtre non satisfaisantes');
+  r.filtre = 'toutes'; r.tri = { k: 'points', s: 1 };
+  const tab = ctx.relTableauHtml(ctx.relListe(m), r);
+  eq((tab.match(/<tr class="rel-t-/g) || []).length, ctx.relListe(m).length, 'une ligne par installation');
+  // Contenu piégé
+  m.installations.hottes[1].data.reference_equipement = '<img src=x onerror=1>'; m.installations.hottes[1].data._mod = Date.now();
+  assert(!ctx.relTableauHtml(ctx.relListe(m), r).includes('<img src=x'), 'texte échappé');
+});
+
+test('v2.76 : fiche neuve, lieu et date repris', ctx => {
+  const m = loadDemo(ctx), T = id => ctx.getInstallationType(id);
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
+  ctx.INSTALLATION_TYPES.forEach(t => (m.installations[t.id] || []).forEach(i => { delete i.data._mod; }));
+  const neuve = id => { ctx.state.view = 'type-list'; ctx.addInstallation(id); return m.installations[id][m.installations[id].length - 1]; };
+  eq(Object.keys(neuve('sorbonnes').data).length, 0, 'aucune saisie récente : fiche vide');
+  const h = m.installations.hottes[0]; h.data.niveau = 'R+2'; h.data.date_mesure = ctx.todayFr(); ctx.touchInstallation(h);
+  const s = neuve('sorbonnes');
+  eq([s.data.batiment, s.data.niveau, s.data.date_controle], [h.data.batiment, 'R+2', ctx.todayFr()], 'bâtiment, niveau, date');
+  eq(Object.keys(s.data).filter(k => k[0] !== '_').length, 3, 'rien d’autre n’est repris');
+  eq(ctx.installationStatus(T('sorbonnes'), s).state, 'todo', 'toujours « à faire »');
+  assert(ctx.contexteBandeauHtml('sorbonnes', s).includes('Effacer'), 'dit en tête de fiche');
+  ctx.contexteEffacer('sorbonnes');
+  eq(Object.keys(s.data).filter(k => k[0] !== '_').length, 0, 'effacé');
+  const s2 = neuve('sorbonnes'); s2.data.batiment = 'Autre';
+  assert(ctx.hasRealInstallationData(s2.data), 'une case changée : fiche commencée');
+  // Date d’une ancienne visite, saisie trop ancienne
+  h.data.date_mesure = '01/02/2020'; ctx.touchInstallation(h); delete s2.data.batiment; delete s2.data.date_controle; delete s2.data._mod; delete s.data._mod;
+  assert(!neuve('sorbonnes').data.date_controle, 'date passée non recopiée');
+  eq(ctx.contexteVisite(m, Date.now() + 4 * 3600 * 1000), null, 'plus de 3 h : rien');
+});
+
 test('finitions : positions des points, étiquette sur planche entamée, visa', ctx => {
   eq(ctx.pointsRond(20, 4), [1.3, 5, 15, 18.7], 'Ø20 cm, 4 points : aires égales');
   eq(ctx.pointsRond(20, 3), null, 'nombre impair refusé');
@@ -3326,7 +3404,7 @@ test('v2.72 : types cochés sans installation, fiche qui ne saute plus, pavé, c
     const d = { data: Object.assign({}, inst.data, { [date.key]: ctx.todayFr() }) };
     assert(ctx.gwBigText('bureaux', date, d).includes('today-fait'), '« Aujourd’hui » gardé, grisé');
   }
-  assert(ctx.fieldHint('required-filled').includes('field-hint-place'), 'case remplie : même hauteur');
+  eq(ctx.fieldHint('required-filled'), ctx.fieldHint('required-empty'), 'case vide ou remplie : même hauteur');
   // Pavé : barre d’avis effacée pendant la frappe
   const css = fs.readFileSync(path.join(APP, 'js/main.css'), 'utf8');
   assert(/body\.pave-ouvert \.fpg-barre \{ display: none; \}/.test(css), 'barre d’avis masquée pendant la frappe');
