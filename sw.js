@@ -1,10 +1,18 @@
 // sw.js - Service Worker Contrôle Aération
-// IMPORTANT : incrémenter CACHE_NAME à chaque changement significatif de js/*.js ou main.css, sinon
-// les techniciens de terrain restent bloqués sur une version périmée (cf. incident du 19/08/2026 :
-// des correctifs export-pdf.js n'étaient pas pris en compte malgré un rechargement normal de la
-// page, car fetch() sans option "cache" consulte le cache HTTP heuristique du navigateur avant même
-// d'atteindre ce fetch handler "network-first" — un simple F5 ne suffisait pas).
-const CACHE_NAME = 'aeration-v2.74';
+// IMPORTANT : incrémenter CACHE_NAME à chaque livraison (= APP_VERSION, vérifié par les tests) : sans cela,
+// les techniciens ne voient pas la mise à jour.
+//
+// Fonctionnement depuis la v2.75 (audit du 2026-12-24) : les fichiers de l'appli sont lus SUR L'APPAREIL,
+// tous de la même version ; le réseau ne sert plus qu'à préparer la version suivante. Avant, chaque fichier
+// était demandé au réseau d'abord, sans délai maximal : avec un réseau accroché mais muet (sous-sol, parking),
+// l'appli restait bloquée à l'ouverture alors que tout était sur l'appareil, et une mise à jour en cours de
+// publication pouvait mélanger deux versions.
+//  - installation : tous les fichiers de la version, relus sur le serveur (cache: 'reload', GitHub les garde
+//    10 minutes) ; s'il en manque un seul, l'installation échoue, l'ancienne version continue et le
+//    navigateur réessaie plus tard ;
+//  - activation : bandeau « Nouvelle version disponible » (js/app.js), jamais pendant une saisie ;
+//  - fichier absent de la liste : réseau, 8 s au plus, puis copie gardée.
+const CACHE_NAME = 'aeration-v2.75';
 const META_CACHE = 'aeration-meta'; // repère de la version en service (voir 'install')
 const urlsToCache = [
   './',
@@ -17,8 +25,34 @@ const urlsToCache = [
   './web-app-manifest-512x512.png',
   './web-app-manifest-maskable-512x512.png',
   './assets/logo-socotec.jpg',
-  './assets/demo/mission-demo.json',
-  './assets/demo/mission-demo-complete.json',
+  // Images du rapport : absentes jusqu'à la v2.74, le premier rapport créé sans réseau échouait
+  './assets/report/banner-rapport.jpg',
+  './assets/report/cta-schema.jpg',
+  './assets/report/divider-box-peinture.jpg',
+  './assets/report/divider-bras-aspiration.png',
+  './assets/report/divider-bureaux-1.jpg',
+  './assets/report/divider-bureaux-2.jpg',
+  './assets/report/divider-cabines-peinture.png',
+  './assets/report/divider-cta.jpg',
+  './assets/report/divider-erp.png',
+  './assets/report/divider-extracteur.jpg',
+  './assets/report/divider-gaz-echappement-1.jpg',
+  './assets/report/divider-gaz-echappement-2.jpg',
+  './assets/report/divider-hottes.png',
+  './assets/report/divider-installations-diverses.png',
+  './assets/report/divider-local-specifique.png',
+  './assets/report/divider-locaux-charge-1.jpg',
+  './assets/report/divider-locaux-charge-2.jpg',
+  './assets/report/divider-locaux-fumeurs.jpg',
+  './assets/report/divider-menuiserie.jpg',
+  './assets/report/divider-recyclage.jpg',
+  './assets/report/divider-sanitaires.png',
+  './assets/report/divider-sorbonnes.png',
+  './assets/report/divider-torches.jpg',
+  './assets/report/divider-tts.jpg',
+  './assets/report/methodo-equipements.png',
+  './assets/report/methodo-hottes.png',
+  './assets/report/sorbonne-schema.png',
   './js/icons.js',
   './js/lazy-libs.js',
   './js/state.js',
@@ -41,6 +75,7 @@ const urlsToCache = [
   './js/wizard-engine.js',
   './js/fiche-page.js',
   './js/vue-bureau.js',
+  './js/recalcul.js',
   './js/wizard-grid.js',
   './js/wizard-sanitaires.js',
   './js/site-overview.js',
@@ -119,11 +154,6 @@ const urlsToCache = [
   './js/constat.js',
   './js/pdf.min.js',
   './js/pdf.worker.min.js',
-  // Lecture de la plaque (js/plaque-lecture.js) : chargés au premier usage, gardés hors ligne
-  './js/ocr/tesseract.min.js',
-  './js/ocr/worker.min.js',
-  './js/ocr/tesseract-core-simd-lstm.wasm.js',
-  './js/ocr/fra.traineddata',
   './js/premium.js',
   './js/confort.js',
   './js/serenite.js',
@@ -136,37 +166,52 @@ const urlsToCache = [
   './js/main.css'
 ];
 
+// Confort : leur absence n'empêche pas d'installer la version, ils seront demandés au réseau si besoin
+const facultatifs = [
+  './assets/demo/mission-demo.json',
+  './assets/demo/mission-demo-complete.json',
+  // Lecture de la plaque (js/plaque-lecture.js) : chargés au premier usage, gardés hors ligne
+  './js/ocr/tesseract.min.js',
+  './js/ocr/worker.min.js',
+  './js/ocr/tesseract-core-simd-lstm.wasm.js',
+  './js/ocr/fra.traineddata'
+];
+
+const DELAI_RESEAU = 8000;
+
+function telecharger(cache, url, essais) {
+  return fetch(new Request(url, { cache: 'reload' })).then(function (r) {
+    if (!r || !r.ok) throw new Error(url + ' : ' + (r && r.status));
+    return cache.put(url, r);
+  }).catch(function (err) {
+    if (essais > 1) return telecharger(cache, url, essais - 1);
+    throw err;
+  });
+}
+
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      var allOk = true;
-      return Promise.all(urlsToCache.map(function (url) {
-        return cache.add(url).catch(function (err) {
-          allOk = false;
-          console.warn('[SW] Fichier ignoré:', url, err);
-        });
-      })).then(function () {
-        // Marqueur lu par 'activate' ci-dessous (audit du 2026-09-18) : sous connexion instable sur
-        // le terrain, un seul fichier peut échouer à se mettre en cache ici sans faire échouer
-        // l'installation entière (juste averti en console). Si on purge quand même les anciennes
-        // versions à l'activation, ce fichier manquant n'a alors plus AUCUN exemplaire disponible
-        // hors-ligne. On garde donc les anciennes caches comme filet tant qu'une mise en cache
-        // complète n'a pas réussi.
-        return cache.put('__precache_status__', new Response(allOk ? 'ok' : 'partial'));
-      }).then(function () {
-        // Versions en attente jamais activées (« Plus tard ») : retirées, sauf celle en service
-        if (!allOk) return;
-        return caches.open(META_CACHE).then(function (meta) { return meta.match('actif'); })
-          .then(function (r) { return r ? r.text() : null; })
-          .then(function (actif) {
-            if (!actif) return; // version en service inconnue : on ne touche à rien
-            return caches.keys().then(function (names) {
-              return Promise.all(names.map(function (n) {
-                if (n !== CACHE_NAME && n !== actif && n !== META_CACHE) return caches.delete(n);
-              }));
-            });
-          }).catch(function () {});
+      return Promise.all(urlsToCache.map(function (url) { return telecharger(cache, url, 3); })).then(function () {
+        return Promise.all(facultatifs.map(function (url) {
+          return telecharger(cache, url, 2).catch(function (err) { console.warn('[SW] Fichier facultatif ignoré :', url, err); });
+        }));
       });
+    }).catch(function (err) {
+      // Version incomplète : retirée, celle en service continue
+      return caches.delete(CACHE_NAME).then(function () { throw err; });
+    }).then(function () {
+      // Versions en attente jamais activées (« Plus tard ») : retirées, sauf celle en service
+      return caches.open(META_CACHE).then(function (meta) { return meta.match('actif'); })
+        .then(function (r) { return r ? r.text() : null; })
+        .then(function (actif) {
+          if (!actif) return; // version en service inconnue : on ne touche à rien
+          return caches.keys().then(function (names) {
+            return Promise.all(names.map(function (n) {
+              if (/^aeration-v/.test(n) && n !== CACHE_NAME && n !== actif) return caches.delete(n);
+            }));
+          });
+        }).catch(function () {});
     })
     // Pas de skipWaiting() automatique ici : la nouvelle version reste "en attente" tant que
     // l'utilisateur n'a pas confirmé via le bandeau "Nouvelle version disponible" (js/app.js), pour
@@ -176,41 +221,55 @@ self.addEventListener('install', function (event) {
 
 self.addEventListener('message', function (event) {
   if (event.data === 'skipWaiting') self.skipWaiting();
+  // Activation sans demander (js/app.js, à l'ouverture) : seulement si l'appli n'est pas ouverte ailleurs, une
+  // autre fenêtre en pleine saisie se rechargerait ; sinon le bandeau s'affiche
+  if (event.data === 'skipWaitingSiSeul') {
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (l) {
+      if (l.length <= 1) return self.skipWaiting();
+      if (event.source) event.source.postMessage('versionEnAttente');
+    }));
+  }
 });
 
 self.addEventListener('activate', function (event) {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(function (cache) { return cache.match('__precache_status__'); })
-      .then(function (statusResp) { return statusResp ? statusResp.text() : 'ok'; })
-      .then(function (status) {
-        if (status !== 'ok') return; // mise en cache incomplète : on ne touche pas aux anciennes versions
-        return caches.keys().then(function (names) {
-          return Promise.all(names.map(function (n) {
-            if (n !== CACHE_NAME && n !== META_CACHE) return caches.delete(n);
-          }));
-        });
-      })
+    caches.keys().then(function (names) {
+      return Promise.all(names.map(function (n) {
+        if (/^aeration-v/.test(n) && n !== CACHE_NAME) return caches.delete(n);
+      }));
+    })
       .then(function () { return caches.open(META_CACHE).then(function (meta) { return meta.put('actif', new Response(CACHE_NAME)); }).catch(function () {}); })
       .then(function () { return self.clients.claim(); })
   );
 });
 
-self.addEventListener('fetch', function (event) {
-  event.respondWith(
-    // cache: 'no-store' force une vraie requête réseau à chaque fois — sans ça, fetch() peut être
-    // satisfait par le cache HTTP heuristique du navigateur (pas de Cache-Control côté serveur) et ne
-    // jamais atteindre le réseau, malgré cette stratégie "network-first". C'est ce qui causait des
-    // rapports de version périmée persistant après un rechargement normal (cf. commentaire CACHE_NAME).
-    fetch(event.request, { cache: 'no-store' }).then(function (response) {
+// Réseau avec délai maximal ; la réponse est gardée pour la prochaine fois
+function reseau(request) {
+  var fini = false;
+  return new Promise(function (resolve, reject) {
+    var minuterie = setTimeout(function () { fini = true; reject(new Error('réseau muet')); }, DELAI_RESEAU);
+    fetch(request, { cache: 'no-store' }).then(function (response) {
+      clearTimeout(minuterie);
       if (response && response.status === 200) {
-        var copy = response.clone();
-        caches.open(CACHE_NAME).then(function (cache) { cache.put(event.request, copy); });
+        var copie = response.clone();
+        caches.open(CACHE_NAME).then(function (cache) { cache.put(request, copie); }).catch(function () {});
       }
-      return response;
-    }).catch(function () {
-      // Raccourcis de l'icône (index.html?raccourci=…) : la page en cache sans le paramètre, hors ligne
-      return caches.match(event.request).then(function (r) { return r || caches.match(event.request, { ignoreSearch: true }); });
+      if (!fini) resolve(response);
+    }, function (err) { clearTimeout(minuterie); if (!fini) reject(err); });
+  });
+}
+
+self.addEventListener('fetch', function (event) {
+  var request = event.request, url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return; // pas pour nous
+  event.respondWith(
+    caches.open(CACHE_NAME).then(function (cache) {
+      // Ouverture de l'appli, raccourcis compris (index.html?raccourci=…) : la page de cette version
+      return cache.match(request, { ignoreSearch: request.mode === 'navigate' });
+    }).then(function (gardee) {
+      return gardee || reseau(request).catch(function (err) {
+        return caches.match(request, { ignoreSearch: true }).then(function (r) { if (r) return r; throw err; });
+      });
     })
   );
 });

@@ -7,7 +7,8 @@ et comment la faire évoluer sans casser les rapports.
 
 - Application web installable sur téléphone (PWA), en JavaScript sans framework ni étape de compilation.
   Les fichiers du dépôt sont servis tels quels.
-- Fonctionne hors ligne : `sw.js` met en cache l'appli au premier chargement.
+- Fonctionne hors ligne : `sw.js` copie l'appli sur l'appareil au premier chargement ; ensuite les fichiers sont lus
+  sur l'appareil, tous de la même version, et le réseau ne sert qu'à préparer la version suivante.
 - Les données restent sur l'appareil du technicien (navigateur). Rien n'est envoyé sur un serveur.
 - Le rapport PDF est produit dans le navigateur avec pdfmake (`js/export-pdf.js`), au format du Rapso
   (outil Excel/VBA d'origine, dont les modules VBA exportés sont dans `rapso_modules/`).
@@ -24,14 +25,17 @@ puis ouvrir `http://localhost:8129`.
 
 ```bash
 node outils/tests/run.js
+node outils/tests/navigateur.js
 ```
 
-50 tests, environ 13 secondes, code de sortie 1 au moindre échec. Ils chargent les scripts dans l'ordre
+Le second essaie l'appli dans un vrai Edge, sans fenêtre : hors ligne, réseau muet, mise à jour, tous les écrans.
+
+Le premier : 150 tests, environ 30 secondes, code de sortie 1 au moindre échec. Ils chargent les scripts dans l'ordre
 d'`index.html`, sans navigateur, et vérifient la mission de démonstration, le rapport PDF, le compte rendu,
 l'export Excel, le relevé de valeurs de référence, les contrôles, la fusion, le plan du site, les schémas
 de réseau, les documents joints, les étiquettes QR, les objectifs avant mesure, et les calculs face au Rapso.
 Un test vérifie aussi que `APP_VERSION`, `CACHE_NAME` (sw.js) et la première entrée des Nouveautés
-concordent, et que chaque script d'`index.html` est dans le pré-cache de `sw.js` : un oubli de version
+concordent, et que chaque fichier demandé par l'appli est dans le pré-cache de `sw.js` : un oubli de version
 empêcherait les téléphones de voir la mise à jour.
 
 Puis, pour publier une nouvelle version aux techniciens :

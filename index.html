@@ -2,7 +2,9 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>// iPhone, iPad : évite l'agrandissement automatique à chaque case touchée (le zoom à deux doigts y reste permis)
+    if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.querySelector('meta[name=viewport]').content += ', maximum-scale=1.0';</script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Aération">
@@ -122,6 +124,7 @@
   <script src="js/index-synthese.js"></script>
   <script src="js/rapport-plus.js"></script>
   <script src="js/vue-bureau.js"></script>
+  <script src="js/recalcul.js"></script>
   <script src="js/sauvegarde.js"></script>
   <script src="js/constat.js"></script>
   <script src="js/auto-backup.js"></script>
