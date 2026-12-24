@@ -10,7 +10,8 @@
 
 const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
 const APP = path.resolve(__dirname, '../..');
-const FILTER = process.argv[2] || '';
+const PART = (/^--part=(\d+)\/(\d+)$/.exec(process.argv[2] || '') || []).slice(1).map(Number); // interne : une partie de la suite
+const FILTER = PART.length ? '' : process.argv[2] || '';
 
 // ————————————————————————————————————————————
 // Chargement de l'appli dans un contexte isolé
@@ -456,7 +457,7 @@ test('valeurs INRS écrites par l’appli comme le Rapso, référence vide = « 
   const echap = { type_vehicule: 'VEHICULE LEGER', type_captage: 'Captage récepteur (non fixé à l’échappement)', type_captage_adapte: 'Oui',
     forme_section: 'Circulaire', diametre_cote1: '10', vitesse_mode: 'Vitesse moyenne directe', vitesse: '15' };
   d = calc(ctx, 'gaz_echappement', echap);
-  eq([Number(d.debit_min_inrs), d.avis_constructeur], [1000, 'Non Satisfaisant'], 'échappement VL récepteur : 1000 m³/h (classeur Verdun)');
+  eq([Number(d.debit_min_inrs), d.avis_constructeur], [1000, 'Non Satisfaisant'], 'échappement VL récepteur : 1000 m³/h (classeur réel)');
   eq(Number(calc(ctx, 'gaz_echappement', Object.assign({}, echap, { type_vehicule: 'POIDS-LOURD et BUS', type_captage: 'Captage enveloppant (fixé à l’échappement)' })).debit_min_inrs), 1000, 'PL enveloppant');
   eq(calc(ctx, 'gaz_echappement', Object.assign({}, echap, { debit_reference: '500' })).avis_constructeur, 'Satisfaisant', 'référence client prioritaire sur l’INRS (Rapso)');
   eq(calc(ctx, 'gaz_echappement', Object.assign({}, echap, { type_captage_adapte: 'Non', debit_reference: '500' })).avis_constructeur, 'Non Satisfaisant', 'captage non adapté');
@@ -1304,6 +1305,39 @@ test('version : appli, cache hors ligne (sw.js) et Nouveautés concordent', ctx 
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   const manquants = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]).filter(s => !sw.includes("'./" + s + "'"));
   eq(manquants, [], 'chaque script d’index.html est dans le cache hors ligne');
+});
+
+test('audit : tout ce que l’appli peut demander est gardé hors ligne', ctx => {
+  const sw = fs.readFileSync(path.join(APP, 'sw.js'), 'utf8');
+  const listes = [...sw.matchAll(/^  '\.\/([^']+)',?$/gm)].map(m => m[1]);
+  eq(listes.filter(f => !fs.existsSync(path.join(APP, f))), [], 'fichiers listés mais absents (l’installation échouerait)');
+  const demandes = new Set(fs.readdirSync(path.join(APP, 'assets/report')).map(f => 'assets/report/' + f));
+  const code = fs.readdirSync(path.join(APP, 'js')).filter(f => /\.(js|css)$/.test(f) && !/min\.js$|vfs_|fonts-/.test(f)).map(f => fs.readFileSync(path.join(APP, 'js', f), 'utf8')).join('\n') + fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+  for (const m of code.matchAll(/['"(](?:\.\/)?((?:assets|js)\/[\w./-]+\.(?:js|css|png|jpg|svg|json|woff2|wasm))['")]/g)) if (fs.existsSync(path.join(APP, m[1]))) demandes.add(m[1]);
+  assert(demandes.size > 100, 'liste trop courte : ' + demandes.size);
+  eq([...demandes].filter(f => !listes.includes(f)), [], 'fichiers demandés mais pas gardés hors ligne');
+  return demandes.size + ' fichiers';
+});
+
+test('audit : anciennes fiches au résultat périmé, signalées et jamais changées seules', ctx => {
+  const m = loadDemo(ctx);
+  ctx.normalizeMission(m); ctx.state.missions = [m]; ctx.state.currentMissionId = m.id;
+  const l0 = ctx.recalculFiches(m).map(x => x.type.id + ' ' + x.avant + ' -> ' + x.apres + (x.vides ? ' ' + x.vides : ''));
+  eq(l0, [], 'démo : rien à signaler');
+  const t = ctx.getInstallationType('bureaux'), inst = m.installations.bureaux[0], cle = ctx.resolveAvisFieldKey(t);
+  const contraire = inst.data[cle] === 'Satisfaisant' ? 'Non Satisfaisant' : 'Satisfaisant';
+  inst.data[cle] = contraire; inst.data._mod = 1;
+  eq(ctx.recalculFiches(m).length, 1, 'fiche signalée');
+  assert(/résultat à revoir/.test(ctx.recalculCarteHtml(m)), 'carte');
+  eq(inst.data[cle], contraire, 'rien changé sans l’accord du technicien');
+  ctx.recalculLaisser(); eq(ctx.recalculFiches(m).length, 0, 'laissée telle quelle'); eq(inst.data[cle], contraire, 'toujours inchangée');
+  delete m._recalculLaisse; delete ctx._recalculVu[m.id];
+  ctx.recalculAppliquer(); assert(inst.data[cle] !== contraire, 'recalculée'); eq(ctx.recalculFiches(m).length, 0, 'plus rien');
+});
+
+test('audit : milliers séparés à l’écran, jamais dans la valeur', ctx => {
+  eq(ctx.milliersEcran('22028,53'), '22\u202f028,53', 'décimales'); eq(ctx.milliersEcran('1234567'), '1\u202f234\u202f567', 'millions');
+  eq(ctx.milliersEcran('950'), '950', 'petit nombre'); eq(ctx.milliersEcran('Bureau 1040'), 'Bureau 1040', 'texte');
 });
 
 test('photo de la plaque : reprise à la visite suivante, jamais copiée par « Dupliquer »', ctx => {
@@ -3457,11 +3491,182 @@ test('sur site v2.62 : installation la plus proche, temps restant, légende des 
   ctx.state.missions = [];
 });
 
+// ————————————————————————————————————————————
+// Audit du 2026-12-24 : effacer ou corriger une saisie, pas seulement bien la remplir
+// ————————————————————————————————————————————
+
+test('audit : une mesure effacée ou « / » efface aussi son résultat et son avis (tous les types)', ctx => {
+  const m = JSON.parse(fs.readFileSync(path.join(APP, 'assets/demo/mission-demo-complete.json'), 'utf8')).mission;
+  ctx.normalizeMission(m);
+  let essais = 0; const restes = new Set();
+  ctx.INSTALLATION_TYPES.forEach(t => (m.installations[t.id] || []).forEach(inst => {
+    const calcules = t.fields.filter(f => f.type === 'computed').map(f => f.key);
+    t.fields.forEach(f => {
+      const v = inst.data[f.key];
+      if (f.type !== 'number' && f.type !== 'grid') return;
+      if (v === undefined || v === '') return;
+      ['', '/'].forEach(vide => {
+        const a = { id: 1, data: clone(inst.data) };
+        a.data[f.key] = f.type === 'grid' ? [[vide]] : vide;
+        const b = clone(a); // même fiche, calculs repartis de zéro : ce qui doit s'afficher
+        calcules.concat(Object.keys(b.data._auto || {}).filter(k => k !== f.key)).forEach(k => { delete b.data[k]; });
+        delete b.data._auto;
+        ctx.applyCalculations(t.id, a); ctx.applyCalculations(t.id, b); essais++;
+        calcules.forEach(k => { if ((a.data[k] || '') !== (b.data[k] || '')) restes.add(t.id + ' : ' + f.key + ' « ' + vide + ' » laisse ' + k + ' = ' + a.data[k]); });
+      });
+    });
+  }));
+  eq([...restes].slice(0, 5), [], restes.size + ' résultats périmés');
+  assert(essais > 300, 'essais : ' + essais);
+  return essais + ' effacements';
+});
+
+test('audit : saisie à la main gardée, valeur calculée effacée (cabines, bras)', ctx => {
+  const cab = { data: { type_cabine: 'Fosse', longueur_cabine: '5', v1_mesuree: '0,4' } };
+  ctx.applyCalculations('cabines_peinture', cab);
+  eq(cab.data.v1_mesuree, '0,4', 'vitesse tapée gardée'); eq(cab.data.debit_mesure, '7200', 'débit calculé');
+  cab.data.v1_mesuree = '/'; ctx.applyCalculations('cabines_peinture', cab);
+  eq(cab.data.debit_mesure, '', 'débit calculé effacé'); eq(cab.data.v1_mesuree, '/', '« / » gardé');
+  cab.data.debit_mesure = '6800'; ctx.applyCalculations('cabines_peinture', cab);
+  eq(cab.data.debit_mesure, '6800', 'débit tapé gardé'); assert(!cab.data._auto, 'plus rien de calculé');
+  const bras = { data: { conditions_dispersion: 'Emission à faible vitesse en air modérément calme' } };
+  ctx.applyCalculations('bras_aspiration', bras); eq(bras.data.vitesse_captage, '0.5');
+  bras.data.conditions_dispersion = 'Gaz et vapeurs'; ctx.applyCalculations('bras_aspiration', bras);
+  eq(bras.data.vitesse_captage, '', 'vitesse imposée par l’ancienne condition retirée');
+});
+
+test('audit : nombres tapés à la française', ctx => {
+  [['1 200', 1200], ['1\u00a0200', 1200], ['1\u202f200,5', 1200.5], ['12 345 678', 12345678], ['1.200,5', 1200.5], ['1 200 m³/h', 1200],
+    ['-1 200', -1200], ['1,2', 1.2], ['0.35', 0.35], ['1.200', 1.2], ['7 à 10', 7], ['22', 22], ['5 m/s', 5]].forEach(x => eq(ctx.num(x[0]), x[1], '« ' + x[0] + ' »'));
+  ['', '/', '-', 'NC', '12 34', '1 2'].forEach(x => assert(isNaN(ctx.num(x)), '« ' + x + ' » n’est pas un nombre'));
+  const base = { forme_section: 'Circulaire', diametre_cote1: '30', vitesse_mode: 'Valeur directe', vitesse: '1' };
+  ['1200', '1 200', '1\u00a0200'].forEach(r => eq(calc(ctx, 'extracteur', Object.assign({ valeur_reference_recommandee: r }, base)).avis_constructeur, 'Non Satisfaisant', 'référence ' + r));
+  eq(calc(ctx, 'bureaux', { type_local: 'Bureaux', effectif: '10', type_ventilation: 'Soufflage', debit_total_mesure: '1 200' }).avis,
+    calc(ctx, 'bureaux', { type_local: 'Bureaux', effectif: '10', type_ventilation: 'Soufflage', debit_total_mesure: '1200' }).avis, 'bureau');
+  // Une mesure illisible reste signalée, « 1 200 » ne l'est plus
+  const f = { key: 'debit_total_mesure', label: 'Débit (m³/h)', type: 'number' };
+  assert(ctx.plausibilityIssue(f, '12 34') && !ctx.plausibilityIssue(f, '1 200'), 'contrôle de la saisie');
+});
+
+test('audit : référence de transport non chiffrée = pas de verdict', ctx => {
+  const avis = r => calc(ctx, 'hottes', { mesures_choisies: ['Vitesse de transport'], vt_type_polluant: 'Fumées', vt_mesuree: '9', vt_reference: r }).avis_vt;
+  eq(['', '/'].map(avis), ['Satisfaisant', 'Satisfaisant'], 'sans référence : plage INRS');
+  eq(['-', 'aucune', 'NC'].map(avis), Array(3).fill('Impossible de se prononcer'));
+  eq(avis('20'), 'Non Satisfaisant');
+});
+
+test('audit : fusion, une fiche avec photo que personne n’a touchée n’est pas un conflit', ctx => {
+  const A = loadDemo(ctx), h = A.installations.hottes[0].data;
+  Object.keys(A.installations).forEach(t => A.installations[t].forEach((i, n) => { i.data._mod = 1000 + n; }));
+  h.photo = [{ id: 'ph_1' }];
+  const B = clone(A);
+  B.installations.hottes[0].data.photo = [{ id: 'ph_9', src: 'ph_1' }]; // identifiant renouvelé à l'import
+  const r = ctx.mergeMissionInto(A, B);
+  eq([r.ajoutees, r.misesAJour, r.conflits.length], [0, 0, 0]); eq(h.photo, [{ id: 'ph_1' }], 'photo d’ici gardée');
+  // Annotée par le collègue : c'est une autre image
+  B.installations.hottes[0].data.photo[0].v = 5; B.installations.hottes[0].data._mod = 9000;
+  eq(ctx.mergeMissionInto(A, B).misesAJour, 1, 'photo annotée reprise');
+});
+
+test('audit : fusion, aller-retour d’un fichier : seules les vraies doubles saisies sont signalées', ctx => {
+  const A = loadDemo(ctx);
+  Object.keys(A.installations).forEach(t => A.installations[t].forEach(i => { i.data._mod = 1000; }));
+  const B = clone(A);
+  B._recu = { de: ctx.appareilId(), t: 2000, ici: 502000 }; // horloge du collègue en avance
+  const [c0, c1, c2] = [0, 1].map(i => A.installations.bureaux[i]).concat([A.installations.cta[0]]);
+  const b = x => Object.values(B.installations).flat().find(i => i.id === x.id);
+  b(c0).data.commentaire = 'Collègue'; b(c0).data._mod = 503000;       // lui seul
+  c1.data.commentaire = 'Moi'; c1.data._mod = 3000;                    // moi seul
+  c2.data.observation = 'Moi'; c2.data._mod = 4000; b(c2).data.observation = 'Lui'; b(c2).data._mod = 504000; // les deux
+  const r = ctx.mergeMissionInto(A, B);
+  eq([c0.data.commentaire, c1.data.commentaire], ['Collègue', 'Moi']);
+  eq(r.conflits.length, 1, 'un seul vrai conflit');
+  eq(ctx.importOrigine({ _exportDate: 'x', _appareil: 'a' }), null, 'date illisible');
+});
+
+test('audit : fusion, une installation supprimée ne revient pas', ctx => {
+  const A = loadDemo(ctx); ctx.state.missions = [A]; ctx.state.currentMissionId = A.id;
+  const B = clone(A), n = A.installations.hottes.length, parti = A.installations.hottes[0];
+  ctx.deleteInstallation('hottes', 0);
+  let r = ctx.mergeMissionInto(A, clone(B));
+  eq([A.installations.hottes.length, r.supprimees, r.ajoutees], [n - 1, 1, 0]);
+  assert(/non remise/.test(ctx.mergeReportText(r)), 'dit dans le bilan');
+  // Le collègue y a travaillé depuis : elle revient
+  const B2 = clone(B); B2.installations.hottes[0].data._mod = Date.now() + 1000;
+  r = ctx.mergeMissionInto(A, B2); eq([A.installations.hottes.length, r.ajoutees], [n, 1]);
+  // Supprimée par le collègue : gardée ici, mais signalée
+  const C = clone(B); C._supprimees = {}; C._supprimees[parti.id] = 1; C.installations.hottes.splice(0, 1);
+  r = ctx.mergeMissionInto(A, C); eq([A.installations.hottes.length, r.supprimeesAilleurs.length], [n, 1]);
+  // Annuler la suppression l'oublie
+  ctx.deleteInstallation('hottes', 0); ctx.performUndo(); assert(!(A._supprimees || {})[parti.id] || !Object.keys(A._supprimees).includes(String(A.installations.hottes[0].id)), 'annulation');
+});
+
+test('audit : fusion, les réglages du collègue sont repris', ctx => {
+  const A = loadDemo(ctx), B = clone(A), ids = A.installations.bureaux.map(i => i.id);
+  Object.assign(B, { groupes: [{ id: 'g1', nom: 'Réseau A', membres: [ids[0], ids[1]], ref: '1200', grandeur: '' }], contreVisite: { affaire: 'X' }, ordreBatiments: ['B', 'C'],
+    revisions: [{ nature: 'Version initiale', date: '01/12/2026', chrono: '' }], _materiel: { cone: true }, dvr: { actif: true, polluants: { 1: 'CO' }, exclus: {} }, devis: { cta: 2, hottes: 3 }, _mesVerifs: { clefs: true } });
+  B.donneesInternes.natureRevision = 'V2';
+  A.groupes = [{ id: 'g1', nom: 'Réseau A', membres: [ids[0]], ref: '', grandeur: '' }]; A.ordreBatiments = ['A', 'B']; A.devis = { cta: 1 };
+  B.installations.bureaux[0].data._note = 'Clé au poste'; B.installations.bureaux[0].data._journal = [1];
+  ctx.mergeMissionInto(A, B);
+  eq(A.groupes, [{ id: 'g1', nom: 'Réseau A', membres: [ids[0], ids[1]], ref: '1200', grandeur: '' }]);
+  eq([A.contreVisite, A.ordreBatiments, A._materiel, A._mesVerifs, A.devis], [{ affaire: 'X' }, ['A', 'B', 'C'], { cone: true }, { clefs: true }, { cta: 1, hottes: 3 }]);
+  eq([A.revisions.length, A.donneesInternes.natureRevision, A.dvr.actif, A.dvr.polluants[1]], [1, 'V2', true, 'CO']);
+  eq([A.installations.bureaux[0].data._note, A.installations.bureaux[0].data._journal], ['Clé au poste', undefined], 'note reprise, historique propre à l’appareil');
+});
+
+test('audit : fichier piégé, aucun code dans l’appli', ctx => {
+  const m = loadDemo(ctx), mal = "1');alert(1);('";
+  m.id = '1);alert(1);('; m.installations.hottes[0].id = mal; m.installations.hottes[0].data.photo = [{ id: mal, dataUrl: 'https://exemple.fr/x' }];
+  m.installations.hottes[0].data._plaque = mal; m.groupes = [{ id: mal, nom: 'G', membres: [] }];
+  const x = ctx.extractMissionFromImportData({ _format: 'AERATION_Mission_JSON', mission: m });
+  ctx.normalizeMission(x); ctx.state.missions = [x]; ctx.state.currentMissionId = x.id;
+  assert(typeof x.id === 'number', 'identifiant de mission'); assert(!x.installations.hottes[0].data.photo[0].dataUrl, 'adresse retirée');
+  ctx.state.currentTypeId = 'hottes'; ctx.state.currentInstIndex = 0;
+  const html = ctx.renderHome() + ctx.renderMissionDetail() + ctx.renderInstallationForm() + (ctx.state.groupeOuvert = x.groupes[0].id, ctx.renderGroupes());
+  assert(!/alert\(1\)/.test(html), 'code trouvé dans la page');
+  eq(ctx.extractMissionFromImportData(null), null); eq(ctx.extractMissionFromImportData({ id: 12, installations: {} }).id, 12, 'identifiant normal gardé');
+});
+
+test('audit : la photo va sur la fiche où elle a été prise, un échec est dit', async ctx => {
+  const m = ctx.createEmptyMission(); m.installations.hottes = [{ id: 1, data: {} }, { id: 2, data: {} }];
+  ctx.state.missions = [m]; ctx.state.currentMissionId = m.id; ctx.state.currentTypeId = 'hottes'; ctx.state.currentInstIndex = 0;
+  let lacher; const effacees = [];
+  ctx.compressImageFile = () => new Promise(r => { lacher = r; });
+  ctx.savePhotoBlob = () => Promise.resolve(); ctx.deletePhotoBlob = id => { effacees.push(id); return Promise.resolve(); }; ctx.photoQualiteVerifier = () => {};
+  const pause = () => new Promise(r => setTimeout(r, 5));
+  ctx.handleInstallationPhoto('hottes', 'photo', { files: [{}] }); await pause();
+  ctx.state.currentInstIndex = 1; lacher({}); await pause(); // passé à la fiche suivante pendant la compression
+  eq([(m.installations.hottes[0].data.photo || []).length, (m.installations.hottes[1].data.photo || []).length], [1, 0], 'photo sur la bonne fiche');
+  ctx.handleInstallationPhoto('hottes', 'photo', { files: [{}] }); await pause();
+  m.installations.hottes.splice(1, 1); lacher({}); await pause(); eq(effacees.length, 1, 'fiche supprimée entre-temps : photo retirée');
+  ctx.state.currentInstIndex = 0; ctx.savePhotoBlob = () => Promise.reject(Object.assign(new Error('x'), { name: 'QuotaExceededError' }));
+  ctx.handleInstallationPhoto('hottes', 'photo', { files: [{}] }); await pause(); lacher({}); await pause();
+  assert(/Mémoire de l’appareil pleine/.test(ctx.__alerts.join()), 'échec dit : ' + ctx.__alerts.join());
+});
+
 (async () => {
   let failed = 0, ran = 0;
   const t0 = Date.now();
-  for (const t of tests) {
+  if (!FILTER && !PART.length) {
+    // Suite entière : quatre parties en parallèle (chaque test recharge l'appli, aucun ne dépend d'un autre)
+    const N = 4, codes = await Promise.all(Array.from({ length: N }, (_, i) => new Promise(r => {
+      let s = ''; const p = require('child_process').spawn(process.execPath, [__filename, '--part=' + i + '/' + N]);
+      p.stdout.on('data', d => { s += d; }); p.stderr.on('data', d => { s += d; });
+      p.on('close', c => {
+        const bilan = /(\d+)\/(\d+) tests réussis/.exec(s);
+        process.stdout.write(s.replace(/\n\d+\/\d+ tests réussis.*\n/, ''));
+        if (bilan) { ran += +bilan[2]; failed += bilan[2] - bilan[1]; }
+        r(bilan ? c : 2);
+      });
+    })));
+    const incomplet = ran !== tests.length;
+    console.log('\n' + (ran - failed) + '/' + tests.length + ' tests réussis en ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s' + (incomplet ? ' — SUITE INCOMPLÈTE' : ''));
+    process.exit(incomplet || codes.some(c => c) ? 1 : 0);
+  }
+  for (const [n, t] of tests.entries()) {
     if (FILTER && !t.name.includes(FILTER)) continue;
+    if (PART.length && n % PART[1] !== PART[0]) continue;
     ran++;
     try {
       const note = await t.fn(loadApp());
