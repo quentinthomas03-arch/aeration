@@ -25,7 +25,7 @@ const APPLI = 'Ajout de l’appli — à valider';
 // Contenu : principes communs
 // ————————————————————————————————————————————
 const PRINCIPES = [
-  ['Saisie des nombres', 'Virgule ou point acceptés (« 2,5 » = 2.5). Une case vide n’est jamais comptée comme zéro, sauf mention contraire (WC, douches, lavabos des sanitaires).', 'Appli'],
+  ['Saisie des nombres', 'Virgule ou point acceptés (« 2,5 » = 2.5), espace des milliers aussi (« 1 200 » = 1200). Une mesure effacée ou remplacée par « / » efface le résultat et l’avis qui en dépendent. Une case vide n’est jamais comptée comme zéro, sauf mention contraire (WC, douches, lavabos des sanitaires).', 'Appli'],
   ['Surface d’une section', 'Circulaire : π × (D / 100)² / 4. Rectangulaire : (côté 1 / 100) × (côté 2 / 100). Dimensions saisies en cm, surface en m².', RAPSO],
   ['Débit', 'Débit (m³/h) = surface (m²) × vitesse (m/s) × 3 600.', RAPSO],
   ['Masse volumique', 'ρ = 1,293 × 273 / (273 + T) × (101 300 + P) / 101 300, T en °C, P = pression statique en Pa. Information affichée, elle n’intervient pas dans le débit.', RAPSO],
@@ -118,7 +118,7 @@ const TYPES = [
     ['Valeurs recommandées INRS', 'Écrites d’office comme dans le Rapso : 0,25 m/s pour la vitesse minimale, 0,5 m/s pour la vitesse moyenne.', RAPSO + ' (UserForm_HOTTE)'],
     ['Avis vitesses minimale et moyenne', 'Mesure ≥ 0,8 × référence ; référence « / » ou laissée vide : mesure ≥ valeur recommandée INRS.', RAPSO],
     ['Vitesse de transport recommandée', 'Selon le type de polluant (INRS ED 695, tableau VI) : fumées 7 à 10 m/s, poussières très fines 10 à 13, sèches 13 à 18, industrielles moyennes 18 à 20, lourdes 20 à 23, lourdes ou humides > 23, gaz et vapeurs : pas de minimum.', RAPSO + ' ; valeurs vérifiées sur l’ED 695 (2022)'],
-    ['Avis vitesse de transport', 'Avec référence : mesure ≥ 0,8 × référence. Sans référence (« / » ou vide) : mesure ≥ borne basse de la plage (« > 23 » : strictement au-dessus). Gaz et vapeurs : sans objet.', RAPSO],
+    ['Avis vitesse de transport', 'Avec référence : mesure ≥ 0,8 × référence. Référence non chiffrée (« NC », « - ») : impossible de se prononcer. Sans référence (« / » ou vide) : mesure ≥ borne basse de la plage (« > 23 » : strictement au-dessus). Gaz et vapeurs : sans objet.', RAPSO],
     ['Conclusion', 'Le moins favorable des avis des mesures choisies.', RAPSO]
   ], exemple: { mesures_choisies: ["Vitesse au point d'émission", 'Vitesse de transport'], vpe_largeur_cm: '120', vpe_hauteur_cm: '60', vpe_nb_points_largeur: '3', vpe_nb_points_hauteur: '2', vpe_grid: [['0.62', '0.58', '0.55'], ['0.51', '0.60', '0.57']], vpe_min_reference: '/', vpe_moy_reference: '/', vt_type_polluant: 'Fumées', vt_mesuree: '8.2', vt_reference: '/' },
   sorties: ['vpe_min', 'vpe_moyenne', 'vpe_debit', 'vpe_min_inrs', 'vpe_moy_inrs', 'avis_vpe_min', 'avis_vpe_moy', 'vt_inrs', 'avis_vt', ['conclusion', 'Conclusion']] },
