@@ -115,9 +115,12 @@ function render() {
   // Écran à l'horizontale : liste à gauche, fiche à droite (js/fiche-plus.js)
   var divisee = typeof ficheVueDivisee === 'function' && ficheVueDivisee();
   if (divisee) h = '<div class="fp-split">' + ficheListeLateraleHtml() + '<div class="fp-fiche">' + h + '</div></div>';
+  var relDefil = state.view === 'relecture' && typeof relDefilement === 'function' ? relDefilement() : null; // colonnes du poste de relecture
   document.getElementById('app').innerHTML = h;
+  if (relDefil) relDefilement(relDefil);
   // Saisie en tableau : page élargie sur tablette (js/saisie-tableau.js)
   if (document.body && document.body.classList) document.body.classList.toggle('vue-large', state.view === 'saisie-tableau' || divisee);
+  if (document.body && document.body.classList) document.body.classList.toggle('vue-relecture', state.view === 'relecture' && typeof vbPc === 'function' && vbPc()); // js/poste-relecture.js
   if (document.body && document.body.classList) document.body.classList.toggle('vue-bureau', (state.view === 'mission-detail' || divisee) && typeof vbPc === 'function' && vbPc()); // js/vue-bureau.js
   if (divisee) { var lat = document.querySelector('.fp-liste'), act = lat && lat.querySelector('.actif'); if (act) lat.scrollTop = act.offsetTop - lat.clientHeight / 2; }
   // Nouvel écran : en haut de page (un retour vers la liste garde sa position, juste en dessous)
@@ -141,7 +144,7 @@ function render() {
   if (typeof sereniteApresRendu === 'function') sereniteApresRendu(); // gaucher, astuces, valeur inhabituelle (js/serenite.js)
   if (typeof jrnVoir === 'function') { // historique des modifications (js/journal.js) : valeurs de départ
     var jm = typeof getCurrentMission === 'function' ? getCurrentMission() : null;
-    if (jm && state.view === 'installation-form') jrnVoir(jm.installations[state.currentTypeId] && jm.installations[state.currentTypeId][state.currentInstIndex]);
+    if (jm && ficheAffichee()) jrnVoir(jm.installations[state.currentTypeId] && jm.installations[state.currentTypeId][state.currentInstIndex]);
     if (jm && state.view === 'saisie-tableau' && state.tableau) (jm.installations[state.tableau.typeId] || []).forEach(jrnVoir);
   }
   if (state.view === 'profil-technicien' && typeof initVisaPad === 'function') initVisaPad(); // visa (js/finitions.js)

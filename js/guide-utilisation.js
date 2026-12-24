@@ -146,7 +146,7 @@ var GUIDE_UTILISATION_ETAPES = [
     icon: 'check',
     moment: 'bureau',
     titre: 'Relecture par un collègue',
-    texte: 'Transférez la mission au relecteur. Il ouvre menu ⋯ › « Relire la mission » : il valide chaque installation ou laisse un commentaire, puis « Relecture terminée ». Vous fusionnez son fichier : ses commentaires apparaissent en tête des fiches et dans « Vérifier avant de partir », et le rapport porte « Rapport vérifié par … le … ».'
+    texte: 'Transférez la mission au relecteur. Il ouvre menu ⋯ › « Relire la mission » : chaque fiche s’affiche en entier (mesures, références, photos, points à contrôler), il valide ou écrit une remarque, puis « Relecture terminée ». Une fiche modifiée ensuite redevient à relire. Sur ordinateur : Entrée valide et passe à la suivante, ↓ ↑ changent de fiche, et « Tableau des mesures » montre toutes les installations. Vous fusionnez son fichier : ses commentaires apparaissent en tête des fiches et dans « Vérifier avant de partir », et le rapport porte « Rapport vérifié par … le … ».'
   },
   {
     icon: 'copy',

@@ -141,6 +141,7 @@ function addInstallation(typeId) {
   var m = getCurrentMission();
   if (!m.installations[typeId]) m.installations[typeId] = [];
   var nouvelle = { id: generateId(), data: {} };
+  contexteAppliquer(m, getInstallationType(typeId), nouvelle.data); // js/contexte-visite.js
   m.installations[typeId].push(nouvelle);
   state.placerProposer = nouvelle.id; // « Placer sur le plan maintenant » mis en avant (js/grands-sites.js), s'il y a un plan
   persistMissions();
@@ -411,9 +412,8 @@ function computedLabelWithTag(label) {
 // "required-filled" ne renvoie plus de bandeau ici : la coche est désormais dans le libellé
 // (cf. fieldLabelWithTag) — un second signal "Renseigné" en toutes lettres en dessous était redondant.
 function fieldHint(state) {
-  if (state === 'required-empty') return '<div class="field-hint field-hint-required">À saisir</div>';
-  // Même hauteur une fois rempli : la fiche ne remonte pas sous le doigt (visite du 2026-12-14)
-  if (state === 'required-filled') return '<div class="field-hint field-hint-place" aria-hidden="true">&nbsp;</div>';
+  // « À saisir » sous chaque case (v2.76) : redondant avec la case grisée, la pastille du libellé et « 5 à remplir »
+  // en tête de partie, il coûtait une ligne par case. Rien non plus une fois remplie : la hauteur ne bouge pas.
   return '';
 }
 
@@ -581,6 +581,9 @@ function renderFieldInput(typeId, f, inst) {
 // depuis un autre onglet/écran) — auparavant un plantage possible en pleine saisie (audit du
 // 2026-09-18).
 
+// Une fiche est modifiable à l'écran : la fiche elle-même, ou une partie ouverte dans la relecture (js/poste-relecture.js)
+function ficheAffichee() { return state.view === 'installation-form' || state.view === 'relecture'; }
+
 function updateInstallationField(typeId, key, value) {
   var inst = getCurrentInstallation(typeId);
   if (!inst) return;
@@ -588,7 +591,7 @@ function updateInstallationField(typeId, key, value) {
   touchInstallation(inst);
   if (typeof applyCalculations === 'function') applyCalculations(typeId, inst);
   persistMissions();
-  if (state.view === 'installation-form') render();
+  if (ficheAffichee()) render();
 }
 
 function addCharger(typeId) {
@@ -632,7 +635,7 @@ function updateGridCell(typeId, key, r, c, value) {
   touchInstallation(inst);
   if (typeof applyCalculations === 'function') applyCalculations(typeId, inst);
   persistMissions();
-  if (state.view === 'installation-form') render();
+  if (ficheAffichee()) render();
 }
 
 function toggleInstallationCheckbox(typeId, key, option, checked) {
@@ -645,7 +648,7 @@ function toggleInstallationCheckbox(typeId, key, option, checked) {
   touchInstallation(inst);
   if (typeof applyCalculations === 'function') applyCalculations(typeId, inst);
   persistMissions();
-  if (state.view === 'installation-form') render();
+  if (ficheAffichee()) render();
 }
 
 // ⚠️ BUG CORRIGÉ : avant ce chantier, ce handler stockait la photo brute non compressée en base64

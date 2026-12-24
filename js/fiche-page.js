@@ -287,7 +287,7 @@ function renderFichePage(m, t, inst) {
     ICONS.arrowLeft + ' ' + escapeHtml(libelleRetourFiche(t)) + '</button>' + duplicateButtonHtml(t.id, state.currentInstIndex) + '</div>';
   h += installationNomHtml(t, inst);
   if (typeof noteInstallationBandeauHtml === 'function') h += noteInstallationBandeauHtml(inst);
-  if (typeof ncBandeauHtml === 'function') h += ncBandeauHtml(t.id, inst) + relectureBandeauHtml(inst);
+  if (typeof ncBandeauHtml === 'function') h += contexteBandeauHtml(t.id, inst) + ncBandeauHtml(t.id, inst) + relectureBandeauHtml(inst);
   if (typeof protBandeauHtml === 'function') h += protBandeauHtml(t.id, inst); // fiche terminée protégée (js/confort.js)
 
   h += fpgSommaireHtml(t, inst, etats, visibles);
@@ -332,7 +332,7 @@ function renderSanitairesPage(m, t, inst) {
     ICONS.arrowLeft + ' ' + escapeHtml(libelleRetourFiche(t)) + '</button>' + duplicateButtonHtml(t.id, state.currentInstIndex) + '</div>';
   h += installationNomHtml(t, inst);
   if (typeof noteInstallationBandeauHtml === 'function') h += noteInstallationBandeauHtml(inst);
-  if (typeof ncBandeauHtml === 'function') h += ncBandeauHtml('sanitaires', inst) + relectureBandeauHtml(inst);
+  if (typeof ncBandeauHtml === 'function') h += contexteBandeauHtml('sanitaires', inst) + ncBandeauHtml('sanitaires', inst) + relectureBandeauHtml(inst);
   if (typeof rdHtml === 'function') h += rdHtml('sanitaires', rdChamps('sanitaires'), inst); // nombre de WC, lavabos, douches d'un autre bloc
   var corps = [renderSanStep1(inst), renderSanStep2(inst),
     renderSanStep3(inst), renderSanStep4(inst)];

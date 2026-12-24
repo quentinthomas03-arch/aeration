@@ -40,8 +40,10 @@ function vbEtatCalcul(m) {
   if (typeof observationsARediger === 'function') e.observations = observationsARediger(m).length;
   if (typeof doublonsPossibles === 'function') e.doublons = doublonsPossibles(m).length;
   if (typeof batimentsSimilaires === 'function') e.batiments = batimentsSimilaires(m).length;
+  // Le rapport porte « vérifié par » : une fiche modifiée depuis doit être relue
+  e.modifiees = v.items.filter(function (x) { return relStatut(x.it.inst) === 'modifiee'; }).length;
   e.typesVides = vbTypesVides(m);
-  e.reste = e.aCompleter + e.observations + e.aRevoir + e.doublons + e.batiments + e.mission + e.typesVides.length;
+  e.reste = e.modifiees + e.aCompleter + e.observations + e.aRevoir + e.doublons + e.batiments + e.mission + e.typesVides.length;
   return e;
 }
 
@@ -92,9 +94,11 @@ function finMissionHtml(m, e) {
   if (e.aRevoir) l += vbLigne(VB_VERIF, e.aRevoir, pluriel(e.aRevoir, 'installation à revoir (écart, anomalie, marque)', 'installations à revoir (écarts, anomalies, marques)'));
   if (e.doublons) l += vbLigne(VB_VERIF, e.doublons, pluriel(e.doublons, 'doublon possible', 'doublons possibles'));
   if (e.batiments) l += vbLigne(VB_VERIF, e.batiments, pluriel(e.batiments, 'nom de bâtiment à harmoniser', 'noms de bâtiments à harmoniser'));
+  if (e.modifiees) l += vbLigne("state.view='relecture';relEtat().filtre='remarques';render();", e.modifiees, pluriel(e.modifiees, 'fiche modifiée depuis la relecture', 'fiches modifiées depuis la relecture'), true);
   if (e.mission) l += vbLigne(VB_VERIF, e.mission, pluriel(e.mission, 'point sur les infos de la mission', 'points sur les infos de la mission'));
   h += l ? '<div class="vb-lignes">' + l + '</div>' : '<div class="vb-ok">' + ICONS.check + ' Tout est complet : le rapport peut sortir.</div>';
   h += '<button type="button" class="btn btn-primary" onclick="exportRapportPdf();">' + ICONS.download + ' Rapport PDF</button>';
+  if (vbPc()) h += '<button type="button" class="btn btn-gray" onclick="state.view=\'relecture\';render();">' + ICONS.check + ' Relire et valider</button>'; // js/poste-relecture.js
   h += '<div class="vb-sorties">' +
     '<button type="button" class="btn btn-gray btn-small" onclick="state.view=\'relire-textes\';render();">' + ICONS.edit + ' Relire les textes</button>' +
     '<button type="button" class="btn btn-gray btn-small" onclick="envoyerRapport();">' + ICONS.upload + ' Envoyer</button>' +

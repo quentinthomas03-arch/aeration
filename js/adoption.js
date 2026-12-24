@@ -4,10 +4,17 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '2.75';
+var APP_VERSION = '2.76';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '2.76', date: '24/12/2026', items: [
+    'Relecture refaite (menu ⋯ › « Relire la mission », ou « Relire et valider » sur ordinateur) : la fiche entière sur un écran, avec la mesure, sa référence, ce qui décide l’avis, les photos et les points à contrôler. On valide et on passe à la suivante d’un toucher, ou avec la touche Entrée. Une partie se corrige sans quitter l’écran.',
+    'Sur ordinateur, « Tableau des mesures » : une ligne par installation (mesure, référence, N-1, avis, points à contrôler), à trier et à filtrer, avec l’observation du rapport modifiable.',
+    'Une fiche modifiée après avoir été validée redevient « à relire », avec la liste de ce qui a changé.',
+    'Nouvelle fiche : le bâtiment, le niveau et la date du jour sont repris de la fiche que vous venez de saisir. « Effacer » les retire d’un toucher.',
+    'Fiches plus courtes : « Aujourd’hui » et « / Aucune » (pas de référence) sont à droite de la case, et la ligne « À saisir » sous chaque case disparaît.'
+  ] },
   { version: '2.75', date: '24/12/2026', items: [
     'Une mesure effacée ou remplacée par « / » efface aussi son résultat et son avis. Avant, l’ancien « Satisfaisant » pouvait rester et sortir au rapport. Les fiches déjà enregistrées concernées sont listées sur la page mission : vous choisissez de les recalculer ou non.',
     '« 1 200 » est lu 1200 (il était lu 1), et une référence non chiffrée (« NC », « - ») pour une vitesse de transport donne « Impossible de se prononcer » au lieu de « Non Satisfaisant ».',

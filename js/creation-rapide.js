@@ -78,6 +78,7 @@ function creationRapideCreer(m, type, nom, bat) {
   var data = {}, champ = creationChampNom(type);
   if (champ) data[champ] = nom;
   if (bat && type.fields.some(function (f) { return f.key === 'batiment'; })) data.batiment = bat;
+  contexteAppliquer(m, type, data); // niveau et date de la fiche précédente (js/contexte-visite.js)
   if (!m.installations[type.id]) m.installations[type.id] = [];
   var inst = { id: generateId(), data: data };
   m.installations[type.id].push(inst);

@@ -166,12 +166,12 @@ function nextInstallationLabel(next) {
 // automatique (js/auto-backup.js), puis installation suivante ou retour à la liste.
 // Vue d'où la fiche a été ouverte : vue d'ensemble (avec sa position) ou liste du type (2026-10-05)
 function vueRetourFiche() {
-  return ['mission-detail', 'saisie-tableau', 'verification-depart'].indexOf(state.retourVue) !== -1 ? state.retourVue : 'type-list';
+  return ['mission-detail', 'saisie-tableau', 'verification-depart', 'relecture'].indexOf(state.retourVue) !== -1 ? state.retourVue : 'type-list';
 }
 
 function libelleRetourFiche(t) {
   var v = vueRetourFiche();
-  return v === 'mission-detail' ? 'Vue d’ensemble' : v === 'saisie-tableau' ? 'Tableau' : v === 'verification-depart' ? 'Vérification' : t.label;
+  return v === 'mission-detail' ? 'Vue d’ensemble' : v === 'saisie-tableau' ? 'Tableau' : v === 'verification-depart' ? 'Vérification' : v === 'relecture' ? 'Relecture' : t.label;
 }
 
 function finishInstallation(typeId, goNext, force) {

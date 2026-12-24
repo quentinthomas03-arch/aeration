@@ -63,7 +63,7 @@ function renderSanitairesWizard(m, t, inst) {
     ICONS.arrowLeft + ' ' + escapeHtml(libelleRetourFiche(t)) + '</button>' + duplicateButtonHtml(t.id, state.currentInstIndex) + '</div>';
   h += installationNomHtml(t, inst); // local / repère et bâtiment de la fiche ouverte
   if (typeof noteInstallationBandeauHtml === 'function') h += noteInstallationBandeauHtml(inst); // note de la visite (js/visite.js)
-  if (typeof ncBandeauHtml === 'function') h += ncBandeauHtml('sanitaires', inst) + relectureBandeauHtml(inst); // non contrôlée, relecture (js/qualite.js)
+  if (typeof ncBandeauHtml === 'function') h += contexteBandeauHtml('sanitaires', inst) + ncBandeauHtml('sanitaires', inst) + relectureBandeauHtml(inst); // non contrôlée, relecture (js/qualite.js)
 
   h += '<div class="wizard-progress">';
   SANITAIRES_STEP_LABELS.forEach(function (_, i) {

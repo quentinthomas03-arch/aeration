@@ -47,8 +47,10 @@ function gwChampReference(f) {
 }
 function gwSansReferenceHtml(typeId, f, val) {
   if (!gwChampReference(f) || String(val).trim() === '/') return '';
-  return '<button type="button" class="today-btn" onclick="gwField(\'' + typeId + '\',\'' + f.key + '\',\'/\');">/ Aucune valeur de référence</button>';
+  return '<button type="button" class="today-btn" title="Aucune valeur de référence" aria-label="Aucune valeur de référence" onclick="gwField(\'' + typeId + '\',\'' + f.key + '\',\'/\');">/ Aucune</button>';
 }
+// Bouton à droite de la case, sur la même ligne (v2.76) : dessous, il ajoutait une ligne à chaque date et référence
+function gwAvecBouton(champ, bouton) { return bouton ? '<div class="champ-bouton">' + champ + bouton + '</div>' : champ; }
 
 function gwBigText(typeId, f, inst) {
   var val = inst.data[f.key] !== undefined ? inst.data[f.key] : '';
@@ -64,9 +66,9 @@ function gwBigText(typeId, f, inst) {
   var today = isVisitDateField(f)
     ? todayButtonHtml('gwField(\'' + typeId + '\',\'' + f.key + '\',todayFr());', val === todayFr()) : '';
   return '<div class="field-big">' + fieldLabelWithTag(f, st) +
-    '<input type="text" class="input-text-big state-' + st + '" value="' + escapeHtml(val) +
+    gwAvecBouton('<input type="text" class="input-text-big state-' + st + '" value="' + escapeHtml(val) +
     '"' + (isVisitDateField(f) ? ' inputmode="numeric" placeholder="jj/mm/aaaa"' : '') +
-    ' onchange="gwField(\'' + typeId + '\',\'' + f.key + '\',this.value);">' + today + gwSansReferenceHtml(typeId, f, val) + suggestions + fieldHint(st) +
+    ' onchange="gwField(\'' + typeId + '\',\'' + f.key + '\',this.value);">', today + gwSansReferenceHtml(typeId, f, val)) + suggestions + fieldHint(st) +
     appareilsRepriseHtml(typeId, f, inst) + '</div>';
 }
 
@@ -78,9 +80,10 @@ function gwBigNumber(typeId, f, inst) {
   var champ = '<input type="text" inputmode="decimal" class="input-big state-' + st + '" value="' + escapeHtml(val) +
     '" onchange="gwField(\'' + typeId + '\',\'' + f.key + '\',this.value);">';
   if (typeof ficheEstEntier === 'function' && ficheEstEntier(f)) champ = ficheStepper(typeId, f, champ); // − / + (js/fiche-plus.js)
+  champ = gwAvecBouton(champ, gwSansReferenceHtml(typeId, f, val));
   if (typeof sgPastillesHtml === 'function') champ += sgPastillesHtml(typeId, f, inst); // valeurs déjà saisies (js/saisie-groupee.js)
   if (typeof pmBoutonHtml === 'function') champ += pmBoutonHtml(typeId, f, inst); // volume mesuré sur le plan (js/plan-mesure.js)
-  return '<div class="field-big">' + fieldLabelWithTag(f, st) + champ + gwSansReferenceHtml(typeId, f, val) + fieldHint(st) +
+  return '<div class="field-big">' + fieldLabelWithTag(f, st) + champ + fieldHint(st) +
     plausibilityHintHtml(typeId, f, val) + gwN1Hint(typeId, f.key, inst) +
     (typeof fieldAssistHtml === 'function' ? fieldAssistHtml(typeId, f, inst) : '') +
     (typeof aidesMesureHtml === 'function' ? aidesMesureHtml(typeId, f, inst) : '') + // bouches, tour du conduit (js/aides-mesure.js)
@@ -369,7 +372,7 @@ function renderGenericWizard(m, t, inst) {
     ICONS.arrowLeft + ' ' + escapeHtml(libelleRetourFiche(t)) + '</button>' + duplicateButtonHtml(t.id, state.currentInstIndex) + '</div>';
   h += installationNomHtml(t, inst); // local / repère et bâtiment de la fiche ouverte
   if (typeof noteInstallationBandeauHtml === 'function') h += noteInstallationBandeauHtml(inst); // note de la visite (js/visite.js)
-  if (typeof ncBandeauHtml === 'function') h += ncBandeauHtml(t.id, inst) + relectureBandeauHtml(inst); // non contrôlée, relecture (js/qualite.js)
+  if (typeof ncBandeauHtml === 'function') h += contexteBandeauHtml(t.id, inst) + ncBandeauHtml(t.id, inst) + relectureBandeauHtml(inst); // non contrôlée, relecture (js/qualite.js)
 
   h += '<div class="wizard-progress">';
   visibleIdx.forEach(function (_, i) {

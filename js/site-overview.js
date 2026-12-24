@@ -9,7 +9,8 @@ var OVERVIEW_GROUP_THRESHOLD = 15;
 // dernière étape du wizard sanitaires visitée), jamais un champ de rapport — ignorée pour décider
 // si une installation a été "commencée", et jamais lue par l'export Word/JSON.
 function hasRealInstallationData(data) {
-  return Object.keys(data || {}).some(function (k) { return k.charAt(0) !== '_'; });
+  // Bâtiment, niveau et date repris de la fiche précédente : pas encore une saisie (js/contexte-visite.js)
+  return Object.keys(data || {}).some(function (k) { return k.charAt(0) !== '_' && !(data._contexte && contexteRepris(data, k)); });
 }
 
 // Le schéma n'a pas de convention unique pour le champ d'avis final (voir catalogue des 18 types) :
@@ -342,7 +343,7 @@ function overviewRowTitle(it) {
     var k = OVERVIEW_TITLE_KEYS[i];
     if (inst.data[k] && !/^[\/-]$/.test(String(inst.data[k]).trim()) && type.fields.some(function (f) { return f.key === k; })) return String(inst.data[k]);
   }
-  var f2 = type.fields.find(function (f) { return f.type === 'text' && f.key !== 'batiment' && f.key !== 'niveau' && !/date/.test(f.key) && inst.data[f.key]; });
+  var f2 = type.fields.find(function (f) { return f.type === 'text' && f.key !== 'batiment' && f.key !== 'niveau' && !/date/.test(f.key) && inst.data[f.key] && !/^\s*[\/-]\s*$/.test(String(inst.data[f.key])); });
   var v2 = f2 ? inst.data[f2.key] : '';
   return v2 || ('#' + (it.idx + 1));
 }

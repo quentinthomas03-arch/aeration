@@ -9,7 +9,17 @@
 
 var _recalculVu = {}; // par mission : liste établie une fois par ouverture, puis à chaque fiche modifiée
 
+// Résultat gardé fiche par fiche (v2.76) : modifier une fiche ne recalcule plus toutes les autres (1,2 s pour 260)
+var _recalculFiche = typeof WeakMap === 'function' ? new WeakMap() : null;
 function recalculEcart(type, inst) {
+  var mod = inst && inst.data && inst.data._mod, vu = _recalculFiche && mod && _recalculFiche.get(inst);
+  if (vu && vu.data === inst.data && vu.mod === mod) return vu.ecart;
+  var ecart = recalculEcartCalcul(type, inst);
+  if (_recalculFiche && mod) _recalculFiche.set(inst, { data: inst.data, mod: mod, ecart: ecart });
+  return ecart;
+}
+
+function recalculEcartCalcul(type, inst) {
   var d = inst && inst.data;
   if (!d || d._nonControle || !CALC_RULES[type.id] || !hasRealInstallationData(d)) return null;
   var essai = { data: JSON.parse(JSON.stringify(d)) };
@@ -63,7 +73,11 @@ function recalculCarteHtml(m) {
 function recalculAppliquer() {
   var m = getCurrentMission();
   if (!m) return;
-  recalculFiches(m).forEach(function (x) { applyCalculations(x.type.id, x.inst); });
+  recalculFiches(m).forEach(function (x) {
+    applyCalculations(x.type.id, x.inst);
+    touchInstallation(x.inst); // la fiche a changé : fusion, relecture et contrôles en tiennent compte
+    if (_recalculFiche) _recalculFiche.delete(x.inst);
+  });
   delete _recalculVu[m.id];
   persistMissions();
   render();

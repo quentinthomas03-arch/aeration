@@ -202,37 +202,22 @@ function relectureDe(inst) {
   return inst && inst.data && inst.data._relecture ? inst.data._relecture : null;
 }
 
-function renderRelecture() {
-  var m = getCurrentMission();
-  if (!m) { state.view = 'home'; return renderHome(); }
-  var items = overviewOrderedItems(m), p = (typeof getProfilTechnicien === 'function' && getProfilTechnicien()) || {};
-  var valides = items.filter(function (it) { var r = relectureDe(it.inst); return r && r.ok; }).length;
-  var h = '<button class="back-btn" onclick="state.view=\'mission-detail\';render();">' + ICONS.arrowLeft + ' ' + escapeHtml(missionNom(m)) + '</button>';
-  h += '<div class="card"><h1>' + ICONS.check + ' Relecture de la mission</h1><p class="subtitle">Validez chaque installation ou laissez un commentaire au technicien. Renvoyez-lui ensuite la mission (fichier .json) : il la fusionne et voit vos remarques dans les fiches.</p>';
-  if (m.relecture && m.relecture.statut === 'validee') h += '<div class="relecture-ok">' + ICONS.check + ' Relecture terminée par ' + escapeHtml(m.relecture.par) + ' le ' + escapeHtml(m.relecture.date) + '</div>';
-  h += '<div class="relecture-compte">' + valides + ' / ' + items.length + ' installation(s) validée(s)</div></div>';
-  items.forEach(function (it) {
-    var r = relectureDe(it.inst) || {}, cle = it.type.id + '\',' + it.idx;
-    h += '<div class="card relecture-item' + (r.ok ? ' ok' : (r.c ? ' remarque' : '')) + '">' +
-      '<div class="relecture-tete" onclick="openOverviewInstallation(\'' + cle + ');"><div><div class="overview-row-kicker">' + escapeHtml(it.type.label) + (it.inst.data.batiment ? ' · ' + escapeHtml(it.inst.data.batiment) : '') + '</div>' +
-      '<div class="overview-row-title">' + escapeHtml(overviewRowTitle(it)) + '</div><div class="subtitle ' + it.status.cls + '-texte">' + escapeHtml(it.status.text) + '</div></div>' + ICONS.chevronRight + '</div>' +
-      '<textarea class="input" rows="2" maxlength="500" placeholder="Commentaire pour le technicien (facultatif)" onchange="relectureMaj(\'' + cle + ',\'c\',this.value);">' + escapeHtml(r.c || '') + '</textarea>' +
-      '<button type="button" class="btn btn-small ' + (r.ok ? 'btn-primary' : 'btn-gray') + '" onclick="relectureMaj(\'' + cle + ',\'ok\',' + (r.ok ? 'false' : 'true') + ');">' + ICONS.check + (r.ok ? ' Validée' : ' Valider') + '</button></div>';
-  });
-  h += '<div class="card"><label class="label" for="relecteur">Relu par</label><input type="text" class="input" id="relecteur" maxlength="80" value="' + escapeHtml((m.relecture && m.relecture.par) || p.nom || '') + '">' +
-    '<button type="button" class="btn btn-primary" onclick="relectureTerminer();">' + ICONS.check + ' Relecture terminée : rapport vérifié</button></div>';
-  return h;
-}
+// Écran de relecture : js/poste-relecture.js (v2.76)
 
-function relectureMaj(typeId, idx, cle, valeur) {
+// sansRendu : l'appelant affiche lui-même la suite (js/poste-relecture.js)
+function relectureMaj(typeId, idx, cle, valeur, sansRendu) {
   var m = getCurrentMission(), inst = m && m.installations[typeId] && m.installations[typeId][idx];
   if (!inst) return;
   var r = inst.data._relecture || { ok: false, c: '' };
+  // Fiche modifiée depuis la validation : écrire une remarque ne la valide pas de nouveau
+  if (cle !== 'ok' && typeof relStatut === 'function' && relStatut(inst) === 'modifiee') r.ok = false;
   if (cle === 'ok') r.ok = !!valeur; else r.c = String(valeur || '').trim().slice(0, 500);
   if (!r.ok && !r.c) delete inst.data._relecture; else inst.data._relecture = r;
   if (typeof touchInstallation === 'function') touchInstallation(inst);
+  // Empreinte de ce qui a été relu : toute modification ensuite rend la fiche « à relire » (js/poste-relecture.js)
+  if (inst.data._relecture) { r.t = inst.data._mod || Date.now(); r.s = relEmpreinte(inst.data); }
   persistMissions();
-  if (cle === 'ok') render();
+  if (cle === 'ok' && !sansRendu) render();
 }
 
 function relectureTerminer() {
@@ -240,7 +225,7 @@ function relectureTerminer() {
   if (!m) return;
   var par = String((document.getElementById('relecteur') || {}).value || '').trim().slice(0, 80);
   if (!par) { alert('Indiquez le nom du relecteur.'); return; }
-  var items = overviewOrderedItems(m), restants = items.filter(function (it) { var r = relectureDe(it.inst); return !(r && r.ok); }).length;
+  var items = overviewOrderedItems(m), restants = items.filter(function (it) { var r = relectureDe(it.inst); return !(r && r.ok) || relStatut(it.inst) === 'modifiee'; }).length;
   if (restants && !confirm(restants + ' installation(s) non validée(s). Déclarer quand même la relecture terminée ?')) return;
   m.relecture = { par: par, date: new Date().toLocaleDateString('fr-FR'), t: Date.now(), statut: 'validee' };
   persistMissions();

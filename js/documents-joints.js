@@ -229,7 +229,7 @@ function docsNormaliser(m) {
       }
       if (inst.data._relecture !== undefined) {
         var rl = inst.data._relecture;
-        if (rl && typeof rl === 'object') inst.data._relecture = { ok: !!rl.ok, c: String(rl.c || '').slice(0, 500) };
+        if (rl && typeof rl === 'object') inst.data._relecture = Object.assign({ ok: !!rl.ok, c: String(rl.c || '').slice(0, 500) }, Number(rl.t) > 0 ? { t: Number(rl.t) } : {}, /^[0-9a-z]{1,12}$/.test(rl.s) ? { s: rl.s } : {});
         else delete inst.data._relecture;
       }
       if (inst.data._temps !== undefined) inst.data._temps = Math.max(0, parseInt(inst.data._temps, 10) || 0);
