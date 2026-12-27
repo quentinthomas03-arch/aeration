@@ -12,7 +12,7 @@
 //    navigateur réessaie plus tard ;
 //  - activation : bandeau « Nouvelle version disponible » (js/app.js), jamais pendant une saisie ;
 //  - fichier absent de la liste : réseau, 8 s au plus, puis copie gardée.
-const CACHE_NAME = 'aeration-v3.1';
+const CACHE_NAME = 'aeration-v3.2';
 const META_CACHE = 'aeration-meta'; // repère de la version en service (voir 'install')
 const urlsToCache = [
   './',
@@ -79,6 +79,7 @@ const urlsToCache = [
   './js/poste-relecture.js',
   './js/phrase.js',
   './js/planche.js',
+  './js/recyclage-aide.js',
   './js/vue-site.js',
   './js/contexte-visite.js',
   './js/wizard-grid.js',
