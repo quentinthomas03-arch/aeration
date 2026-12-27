@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>// iPhone, iPad : évite l'agrandissement automatique à chaque case touchée (le zoom à deux doigts y reste permis)
+    if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.querySelector('meta[name=viewport]').content += ', maximum-scale=1.0';</script>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Aération">
+  <meta name="theme-color" content="#eef0f2">
+  <title>Contrôle Aération</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+  <link rel="stylesheet" href="js/main.css">
+  <script>(function () { var t = 'auto'; try { t = localStorage.getItem('aeration_theme_v1') || 'auto'; } catch (e) {}
+    var dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', t === 'sun' ? 'sun' : (dark ? 'dark' : 'light')); })();</script>
+</head>
+<body>
+  <!-- Splash screen -->
+  <div class="splash" id="splash">
+    <img src="web-app-manifest-192x192.png" alt="" class="splash-logo">
+    <div class="splash-title">AÉRATION</div>
+    <div class="splash-subtitle">CONTRÔLE DES INSTALLATIONS</div>
+    <div class="splash-bar"></div>
+  </div>
+
+  <div class="container" id="app"></div>
+  <div id="undo-toast-root"></div>
+  <div id="photo-viewer-root"></div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/lazy-libs.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/photos.js"></script>
+  <script src="js/storage-indicator.js"></script>
+  <script src="js/installations-schema.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/ed-reference.js"></script>
+  <script src="js/faq.js"></script>
+  <script src="js/installations.js"></script>
+  <script src="js/wizard-sanitaires.js"></script>
+  <script src="js/wizard-steps.js"></script>
+  <script src="js/wizard-engine.js"></script>
+  <script src="js/fiche-page.js"></script>
+  <script src="js/wizard-grid.js"></script>
+  <script src="js/site-overview.js"></script>
+  <script src="js/missions.js"></script>
+  <script src="js/guide-utilisation.js"></script>
+  <script src="js/selection-installations.js"></script>
+  <script src="js/profil-technicien.js"></script>
+  <script src="js/terrain-assist.js"></script>
+  <script src="js/ergonomie.js"></script>
+  <script src="js/cp-ville.js"></script>
+  <script src="js/controles.js"></script>
+  <script src="js/adoption.js"></script>
+  <script src="js/a-propos.js"></script>
+  <script src="js/report-shared.js"></script>
+  <script src="js/export-pdf.js"></script>
+  <script src="js/rapso-import.js"></script>
+  <script src="js/import-export.js"></script>
+  <script src="js/sorties.js"></script>
+  <script src="js/fusion.js"></script>
+  <script src="js/dvr.js"></script>
+  <script src="js/dossier-installation.js"></script>
+  <script src="js/locaux-specifiques.js"></script>
+  <script src="js/captages-inrs.js"></script>
+  <script src="js/rapport-recyclage.js"></script>
+  <script src="js/pictos.js"></script>
+  <script src="js/plans.js"></script>
+  <script src="js/documents-joints.js"></script>
+  <script src="js/schemas.js"></script>
+  <script src="js/schemas-pretrace.js"></script>
+  <script src="js/seuils.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/annotation.js"></script>
+  <script src="js/creation-rapide.js"></script>
+  <script src="js/plaque.js"></script>
+  <script src="js/visite.js"></script>
+  <script src="js/temps.js"></script>
+  <script src="js/bilans.js"></script>
+  <script src="js/groupes.js"></script>
+  <script src="js/mesures-libres.js"></script>
+  <script src="js/controle-annuel.js"></script>
+  <script src="js/subjectivite.js"></script>
+  <script src="js/coherence.js"></script>
+  <script src="js/geste-fiche.js"></script>
+  <script src="js/reprise-position.js"></script>
+  <script src="js/ecran-allume.js"></script>
+  <script src="js/installer-appli.js"></script>
+  <script src="js/relire-textes.js"></script>
+  <script src="js/apercu-page.js"></script>
+  <script src="js/photo-qualite.js"></script>
+  <script src="js/mes-textes.js"></script>
+  <script src="js/plaque-lecture.js"></script>
+  <script src="js/reprise-dimensions.js"></script>
+  <script src="js/saisie-groupee.js"></script>
+  <script src="js/journal.js"></script>
+  <script src="js/pave.js"></script>
+  <script src="js/plan-mesure.js"></script>
+  <script src="js/calculette.js"></script>
+  <script src="js/mesures.js"></script>
+  <script src="js/import-liste.js"></script>
+  <script src="js/import-rapport-pdf.js"></script>
+  <script src="js/valeurs-reference.js"></script>
+  <script src="js/questionnaire.js"></script>
+  <script src="js/qualite.js"></script>
+  <script src="js/finitions.js"></script>
+  <script src="js/conditions-mesure.js"></script>
+  <script src="js/ou-mesurer.js"></script>
+  <script src="js/base-aeration.js"></script>
+  <script src="js/guides-locaux.js"></script>
+  <script src="js/recherche.js"></script>
+  <script src="js/aides-mesure.js"></script>
+  <script src="js/pourquoi-avis.js"></script>
+  <script src="js/grands-sites.js"></script>
+  <script src="js/saisie-tableau.js"></script>
+  <script src="js/fiche-plus.js"></script>
+  <script src="js/index-synthese.js"></script>
+  <script src="js/rapport-plus.js"></script>
+  <script src="js/vue-bureau.js"></script>
+  <script src="js/recalcul.js"></script>
+  <script src="js/poste-relecture.js"></script>
+  <script src="js/phrase.js"></script>
+  <script src="js/planche.js"></script>
+  <script src="js/vue-site.js"></script>
+  <script src="js/contexte-visite.js"></script>
+  <script src="js/sauvegarde.js"></script>
+  <script src="js/constat.js"></script>
+  <script src="js/auto-backup.js"></script>
+  <script src="js/premium.js"></script>
+  <script src="js/confort.js"></script>
+  <script src="js/serenite.js"></script>
+  <script src="js/terrain-fiable.js"></script>
+  <script src="js/page-compacte.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/reprise-choix.js"></script>
+  <script src="js/sur-site.js"></script>
+  <script src="js/docs-site.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "name": "Contrôle Aération",
+  "short_name": "Aération",
+  "description": "Outil de contrôle des installations de ventilation et d'aération — saisie terrain hors ligne",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#004d87",
+  "theme_color": "#0082DE",
+  "lang": "fr",
+  "shortcuts": [
+    {
+      "name": "Reprendre la dernière fiche",
+      "short_name": "Reprendre",
+      "url": "./index.html?raccourci=reprendre",
+      "icons": [{ "src": "web-app-manifest-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Nouvelle mission",
+      "short_name": "Nouvelle mission",
+      "url": "./index.html?raccourci=nouvelle",
+      "icons": [{ "src": "web-app-manifest-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "icons": [
+    {
+      "src": "web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "web-app-manifest-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
