@@ -65,8 +65,11 @@ function coherenceMessages(m, typeId, inst) {
 
 // « Vérifier avant de partir » (appelé par installationAnomalies, js/controles.js)
 function coherenceAnomalies(t, inst, m) {
-  return coherenceMessages(m, t.id, inst).map(function (c) {
-    return { label: 'Mesures incohérentes', message: c.message, stepIdx: typeof fieldStepIndex === 'function' ? fieldStepIndex(t.id, c.key) : null };
+  // Recyclage : mesure inexploitable ou saisie à vérifier (js/recyclage-aide.js), pas les mises en garde de l'INRS
+  var recyclage = t.id === 'recyclage' && typeof rcBlocages === 'function' && !(inst.data || {})._nonControle
+    ? rcBlocages(inst.data || {}).concat(rcAlertes(inst.data || {}).filter(function (a) { return a.saisie; })).map(function (x) { return { key: x.champ, message: x.texte }; }) : [];
+  return coherenceMessages(m, t.id, inst).concat(recyclage).map(function (c) {
+    return { label: t.id === 'recyclage' ? 'Mesure à vérifier' : 'Mesures incohérentes', message: c.message, stepIdx: typeof fieldStepIndex === 'function' ? fieldStepIndex(t.id, c.key) : null };
   });
 }
 

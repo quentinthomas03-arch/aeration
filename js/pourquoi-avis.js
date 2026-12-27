@@ -136,7 +136,8 @@ function pourquoiAvis(typeId, inst) {
   if (typeId === 'bureaux' || typeId === 'erp') return pqLocaux(typeId, d);
   if (typeId === 'sanitaires') return pqSanitaires(d);
   if (typeId === 'local_specifique') return pqLocalSpecifique(d);
-  return pqGenerique(type, inst, resolveAvisFieldKey(type));
+  var precis = typeId === 'recyclage' && typeof pqRecyclage === 'function' ? pqRecyclage(d) : [];
+  return precis.concat(pqGenerique(type, inst, resolveAvisFieldKey(type)));
 }
 
 function pourquoiAvisHtml(typeId, inst) {

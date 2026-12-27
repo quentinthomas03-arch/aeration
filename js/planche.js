@@ -143,7 +143,8 @@ function renderPlanche(m, t, inst) {
   parties.forEach(function (p) {
     var tuiles = p.cases.filter(function (f) { var r = plRangee(f, inst); if (r) rangees++; return !r || e.tout || e.champ === f.key; }).map(function (f) { return plTuileHtml(f, inst, e); }).join('');
     var calculs = plCalculsHtml(p.calculs, t, inst);
-    if (tuiles || calculs) h += '<section class="pl-partie"><h2>' + escapeHtml(p.titre) + '</h2>' + (tuiles ? '<div class="pl-tuiles">' + tuiles + '</div>' : '') + calculs + '</section>';
+    var messages = typeof ficheMessagesHtml === 'function' ? ficheMessagesHtml(t.id, p.cases.map(function (f) { return f.key; }), inst) : '';
+    if (tuiles || calculs || messages) h += '<section class="pl-partie"><h2>' + escapeHtml(p.titre) + '</h2>' + (tuiles ? '<div class="pl-tuiles">' + tuiles + '</div>' : '') + calculs + messages + '</section>';
   });
   h += '</div>';
   if (rangees || nml) h += '<div class="pl-liens">';
@@ -203,14 +204,15 @@ function plDockHtml() {
   var tete = '<div class="pl-dock-tete"><button type="button" class="pl-prec" onclick="plVoisine(-1);" aria-label="Case précédente">‹</button><b>' + escapeHtml(plNom(f)) + '</b>' +
     (plVoixPossible() ? '<button type="button" class="pl-micro petit' + (plVoixActive() ? ' actif' : '') + '" aria-label="' + (plVoixActive() ? 'Arrêter la voix' : 'Remplir à la voix') + '" onclick="plVoixBasculer();">' + ICONS.mic + '</button>' : '') +
     '<button type="button" class="pl-x" onclick="plReplier();" aria-label="Fermer la barre">✕</button></div>' + plDitHtml(e);
-  if (f.type === 'number' || f.type === 'grid') return tete + plPaveHtml(f, inst, e);
+  var aide = typeof ficheAideHtml === 'function' ? ficheAideHtml(state.currentTypeId, f, inst) : ''; // js/recyclage-aide.js
+  if (f.type === 'number' || f.type === 'grid') return tete + plPaveHtml(f, inst, e) + aide;
   var opts = plOptions(f, inst);
   if (opts) {
     var multi = f.type === 'checkbox-group', cur = inst.data[f.key];
     return tete + '<div class="pl-choix' + (opts.some(function (o) { return String(o).length > 24; }) ? ' longs' : '') + '">' + opts.map(function (o, i) {
       var mis = multi ? Array.isArray(cur) && cur.indexOf(o) !== -1 : cur === o;
       return '<button type="button" class="' + (mis ? 'mis' : '') + '" aria-pressed="' + mis + '" onclick="plChoisir(' + i + ');">' + escapeHtml(o) + '</button>';
-    }).join('') + '</div>' + (multi ? '<button type="button" class="btn btn-primary pl-suite" onclick="plVoisine(1);">' + ICONS.check + ' OK</button>' : '');
+    }).join('') + '</div>' + (multi ? '<button type="button" class="btn btn-primary pl-suite" onclick="plVoisine(1);">' + ICONS.check + ' OK</button>' : '') + aide;
   }
   // Texte, photo, liste : le champ habituel de l'appli, dans la barre
   return tete + '<div class="pl-champ">' + gwRenderField(state.currentTypeId, f, inst) + '</div><button type="button" class="btn btn-primary pl-suite" onclick="plVoisine(1);">' + ICONS.check + ' OK</button>';

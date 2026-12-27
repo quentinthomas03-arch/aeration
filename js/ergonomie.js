@@ -98,6 +98,10 @@ function liveVerdictBarHtml(typeId, inst) {
   if (val === 'Impossible de se prononcer' && typeof idspSansReference === 'function' && idspSansReference(type, inst.data)) {
     cls = 'status-warn';
     text = 'Avis : Impossible de se prononcer (aucune valeur de référence)';
+  } else if (val === 'Impossible de se prononcer' && typeof ficheRaisonImpossible === 'function' && ficheRaisonImpossible(typeId, inst.data)) {
+    cls = 'status-warn';
+    text = 'Avis : Impossible de se prononcer';
+    reasons = [ficheRaisonImpossible(typeId, inst.data)];
   } else if (val === undefined || val === '' || val === 'Impossible de se prononcer') {
     cls = 'status-warn';
     text = 'Avis : données incomplètes';

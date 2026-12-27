@@ -37,14 +37,21 @@ function rrLignesSynthese(d) {
     : mes.length ? mes.map(function (l) { return l.nom + ' : ' + rrF(l.conc, 3) + ' ≤ ' + rrF(l.limite, 3) + ' mg/m³'; }).join(' ; ')
     : 'Concentration non mesurée ou VLEP non renseignée';
   if (rcPhotometre(d) && mes.length) comCinq += ' (mesure à lecture directe)';
+  // Mesure faite mais inexploitable, ou agent non analysé : la raison est écrite
+  if (d.avis_cinquieme === 'Impossible de se prononcer') {
+    if (mes.length) comCinq = mes.map(function (l) { return l.nom + ' : ' + rrF(l.conc, 3) + ' mg/m³ (limite ' + rrF(l.limite, 3) + ')'; }).join(' ; ');
+    var raisons = rcMotifsMesure(d).map(function (x) { return x.texte; }).concat(lim.filter(function (l) { return l.analyse; }).map(function (l) { return l.nom + ' : la mesure porte sur toutes les poussières, analyse nécessaire pour conclure.'; }));
+    if (raisons.length) comCinq += '. ' + raisons.join(' ');
+  }
   var sys = Array.isArray(d.systemes_surveillance) ? d.systemes_surveillance : [];
   var aucun = sys.indexOf('Aucun') !== -1 || d.surveillance_test === RC_TESTS[3];
-  var presence = aucun ? 'Non Satisfaisant' : sys.length ? 'Satisfaisant' : 'Impossible de se prononcer';
+  var surv = rcSurveillance(d);
+  var presence = /à corriger/.test(surv.motif) ? 'Impossible de se prononcer' : aucun ? 'Non Satisfaisant' : sys.length ? 'Satisfaisant' : 'Impossible de se prononcer';
   var test = d.surveillance_test || d.surveillance_etat || '';
   var lignes = [
     ['Concentration en polluants dans les gaines de recyclage ou à leur sortie : au plus 1/5 de la VLEP', 'Arrêté du 8/10/1987, art. 4.2 b ; INRS ED 6008', d.avis_cinquieme, comCinq],
     ['Contrôle de tous les systèmes de surveillance', 'Arrêté du 8/10/1987, art. 4.2 b', d.avis_surveillance,
-      test ? test + (d.surveillance_test_methode ? ' (' + d.surveillance_test_methode + ')' : '') : 'Test non renseigné'],
+      test ? test + (d.surveillance_test_methode ? ' (' + d.surveillance_test_methode + ')' : '') + (/à corriger|Cocher/.test(surv.motif) ? '. ' + surv.motif : '') : 'Test non renseigné'],
     ['Système de surveillance des dispositifs d’épuration', 'Code du travail, R4222-16', presence, sys.join(', ') || 'Non renseigné'],
     ['Destination de l’air recyclé', 'Code du travail, R4222-9 et R4222-14', d.avis_destination, d.destination || ''],
     ['Conditions du recyclage portées à la connaissance du médecin du travail et du CSE', 'Code du travail, R4222-17',
@@ -97,7 +104,7 @@ function rrSectionMethode(list) {
   c.push({ text: 'L’arrêté du 8 octobre 1987 (art. 4.2 b) impose, au minimum tous les six mois lorsqu’il existe un système de recyclage, le contrôle de la concentration en poussières sans effet spécifique ou en autres polluants dans les gaines de recyclage ou à leur sortie dans un écoulement canalisé, et le contrôle de tous les systèmes de surveillance mis en œuvre. Conformément au guide INRS ED 6008, la concentration de chaque polluant dans l’air recyclé est comparée au cinquième de sa valeur limite d’exposition professionnelle (VLEP 8 h). Pour les poussières sans effet spécifique, les valeurs de l’article R4222-10 du Code du travail sont retenues : 4 mg/m³ (fraction inhalable) et 0,9 mg/m³ (fraction alvéolaire), soit des limites de 0,8 et 0,18 mg/m³ dans l’air recyclé.', fontSize: 9.5, alignment: 'justify' });
   if (photo) {
     c.push(pdfSubHeading('Mesure par photomètre à lecture directe'));
-    c.push({ text: 'La concentration est mesurée en continu par un photomètre laser à diffusion de la lumière à plusieurs canaux (DustTrak DRX : PM1, PM2,5, RESP – fraction alvéolaire, PM10, TOTAL). La moyenne de chaque canal sur la durée de la mesure est relevée. La fraction alvéolaire est comparée au canal RESP ; la fraction inhalable au canal TOTAL, qui la majore. La réponse d’un photomètre dépend de la nature des particules : sans facteur de correction établi par comparaison à une mesure gravimétrique, le résultat est indicatif. Le facteur appliqué (1 en l’absence d’étalonnage) est indiqué pour chaque installation.', fontSize: 9.5, alignment: 'justify' });
+    c.push({ text: 'La concentration est mesurée en continu par un photomètre laser à diffusion de la lumière à plusieurs canaux (DustTrak DRX : PM1, PM2,5, RESP – fraction alvéolaire, PM10, TOTAL). La moyenne de chaque canal sur la durée de la mesure est relevée. La fraction alvéolaire est comparée au canal RESP ; la fraction inhalable au canal TOTAL, qui peut la sous-estimer (l’appareil ne voit pas les particules les plus grosses). La réponse d’un photomètre dépend de la nature des particules : sans facteur de correction établi par comparaison à une mesure gravimétrique, le résultat est indicatif. Le facteur appliqué (1 en l’absence d’étalonnage) est indiqué pour chaque installation.', fontSize: 9.5, alignment: 'justify' });
   }
   if (gravi) {
     c.push(pdfSubHeading('Mesure par prélèvement et analyse gravimétrique'));

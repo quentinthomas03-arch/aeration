@@ -2076,3 +2076,17 @@ body.avec-onglets .astuce { bottom: calc(env(safe-area-inset-bottom, 0px) + 134p
   body.avec-onglets .sg-panneau { bottom: 8px; }
   body.avec-onglets .undo-toast { bottom: 16px; }
 }
+
+/* Aide de la fiche recyclage (js/recyclage-aide.js) */
+.rc-message { margin: 6px 0; padding: 7px 10px; border-radius: 8px; font-size: 13.5px; line-height: 1.4; background: var(--status-warn-bg); color: var(--status-warn-fg); }
+.rc-message.bloque { background: var(--status-bad-bg); color: var(--status-bad-fg); }
+.rc-message small { font-size: 12px; opacity: 0.9; }
+.rc-message a { color: inherit; }
+.rc-polluants { margin: 8px 0; font-size: 13px; color: var(--text-muted); }
+.rc-polluants > p { margin: 0 0 6px; }
+.rc-polluants > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.rc-polluants button { min-height: 44px; padding: 6px 10px; border: 1px solid var(--border-input); border-radius: 8px; background: var(--bg-card); color: var(--text-dark); font: inherit; font-size: 14px; cursor: pointer; }
+.rc-polluants button.mis { border-color: var(--primary); background: var(--primary-pale); }
+.rc-polluants button small { color: var(--text-muted); }
+.rc-aide { margin: 8px 0; }
+.rc-aide ul { font-size: 14px; line-height: 1.45; color: var(--text-dark); }

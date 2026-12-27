@@ -154,7 +154,9 @@ var TYPE_LOCAL_SPECIFIQUE = {
 //    part de l'avis réglementaire).
 // Mesure en gaine : photomètre à lecture directe (DustTrak DRX, canaux PM1, PM2,5, RESP, PM10, TOTAL)
 // ou gravimétrie. Photomètre : RESP retenu pour la fraction alvéolaire, TOTAL pour la fraction
-// inhalable (majorant), multipliés par le facteur de correction s'il y en a un.
+// inhalable, multipliés par le facteur de correction s'il y en a un. Le canal TOTAL ne majore PAS la fraction
+// inhalable (corrigé en v3.2) : l'appareil voit de 0,1 à 15 µm environ et, sans étalonnage, a lu les poussières
+// totales près de deux fois trop bas en chambre d'essai (Moazami et al., Heliyon, 2023).
 var RC_PSES = 'Poussières sans effet spécifique';
 var RC_AGENT = 'Poussières avec agent(s) à effet spécifique';
 var RC_GAZ = 'Gaz ou vapeurs';
@@ -238,7 +240,7 @@ var TYPE_RECYCLAGE = {
     { key: 'regime_mesure', label: 'Fonctionnement pendant la mesure', type: 'select', options: ['Procédé en production, recyclage en service', 'Recyclage en service, procédé à l’arrêt', 'Autre (préciser en observation)'] },
     { key: 'heure_debut', label: 'Début de la mesure (hh:mm)', type: 'text' },
     { key: 'heure_fin', label: 'Fin de la mesure (hh:mm)', type: 'text' },
-    { key: 'duree_mesure', label: 'Durée de la mesure (min)', type: 'computed' },
+    { key: 'duree_mesure', label: 'Durée de la mesure, en minutes', type: 'computed' },
 
     { key: 'section_resultats', label: 'Concentration dans l’air recyclé — résultats', type: 'section' },
     { key: 'dt_total', label: 'Moyenne canal TOTAL (mg/m³)', type: 'number', showIf: RC_SI_PHOTO },
@@ -360,12 +362,73 @@ function rcConcFraction(d, fraction) {
   return v;
 }
 
+// Fiche d'avant la refonte du 2026-10-07 : une seule concentration, sans conditions de mesure
+function rcAncienne(d) {
+  var rempli = function (k) { return d[k] !== undefined && d[k] !== ''; };
+  return rempli('conc_gaine') && !['dt_total', 'dt_resp', 'grav_inhalable', 'grav_alveolaire'].some(rempli);
+}
+
+// Durée sous laquelle la mesure ne permet pas de conclure (minutes). 15 min = période de référence d'une valeur
+// court terme (R4412-149) ; aucune durée n'est fixée pour la gaine de recyclage : à valider par la DT.
+var RC_DUREE_MIN = 15;
+
+// Ce qui empêche de conclure à partir de la mesure en gaine : [{ champ, texte, manque, douteux }]
+//   manque = case à remplir ; douteux = valeurs inexploitables, même un dépassement n'est pas retenu
+function rcMotifsMesure(d) {
+  var m = [], ajoute = function (champ, texte, o) { m.push(Object.assign({ champ: champ, texte: texte }, o || {})); };
+  if (rcAncienne(d)) return m;
+  if (!d.methode_mesure) ajoute('methode_mesure', 'Méthode de mesure à renseigner.', { manque: true });
+  else if (rcNature(d) === RC_GAZ && rcPhotometre(d)) ajoute('methode_mesure', 'Le DustTrak ne mesure que des particules, pas un gaz ni une vapeur : choisir « Autre méthode » (prélèvement sur support et analyse).', { douteux: true });
+  else if (rcNature(d) === RC_GAZ && d.methode_mesure === RC_GRAVI) ajoute('methode_mesure', 'La pesée d’un filtre ne mesure que des particules, pas un gaz ni une vapeur : choisir « Autre méthode » (prélèvement sur support et analyse).', { douteux: true });
+  if (!d.regime_mesure) ajoute('regime_mesure', 'Fonctionnement pendant la mesure à renseigner.', { manque: true });
+  else if (d.regime_mesure === 'Recyclage en service, procédé à l’arrêt') ajoute('regime_mesure', 'Procédé à l’arrêt pendant la mesure : l’épurateur ne reçoit pas de polluant, le résultat ne dit rien de son efficacité.');
+  var debut = rcMinutes(d.heure_debut), fin = rcMinutes(d.heure_fin);
+  if (isNaN(debut) || isNaN(fin)) ajoute(isNaN(debut) ? 'heure_debut' : 'heure_fin', 'Heures de début et de fin de la mesure à saisir (hh:mm).', { manque: true });
+  else {
+    var duree = fin >= debut ? fin - debut : fin + 1440 - debut;
+    if (duree < RC_DUREE_MIN) ajoute('heure_fin', 'Mesure de ' + duree + ' min : trop courte pour conclure (' + RC_DUREE_MIN + ' min au moins).');
+  }
+  if (rcPoussieres(d)) {
+    var photo = rcPhotometre(d), inh = rcConcFraction(d, 'Inhalable'), alv = rcConcFraction(d, 'Alvéolaire');
+    if (isNaN(inh)) ajoute(photo ? 'dt_total' : 'grav_inhalable', photo ? 'Moyenne du canal TOTAL à saisir.' : 'Concentration de la fraction inhalable à saisir.', { manque: true });
+    // La fraction alvéolaire fait partie de la fraction inhalable : une pesée inhalable sous 0,18 suffit
+    else if (isNaN(alv) && (photo || inh > R4222_10_ALVEOLAIRE / 5)) ajoute(photo ? 'dt_resp' : 'grav_alveolaire', photo ? 'Moyenne du canal RESP à saisir.' : 'Fraction alvéolaire à mesurer : la fraction inhalable dépasse 0,18 mg/m³.', { manque: true });
+    else if (alv > inh) ajoute(photo ? 'dt_resp' : 'grav_alveolaire', (photo ? 'RESP' : 'Fraction alvéolaire') + ' supérieur' + (photo ? ' à TOTAL' : 'e à la fraction inhalable') + ' : impossible, les valeurs sont sans doute inversées.', { douteux: true });
+  }
+  return m;
+}
+
+// La mesure porte-t-elle sur toutes les poussières alors que l'agent n'en est qu'une partie (métal, silice…) ?
+// Sous la limite, l'agent l'est aussi ; au-dessus, on ne sait pas : il faut l'analyser.
+function rcAgentPartiel(nom) {
+  var s = typeof rcSubstance === 'function' ? rcSubstance(nom) : null;
+  if (s) return !s.poussiere;
+  return !/bois|poussi|farine|c[ée]r[ée]al|grain|coton|papier|textile|sciure/i.test(nom || '');
+}
+
+// Contrôle des systèmes de surveillance : { avis, motif }
+function rcSurveillance(d) {
+  var NON = 'Non Satisfaisant', DOUTE = 'Impossible de se prononcer', t = d.surveillance_test;
+  var sys = Array.isArray(d.systemes_surveillance) ? d.systemes_surveillance : [];
+  var aucun = sys.indexOf('Aucun') !== -1, autres = sys.filter(function (s) { return s !== 'Aucun'; });
+  if (aucun && autres.length) return { avis: DOUTE, motif: '« Aucun » est coché avec un autre système de surveillance : à corriger.' };
+  if (aucun && (t === RC_TESTS[0] || t === RC_TESTS[1])) return { avis: DOUTE, motif: 'Aucun système de surveillance coché, mais un test est noté : à corriger.' };
+  if (autres.length && t === RC_TESTS[3]) return { avis: DOUTE, motif: 'Un système de surveillance est coché, mais le test indique qu’il n’y en a aucun : à corriger.' };
+  if (aucun || t === RC_TESTS[3]) return { avis: NON, motif: 'Aucun système de surveillance : il est obligatoire (R4222-16).' };
+  if (t === RC_TESTS[1]) return { avis: NON, motif: 'Un système de surveillance ne réagit pas au test.' };
+  if (t === RC_TESTS[2]) return { avis: DOUTE, motif: 'Systèmes de surveillance non testés.' };
+  if (t === RC_TESTS[0]) return autres.length ? { avis: 'Satisfaisant', motif: '' } : { avis: DOUTE, motif: 'Cocher les systèmes de surveillance testés.', manque: true };
+  if (d.surveillance_etat === 'Systèmes contrôlés et fonctionnels') return { avis: 'Satisfaisant', motif: '' }; // ancienne fiche
+  if (d.surveillance_etat === 'Système défaillant' || d.surveillance_etat === 'Aucun système de surveillance') return { avis: NON, motif: d.surveillance_etat + '.' };
+  return { avis: DOUTE, motif: 'Test des systèmes de surveillance à renseigner.', manque: true };
+}
+
 // Lignes de comparaison au 1/5 de la VLEP : poussières (R4222-10) puis agents à effet spécifique
 function rcLignesLimites(d) {
   var lignes = [];
   if (rcPoussieres(d)) {
-    lignes.push({ nom: 'Poussières, fraction inhalable', vlep: R4222_10_INHALABLE, conc: num(d.conc_inhalable_gaine), n1: num(d.conc_inhalable_gaine_n1), source: 'R4222-10' });
-    lignes.push({ nom: 'Poussières, fraction alvéolaire', vlep: R4222_10_ALVEOLAIRE, conc: num(d.conc_alveolaire_gaine), n1: num(d.conc_alveolaire_gaine_n1), source: 'R4222-10' });
+    lignes.push({ nom: 'Poussières, fraction inhalable', fraction: 'Inhalable', vlep: R4222_10_INHALABLE, conc: num(d.conc_inhalable_gaine), n1: num(d.conc_inhalable_gaine_n1), source: 'R4222-10' });
+    lignes.push({ nom: 'Poussières, fraction alvéolaire', fraction: 'Alvéolaire', vlep: R4222_10_ALVEOLAIRE, conc: num(d.conc_alveolaire_gaine), n1: num(d.conc_alveolaire_gaine_n1), source: 'R4222-10' });
   }
   if (RC_NATURES_AGENT.indexOf(d.nature_polluant || '') !== -1) {
     [1, 2].forEach(function (i) {
@@ -375,14 +438,19 @@ function rcLignesLimites(d) {
       var vlep = num(d[p + '_vlep']);
       if (i === 1 && isNaN(vlep)) vlep = num(d.vlep); // ancienne fiche : une seule VLEP
       if (!nom && isNaN(vlep)) return;
-      var conc = num(d[p + '_conc']);
+      var conc = num(d[p + '_conc']), partiel = false;
+      if (isNaN(conc)) partiel = rcAgentPartiel(nom);
       if (isNaN(conc)) conc = fraction === 'Alvéolaire' ? num(d.conc_alveolaire_gaine) : fraction === 'Inhalable' ? num(d.conc_inhalable_gaine) : NaN;
-      lignes.push({ nom: nom || 'Agent ' + i, vlep: vlep, conc: conc, n1: NaN, source: 'VLEP de l’agent', agent: i });
+      lignes.push({ nom: nom || 'Agent ' + i, vlep: vlep, conc: conc, n1: NaN, source: 'VLEP de l’agent', agent: i, fraction: isNaN(num(d[p + '_conc'])) ? fraction : '', partiel: partiel });
     });
   }
+  var motifs = rcMotifsMesure(d), douteux = motifs.some(function (x) { return x.douteux; });
   return lignes.map(function (l) {
     l.limite = isNaN(l.vlep) ? NaN : l.vlep / 5;
     l.avis = (isNaN(l.limite) || isNaN(l.conc)) ? 'Impossible de se prononcer' : (l.conc <= l.limite ? 'Satisfaisant' : 'Non Satisfaisant');
+    // Dépassement mesuré sur l'ensemble des poussières : rien ne dit que l'agent, lui, dépasse
+    l.analyse = l.partiel && l.avis === 'Non Satisfaisant';
+    if (l.analyse || douteux || (motifs.length && l.avis === 'Satisfaisant')) l.avis = 'Impossible de se prononcer';
     return l;
   });
 }
@@ -411,15 +479,7 @@ var CALC_RECYCLAGE = [
     } },
   // Arrêté du 8 octobre 1987, art. 4.2 b : contrôle de tous les systèmes de surveillance ; R4222-16 :
   // surveillance obligatoire. Un test non réalisé ne permet pas de conclure.
-  { target: 'avis_surveillance', fn: function (d) {
-      var t = d.surveillance_test;
-      if (t === RC_TESTS[0]) return 'Satisfaisant';
-      if (t === RC_TESTS[1] || t === RC_TESTS[3]) return 'Non Satisfaisant';
-      if (t === RC_TESTS[2]) return 'Impossible de se prononcer';
-      if (d.surveillance_etat === 'Systèmes contrôlés et fonctionnels') return 'Satisfaisant'; // ancienne fiche
-      if (d.surveillance_etat === 'Système défaillant' || d.surveillance_etat === 'Aucun système de surveillance') return 'Non Satisfaisant';
-      return 'Impossible de se prononcer';
-    } },
+  { target: 'avis_surveillance', fn: function (d) { return rcSurveillance(d).avis; } },
   { target: 'duree_mesure', decimals: 0, fn: function (d) {
       var a = rcMinutes(d.heure_debut), b = rcMinutes(d.heure_fin);
       if (isNaN(a) || isNaN(b)) return '';
@@ -437,8 +497,9 @@ var CALC_RECYCLAGE = [
       var r = String(d.ref_gaine || '').trim();
       if (!r || r === '/' || r === '-') return AVIS_SO_REF;
       var c = num(d.conc_inhalable_gaine), rv = num(r);
-      if (isNaN(c) || isNaN(rv)) return 'Impossible de se prononcer';
-      return c <= rv ? 'Satisfaisant' : 'Non Satisfaisant';
+      var motifs = rcMotifsMesure(d);
+      if (isNaN(c) || isNaN(rv) || motifs.some(function (x) { return x.douteux; })) return 'Impossible de se prononcer';
+      return c > rv ? 'Non Satisfaisant' : motifs.length ? 'Impossible de se prononcer' : 'Satisfaisant';
     } },
   { target: 'debit_min_air_neuf', decimals: 0, fn: function (d) { return debitMinR4222_6(d); } },
   // Air neuf : évalué seulement s'il a été relevé (le contrôle semestriel porte sur la gaine)
@@ -455,10 +516,19 @@ var CALC_RECYCLAGE = [
         if ((!isNaN(inh) && inh > R4222_10_INHALABLE) || (!isNaN(alv) && alv > R4222_10_ALVEOLAIRE)) return 'Non Satisfaisant';
         return 'Satisfaisant';
       }
-      var vlep = num(d.agent1_vlep);
-      if (isNaN(vlep)) vlep = num(d.vlep);
-      if (isNaN(vlep)) return 'Impossible de se prononcer';
-      return ((!isNaN(inh) && inh > vlep) || (!isNaN(alv) && alv > vlep)) ? 'Non Satisfaisant' : 'Satisfaisant';
+      // Chaque agent est comparé à sa fraction ; un gaz ne se juge pas sur une mesure de poussières
+      if (!rcPoussieres(d)) return 'Impossible de se prononcer';
+      var avis = [(inh > R4222_10_INHALABLE || alv > R4222_10_ALVEOLAIRE) ? 'Non Satisfaisant' : ''];
+      [1, 2].forEach(function (i) {
+        var p = 'agent' + i, nom = String(d[p + '_nom'] || '').trim(), vlep = num(d[p + '_vlep']);
+        if (i === 1 && isNaN(vlep)) vlep = num(d.vlep); // ancienne fiche
+        if (i === 2 && !nom && isNaN(vlep)) return;
+        var alveo = d[p + '_fraction'] === 'Alvéolaire', c = alveo && !isNaN(alv) ? alv : isNaN(inh) && alveo ? alv : inh;
+        if (isNaN(vlep) || isNaN(c)) return avis.push('Impossible de se prononcer');
+        var partiel = (alveo && isNaN(alv)) || rcAgentPartiel(nom || (d.nature_polluant === 'Poussières de bois' ? 'bois' : ''));
+        avis.push(c <= vlep ? 'Satisfaisant' : partiel ? 'Impossible de se prononcer' : 'Non Satisfaisant');
+      });
+      return worstAvis(avis);
     } },
   { target: 'avis', fn: function (d) {
       var etat = d.etat_epurateur ? (d.etat_epurateur === 'Bon état' ? 'Satisfaisant' : 'Non Satisfaisant') : 'Impossible de se prononcer';
@@ -696,7 +766,7 @@ function pdfBuildAnnexeRecyclage(list, logo) {
     var lim = pdfRecyclageTableLimites(H, d);
     if (lim) { content.push(H.gap(3)); content.push(lim); }
     if (photo && (d.dt_total || d.dt_resp)) {
-      content.push({ text: 'Fraction alvéolaire : canal RESP ; fraction inhalable : canal TOTAL (majorant). Mesure à lecture directe, indicative.', fontSize: 7.5, italics: true, margin: [0, 2, 0, 0] });
+      content.push({ text: 'Fraction alvéolaire : canal RESP ; fraction inhalable : canal TOTAL, qui peut la sous-estimer sans étalonnage. Mesure à lecture directe, indicative.', fontSize: 7.5, italics: true, margin: [0, 2, 0, 0] });
     }
     content.push(H.gap(3));
     content.push(rows([

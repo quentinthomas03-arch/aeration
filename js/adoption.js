@@ -4,10 +4,16 @@
 //    rapport), proposant ensuite la mission de démonstration. Relançable depuis le Guide.
 //  - Nouveautés : après une mise à jour, une carte sur l'accueil résume ce qui a changé.
 
-var APP_VERSION = '3.1';
+var APP_VERSION = '3.2';
 
 // Du plus récent au plus ancien. Une entrée par version publiée aux techniciens.
 var NOUVEAUTES = [
+  { version: '3.2', date: '27/12/2026', items: [
+    'Recyclage de l’air : l’avis n’est plus « Satisfaisant » si le procédé est à l’arrêt, si la mesure dure moins de 15 minutes, si une valeur manque ou si les cases se contredisent. La raison s’affiche dans la fiche et au rapport.',
+    'Recyclage : 21 polluants proposés avec leur VLEP du Code du travail. Un toucher remplit le nom, la valeur et la fraction.',
+    'Recyclage : mises en garde de l’INRS selon le polluant (cancérogènes, bois, soudage, peinture, fluides de coupe) et l’alarme en place. Elles ne changent pas l’avis et ne vont pas au rapport.',
+    'Recyclage : « Comment faire ? » dans la barre de saisie, pour choisir le point de mesure, régler le DustTrak ou tester une alarme.'
+  ] },
   { version: '3.1', date: '27/12/2026', items: [
     'Quatre onglets en bas d’une mission : Liste, Plan, Bilan, Rapport. Le bouton retour du téléphone ramène à la liste, puis à l’accueil.',
     'Liste : trois filtres (À faire, Non satisf., Terminé) et un seul bouton, « + Installation ». Les notes de visite s’ouvrent par l’icône en haut de l’écran.',

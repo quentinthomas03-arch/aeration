@@ -238,7 +238,8 @@ function normalizeMission(m) {
   // la VLEP et avis de surveillance recalculés à partir des anciennes saisies (champs calculés seulement)
   if (m.installations && Array.isArray(m.installations.recyclage) && typeof applyCalculations === 'function') {
     m.installations.recyclage.forEach(function (inst) {
-      if (inst && inst.data) applyCalculations('recyclage', inst);
+      // Fiches d'avant la refonte seulement : ailleurs, un avis qui change est signalé, jamais changé en silence (js/recalcul.js)
+      if (inst && inst.data && inst.data.conc_gaine && inst.data.conc_inhalable_gaine === undefined && inst.data.conc_alveolaire_gaine === undefined) applyCalculations('recyclage', inst);
     });
   }
   // Sorbonnes : seuil normatif 0,4 m/s désormais appliqué aussi après 2005 (comme le Rapso, décision
