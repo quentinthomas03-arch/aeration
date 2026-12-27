@@ -978,6 +978,84 @@ test('recyclage : rapport semestriel autonome, synthèse sans « conforme » non
   assert(ctx.rrMissionRecyclageSeule({ typesSelectionnes: ['recyclage'] }) && !ctx.rrMissionRecyclageSeule(m), 'recyclage seul');
 });
 
+test('recyclage v3.2 : pas de « Satisfaisant » sur une mesure inexploitable', ctx => {
+  const S = 'Satisfaisant', N = 'Non Satisfaisant', I = 'Impossible de se prononcer';
+  const base = { nature_polluant: ctx.RC_PSES, destination: 'Dans le même local', etat_epurateur: 'Bon état', information_medecin_cse: 'Oui', date_controle: '27/12/2026',
+    systemes_surveillance: ['Pressostat / alarme de colmatage'], surveillance_test: ctx.RC_TESTS[0], methode_mesure: ctx.RC_PHOTOMETRE,
+    regime_mesure: 'Procédé en production, recyclage en service', heure_debut: '10:00', heure_fin: '10:30', dt_total: '0,3', dt_resp: '0,05' };
+  const avis = (x, attendu, quoi) => { const d = calc(ctx, 'recyclage', Object.assign({}, base, x)); eq([d.avis_cinquieme, d.avis], attendu, quoi); return d; };
+  avis({}, [S, S], 'cas normal');
+  avis({ regime_mesure: 'Recyclage en service, procédé à l’arrêt' }, [I, I], 'procédé à l’arrêt');
+  avis({ heure_fin: '10:01' }, [I, I], '1 minute');
+  avis({ heure_fin: '10:14' }, [I, I], '14 minutes');
+  avis({ heure_fin: '10:15' }, [S, S], '15 minutes');
+  avis({ heure_debut: '23:50', heure_fin: '00:10' }, [S, S], 'passage de minuit');
+  avis({ heure_fin: '' }, [I, I], 'heure manquante');
+  avis({ regime_mesure: '' }, [I, I], 'fonctionnement non renseigné');
+  avis({ dt_resp: '' }, [I, I], 'RESP manquant');
+  avis({ dt_total: '0,02', dt_resp: '0,15' }, [I, I], 'RESP > TOTAL');
+  avis({ dt_total: '0,3', dt_resp: '2' }, [I, I], 'valeurs inversées : un dépassement n’est pas retenu non plus');
+  // Un vrai dépassement reste un dépassement, même mesure courte ou machine arrêtée
+  avis({ dt_total: '1,1' }, [N, N], 'dépassement');
+  avis({ dt_total: '1,1', heure_fin: '10:05' }, [N, N], 'dépassement, mesure courte');
+  // Gravimétrie : alvéolaire comprise dans l'inhalable
+  const grav = { methode_mesure: ctx.RC_GRAVI, dt_total: '', dt_resp: '' };
+  avis(Object.assign({ grav_inhalable: '0,3' }, grav), [I, I], 'alvéolaire à mesurer');
+  avis(Object.assign({ grav_inhalable: '0,1' }, grav), [S, S], 'inhalable sous 0,18 : l’alvéolaire l’est aussi');
+  // Agents : la mesure de poussières ne prouve pas le dépassement d'un métal
+  const agent = (nom, vlep, fraction, x) => Object.assign({ nature_polluant: ctx.RC_AGENT, agent1_nom: nom, agent1_vlep: vlep, agent1_fraction: fraction }, x || {});
+  avis(agent('Chrome VI', '0,001', 'Inhalable', { dt_total: '0,1', dt_resp: '0,08' }), [I, I], 'chrome VI : à analyser');
+  avis(agent('Chrome VI', '0,001', 'Inhalable', { agent1_conc: '0,0001' }), [S, S], 'chrome VI analysé');
+  avis(agent('Chrome VI', '0,001', 'Inhalable', { agent1_conc: '0,0003' }), [N, N], 'chrome VI analysé, dépassement');
+  avis(agent('Poussières de bois', '1', 'Inhalable', { dt_total: '0,25' }), [N, N], 'bois : toute la poussière compte');
+  // Gaz
+  const gaz = { nature_polluant: ctx.RC_GAZ, agent1_nom: 'Toluène', agent1_vlep: '76,8', agent1_fraction: 'Gaz / vapeur', agent1_conc: '3', dt_total: '', dt_resp: '' };
+  avis(gaz, [I, I], 'gaz au DustTrak');
+  avis(Object.assign({}, gaz, { methode_mesure: 'Autre méthode' }), [S, S], 'gaz, méthode adaptée');
+  // Surveillance contradictoire
+  const surv = (x, attendu, quoi) => eq(calc(ctx, 'recyclage', Object.assign({}, base, x)).avis_surveillance, attendu, quoi);
+  surv({ systemes_surveillance: ['Aucun'] }, I, 'aucun + testés');
+  surv({ systemes_surveillance: ['Aucun'], surveillance_test: ctx.RC_TESTS[3] }, N, 'aucun système');
+  surv({ systemes_surveillance: ['Aucun'], surveillance_test: '' }, N, 'aucun système, test vide');
+  surv({ systemes_surveillance: ['Aucun', 'Contrôle visuel du rejet'] }, I, 'aucun + un autre');
+  surv({ surveillance_test: ctx.RC_TESTS[3] }, I, 'un système coché, test « aucun »');
+  surv({ systemes_surveillance: [] }, I, 'testés sans dire lesquels');
+  // Atmosphère : silice comparée à la fraction alvéolaire
+  eq(avis(agent('Silice (quartz)', '0,1', 'Alvéolaire', { agent1_conc: '0,01', conc_inhalable: '0,5', conc_alveolaire: '0,05', mesure_8h: 'Oui' }), [S, S], 'silice').avis_atmosphere, S, 'alvéolaire sous la VLEP');
+  // La raison est écrite au rapport, sans « ≤ » ni phrase fausse sur le canal TOTAL
+  const d = calc(ctx, 'recyclage', Object.assign({}, base, { heure_fin: '10:01' })), l = ctx.rrLignesSynthese(d)[0];
+  assert(/trop courte/.test(l[3]) && !/≤/.test(l[3]), l[3]);
+  const code = ['js/locaux-specifiques.js', 'js/rapport-recyclage.js'].map(f => fs.readFileSync(path.join(APP, f), 'utf8')).join('');
+  assert(!/TOTAL \(majorant\)|qui la majore/.test(code), 'TOTAL n’est pas un majorant');
+});
+
+test('recyclage v3.2 : polluants proposés, mises en garde, aide, anciens avis signalés', ctx => {
+  const R = ctx.RC_SUBSTANCES;
+  R.forEach(s => { const x = ctx.rcSubstance(s.nom); assert(x && x.id === s.id, 'reconnu : ' + s.nom + ' → ' + (x && x.id)); assert(s.gaz || s.fraction, s.nom); });
+  const cad = R.find(s => s.id === 'cadmium');
+  eq([ctx.rcVlepDuJour(cad, '11/07/2027'), ctx.rcVlepDuJour(cad, '12/07/2027')], [0.004, 0.001], 'cadmium : valeur transitoire');
+  eq([ctx.rcSubstance('poussières de plomb').id, ctx.rcSubstance('Fumées inox'), ctx.rcSubstance('')], ['plomb', null, null], 'métal avant poussière');
+  const d = { nature_polluant: ctx.RC_AGENT }; ctx.rcPolluantRemplir(d, 1, R.find(s => s.id === 'bois'));
+  eq([d.agent1_nom, d.agent1_vlep, d.agent1_fraction], ['Poussières de bois', '1', 'Inhalable']);
+  const msg = x => ctx.rcAlertes(calc(ctx, 'recyclage', x)).map(a => a.texte).join('\n');
+  assert(/déconseille/.test(msg(d)) && /VLEP saisie 5/.test(msg(Object.assign({}, d, { agent1_vlep: '5' }))) && !/VLEP saisie/.test(msg(d)), 'bois, VLEP');
+  assert(/ne pas recycler/.test(msg({ localisation: 'Atelier soudure' })) && /Peinture/.test(msg({ localisation: 'Cabine de peinture' })) && /0,1 mg/.test(msg({ localisation: 'Fluides de coupe' })), 'activités');
+  eq(msg({ localisation: 'Usinage plastique', nature_polluant: ctx.RC_PSES }), '', 'pas d’alerte sans raison');
+  assert(/manche percée/.test(msg({ nature_polluant: ctx.RC_PSES, systemes_surveillance: ['Pressostat / alarme de colmatage'] })), 'pressostat seul');
+  const demo = loadDemo(ctx).installations.recyclage[0];
+  assert(/près de deux fois trop bas/.test(msg(demo.data)) && !/près de deux fois/.test(msg(Object.assign({}, demo.data, { dt_facteur: '1,1' }))), 'près de la limite, sans étalonnage');
+  // Une mise en garde ne change pas l'avis
+  eq(calc(ctx, 'recyclage', demo.data).avis, 'Satisfaisant', 'avis inchangé par les mises en garde');
+  // Aide : champs réels, source toujours donnée
+  const t = ctx.getInstallationType('recyclage');
+  Object.keys(ctx.RC_AIDES).forEach(k => { assert(t.fields.some(f => f.key === k), k); assert(ctx.RC_AIDES[k].s && ctx.RC_AIDES[k].l.length, 'source : ' + k); });
+  // Ancien avis trop favorable : gardé à l'ouverture, signalé par la carte « à revoir »
+  const vieux = JSON.parse(JSON.stringify(demo)); vieux.data.heure_fin = '09:11'; vieux.data.duree_mesure = '1';
+  const m = loadDemo(ctx); m.installations.recyclage = [vieux]; ctx.normalizeMission && ctx.normalizeMission(m);
+  eq(vieux.data.avis, 'Satisfaisant', 'jamais changé en silence');
+  eq(ctx.recalculEcartCalcul(t, vieux).apres, 'Impossible de se prononcer', 'signalé');
+});
+
 test('questions fréquentes : chaque fiche sourcée ou signalée, recherche', ctx => {
   const ids = new Set();
   ctx.FAQ_CAS.forEach(c => {
@@ -2037,7 +2115,7 @@ test('local spécifique et recyclage : rapport PDF, synthèse, anciennes mission
 // ————————————————————————————————————————————
 
 // Écarts connus et expliqués au 2026-10-03 (cf. en-tête de compare.js) : le test échoue s'il y en a plus.
-const ECARTS_RAPSO_CONNUS = 16; // 2026-11-27 : -1 (conclusion des 2 cabines V27 sans débit saisi : débit désormais calculé) ; dont 3 commentaires de bureaux en soufflage sans % d’air neuf (règle du 05/10/2026), 3 installations diverses à référence vide comparées à l’INRS (16/10/2026), 1 hotte de Verdun à valeurs INRS / référence inversées
+const ECARTS_RAPSO_CONNUS = 16; // 2026-11-27 : -1 (conclusion des 2 cabines V27 sans débit saisi : débit désormais calculé) ; dont 3 commentaires de bureaux en soufflage sans % d’air neuf (règle du 05/10/2026), 3 installations diverses à référence vide comparées à l’INRS (16/10/2026), 1 hotte de un site réel à valeurs INRS / référence inversées
 
 test('où et comment mesurer : schémas proposés aux bonnes étapes, tracés sans valeur manquante', ctx => {
   const m = loadDemo(ctx);
